@@ -1,0 +1,59 @@
+# MAĞARA — Testing Strategy
+
+- Status: Proposed (MG-012, 2026-12-08). Tooling decided in ADR-011. Owners: implementers write unit/integration tests with their code (TDD); qa-engineer owns E2E, a11y, perf, cross-browser suites and independent verification.
+
+## 1. Test levels
+
+| Level | Tool | Scope | Runs where | Gate |
+|---|---|---|---|---|
+| Static | `tsc --noEmit`, ESLint (incl. jsx-a11y, boundary rules), Prettier check | all code | sandbox, CI | every PR |
+| Unit | Vitest 5.1.2 (+ fast-check 4.11.0) | pure logic: money, pricing, promotions allocation, state machine, normalizeAz/slugifyAz, cursor codec, permission checks | sandbox, CI | every PR |
+| Component | Vitest + @testing-library/react 16.3.3 + happy-dom 21.0.4 | interactive client components (builder, discovery stepper, cart line, admin forms) incl. keyboard behaviour | sandbox, CI | every PR |
+| Integration (in-process) | Vitest + PGlite 0.6.2 | `src/server` modules with a real schema; route handlers invoked as functions (`await POST(new Request(...))`); authz matrix; RFC 9457 shapes; CSRF/origin; idempotency; rate limits; webhooks with signed fixtures | sandbox, CI | every PR |
+| Integration (PostgreSQL) | same suite with `TEST_DATABASE_URL` against `postgres:18` service | authoritative engine run + concurrency suite (parallel checkouts for last unit, coupon limit races, pg-boss jobs, `SKIP LOCKED`) | CI only (or owner via compose) | every PR |
+| Migration | Vitest | empty DB → head; head schema equals Drizzle snapshot; seed refuses production | sandbox, CI | every PR |
+| Contract | `npm run api:check` | generated `openapi.json` committed and up to date; breaking-change diff vs `main` (oasdiff in CI) | CI | every PR |
+| E2E / functional | Playwright 1.65.2 | critical journeys: browse → PDP → cart → checkout → sandbox approve/decline → order status; discovery; search; box builder; register/login/reset; account orders; admin: login+2FA, product create/publish, inventory adjust, order transitions, promotion create, content edit, role restriction | local with system Chrome (`channel: 'chrome'`) once local binding is allowed; CI: Chromium | PR (smoke subset), main (full) |
+| Cross-browser / responsive | Playwright projects: Chromium, Firefox, WebKit; devices iPhone 15, Pixel 8, iPad; widths 320/768/1024/1440 | E2E smoke + layout assertions + screenshots for design review | CI | main + release |
+| Accessibility | @axe-core/playwright 4.14.1 inside every E2E page visit; manual keyboard + VoiceOver checklist per milestone | WCAG 2.2 AA | CI + manual | zero serious/critical |
+| Performance | Lighthouse CI 0.16.1 on production build (home, category, PDP, search, cart); k6 load test at 20 req/s (M11) | NFR-04 budgets | CI (LHCI), owner/CI (k6) | main + release |
+| Security | gitleaks (secret scan), `npm audit --audit-level=high`, OSV-Scanner, Trivy image scan, CodeQL (if GitHub), OWASP ZAP baseline against compose; authz and abuse tests in integration | OWASP Top 10, ASVS L2 items | CI | PR (scans), release (ZAP) |
+| Visual design review | Playwright screenshots + ui-ux-designer review in a real browser | desktop/tablet/mobile | per UI milestone | designer sign-off |
+| Backup/restore | `scripts/ops/restore-drill.sh` | dump → restore → smoke | owner/host | before go-live, monthly |
+
+## 2. Test data
+- Factories in `tests/helpers/factories.ts` build valid entities; no shared mutable fixtures.
+- PGlite template DB migrated once per run, cloned per test file (`PGlite.clone()` or dump/load) → isolation without per-test migrations.
+- Seed data for manual/E2E runs is the demo seed (`is_demo`, `[DEMO]` names). No real customer data anywhere in tests.
+- Time is injected via `Ctx.now` (no `Date.now()` in modules) so expiry/promotion windows are deterministic.
+- Payment flows use the sandbox adapter and signed webhook fixtures; no external network in tests.
+
+## 3. Coverage and quality targets
+- `src/server/**`: ≥ 80 % lines, ≥ 90 % for `pricing`, `promotions`, `orders/state-machine`, `identity`, `payments`.
+- Every bugfix adds a regression test named after the lesson (`LES-NNN`) per `maghara-lessons-protocol`.
+- Flaky tests are quarantined with a task, never silently retried.
+
+## 4. Mandatory test cases (non-exhaustive, from requirements)
+- Client-supplied price/total/discount fields are ignored (integration).
+- Customer A cannot read/modify customer B's order, address, or cart (authz matrix generated from the route list).
+- Every admin route rejects a staff user lacking its permission (generated test).
+- Oversell: 50 concurrent orders for the last unit → exactly 1 succeeds (PostgreSQL CI).
+- Webhook: bad signature 401; duplicate event no-op; amount mismatch → `failed_verification`; out-of-order `failed` after `paid` ignored.
+- Sandbox payments refused when `APP_ENV=production` without the explicit flag.
+- Promotions: line discounts sum to order discount; totals never negative (property-based).
+- `normalizeAz`: idempotent; `İ/I/ı/i` handling; ASCII output for `slugifyAz` (property-based).
+- Seed refuses production; analytics excludes `is_test` and demo orders by default.
+
+## 5. CI pipeline (GitHub Actions, `ci.yml`)
+1. `static`: `npm ci` → format:check, lint, typecheck, gitleaks.
+2. `test`: unit + component + integration on PGlite (`npm test`), coverage report.
+3. `test-pg`: service `postgres:18` → `npm run db:migrate` → `npm run test:pg` (incl. concurrency suite).
+4. `contract`: `npm run api:check` + oasdiff vs `main`.
+5. `build`: `next build`; Docker image build tagged with SHA.
+6. `scan`: `npm audit --audit-level=high`, OSV-Scanner, Trivy (image, fail on high/critical with fix available), SBOM (Syft/Trivy).
+7. `e2e`: compose up (app + db) → seed → Playwright (PR: Chromium smoke; main: all engines + axe) → upload traces/screenshots.
+8. `perf` (main): LHCI against the built app with budgets.
+Actions pinned by full commit SHA; no deployment secrets in PR workflows.
+
+## 6. What runs inside the Claude Code sandbox today
+Static, unit, component, in-process integration (PGlite), migration, and contract generation — **no ports, no Docker, no extra hosts needed**. E2E/a11y/LHCI need `allowLocalBinding` (system Chrome) and, for Firefox/WebKit, Playwright download hosts; the PostgreSQL concurrency suite needs Docker or a reachable PostgreSQL (CI or owner). See `deployment-strategy.md` §8.

@@ -2,6 +2,9 @@
 
 MAĞARA is a production-grade website with AI-powered search and RAG. This repo is run by a multi-agent engineering team. **The main session is the Team Lead.**
 
+## Start of every session (mandatory)
+Read `HANDOFF.md` (repo root) before doing anything else. It holds the current phase, stack, open tasks, blockers, and exact next steps. Do not redo work it lists as completed. The Team Lead updates it after every milestone, at safe checkpoints, and before ending a session.
+
 ## Language
 - Talk to the project owner **only in Azerbaijani**.
 - Everything else is **English**: prompts to agents, task files, code, comments, tests, logs, docs, commits.
