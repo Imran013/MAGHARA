@@ -1,0 +1,7 @@
+source_repo: https://github.com/vercel-labs/agent-skills
+path_in_repo: skills/web-design-guidelines
+commit: 5a37a6329fbad3666c3207392a6a7c0110e92efb
+license: MIT (declared in repo README)
+installed: 2026-12-07
+installed_by: skills-engineer (MG-001)
+modified: no (files copied verbatim; this .upstream file added)

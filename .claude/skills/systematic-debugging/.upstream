@@ -1,0 +1,7 @@
+source_repo: https://github.com/obra/superpowers
+path_in_repo: skills/systematic-debugging
+commit: 22f0b463e7a5e579904dd6211a520321035526f7
+license: MIT
+installed: 2026-12-07
+installed_by: skills-engineer (MG-001)
+modified: no (files copied verbatim; this .upstream file and UPSTREAM-LICENSE (copy of repo root license) added)

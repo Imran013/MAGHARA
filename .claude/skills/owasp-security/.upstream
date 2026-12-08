@@ -1,0 +1,7 @@
+source_repo: https://github.com/agamm/claude-code-owasp
+path_in_repo: .claude/skills/owasp-security
+commit: 1ae29cb22518560e3625d77f2ae64f61647d9201
+license: MIT (references derived from OWASP material)
+installed: 2026-12-07
+installed_by: skills-engineer (MG-001)
+modified: no (files copied verbatim; this .upstream file and UPSTREAM-LICENSE (copy of repo root license) added)

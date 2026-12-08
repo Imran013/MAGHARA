@@ -1,0 +1,69 @@
+# Lessons: cross-cutting and other roles
+
+Scope: issues affecting two or more areas, plus UX, SEO, QA, review, documentation, and process lessons.
+Format and rules: see `maghara-lessons-protocol` (record format, routing, verification requirement). IDs are global; take the next ID from `INDEX.md` in this directory and add a row there too.
+Cross-cutting lessons: the full entry lives here; each affected area file (`knowledge-<area>/LESSONS.md`) gets a one-line pointer `- LES-NNN — <title> (see knowledge-shared)`.
+Tags: add a line `- Tags: [<areas or role tags>]` directly under the title. Role tags: `[ux]`, `[seo]`, `[qa]`, `[review]`, `[docs]`, `[process]`; area tags: `[frontend]`, `[backend]`, `[database]`, `[ai]`, `[devops]`, `[security]`.
+Entries are appended in ascending ID order. Obsolete entries are marked `Status: superseded by LES-NNN` rather than deleted silently.
+
+## Lessons
+
+### LES-004 — Background subagents report through `SubagentHandback`; a SubagentStop hook must read it there and must not block them
+- Tags: [process]
+- Date: 2026-12-08
+- Task: MG-005
+- Component: `.claude/hooks/team.mjs` `subagent-stop`
+- Bug: SubagentStop blocked background agents for a "missing" Agent Report. Because it returned early, no model/usage line went to `agents.jsonl`, and the agent's active state (`state/agents/<id>.json`) was never cleared.
+- Root cause: A background agent delivers its final report as the `message` input of a `SubagentHandback` tool call, so `last_assistant_message` does not contain it. A handed-back agent cannot continue, so a block cannot make it add the report.
+- Incorrect approach: Reading the report only from `last_assistant_message`, and returning before logging and state cleanup.
+- Verified solution: The hook reads the transcript. The report is taken from `last_assistant_message`, then the `SubagentHandback` `input.message`, then the last text block. If the last tool call is exactly `SubagentHandback`, the hook never blocks; a missing report is logged as `report_missing`. Usage is logged (deduplicated by message id) and agent state is cleared on every path. A tool merely named like a handback does not count. The hook-bound task wins over the Task ID the agent wrote.
+- Prevention: Stop/SubagentStop hooks must handle both report channels (final text and `SubagentHandback`). Do logging and cleanup before any block decision, and only block agents that can still continue.
+- Regression test: `.claude/hooks/test/hooks.test.mjs`:
+  - `handback report accepted (no block)`
+  - `handback agent state cleared`
+  - `handback report logged`
+  - `handback without report is not blocked`
+  - `handback without report logs report_missing`
+  - `handback without report clears state`
+  - `fake handback tool name is blocked`
+  - `forged Task ID logged under bound task`
+- Files: `.claude/hooks/team.mjs`, `.claude/hooks/test/hooks.test.mjs`
+- Verified by: code-reviewer (round 2 live check: SubagentStop logged the reviewer's model and usage), security-engineer (round 3: L-B handback name/Task ID fixed)
+
+### LES-005 — Keep a Team Lead guard-path task `in_progress`/`changes_requested` until its edits are finished
+- Tags: [process]
+- Date: 2026-12-08
+- Task: MG-005
+- Component: `.claude/hooks/team.mjs` `leadTaskAllows` (guard-path edit gate for the Team Lead)
+- Bug: In MG-005 round 6, every hook edit by the Team Lead became an owner permission prompt.
+- Root cause: `leadTaskAllows` lets the Team Lead edit a guard path (hooks, settings, CLAUDE.md, etc.) without asking only while a task owned by `team-lead` that lists the path in `owned_paths` has status `in_progress` or `changes_requested`. The task had already been set to `in_review`.
+- Incorrect approach: Setting the task to `in_review` before the planned edits and the test run were finished.
+- Verified solution: Keep the task in `changes_requested` (or `in_progress`) until all edits and `node .claude/hooks/test/hooks.test.mjs` are done, then set `in_review`.
+- Prevention: Change status as the last step of a work round, never before it. An unexpected owner prompt for an owned guard path means: check the task status first.
+- Regression test: no dedicated status case yet. The gate is covered by `.claude/hooks/test/hooks.test.mjs`: `lead writes owned guard path` (allow, open task), `lead writes unowned guard path` (ask), `allow: echo x > .claude/hooks/x.mjs`, `ask: echo x > CLAUDE.md`.
+- Files: `.claude/hooks/team.mjs`, `.claude/team/tasks/MG-005.md`
+- Verified by: team-lead (observed in MG-005 round 6; behavior confirmed in `leadTaskAllows`)
+
+### LES-006 — Under the OS sandbox `$TMPDIR` is a scratch path; project paths must never count as scratch
+- Tags: [devops] [security]
+- Date: 2026-12-08
+- Task: MG-005 (exposed by MG-009 sandbox enablement)
+- Component: `.claude/hooks/team.mjs` pre-bash `rm` rule (`inProject`, `critical`); `.claude/hooks/lib.mjs` `isScratch`
+- Bug: In the sandbox, 3 suite cases failed: `rm -rf ./build` inside the fixture project was allowed instead of asking.
+- Root cause: The sandbox sets `$TMPDIR` to `/tmp/claude-<uid>`. `isScratch` treats any `/tmp/claude-*/` path as scratch. The suite creates its fixture project under `os.tmpdir()`, so the project itself looked like scratch.
+- Incorrect approach: Deciding "scratch" from the path prefix alone, and comparing project paths without symlink resolution or case folding.
+- Verified solution: Paths inside the project root are never scratch for the rm rule (`inProject`). The project and critical-path checks compare both the literal path and its realpath (`/tmp` ↔ `/private/tmp`), case-insensitively.
+- Prevention:
+  - Path-classification rules must not depend on where the environment places temp directories. Check project containment before any scratch allowance.
+  - Compare paths on both the literal and the realpath form, case-insensitively (macOS).
+  - Run the hook suite inside the sandbox after sandbox or hook changes.
+  - The sandbox also blocks deleting read-denied files (such as a stray `.env`; MG-009 probe V6). The owner removes those from a terminal.
+- Regression test: `.claude/hooks/test/hooks.test.mjs`:
+  - `project under scratch path: rm -rf ./build asks`
+  - `project under scratch path: rm -rf sibling scratch allowed`
+  - `project via /private/tmp: rm -rf src asks`
+  - `project via /private/tmp: rm -rf project denied`
+  - `project case variant: rm -rf src asks`
+  - `project itself: rm -rf denied`
+- Files: `.claude/hooks/team.mjs`, `.claude/hooks/lib.mjs`, `.claude/hooks/test/hooks.test.mjs`, `docs/team/operations.md`
+- Verified by: security-engineer (round 5: L-5 realpath/case fix), MG-009 sandbox probe (suite 360/360 in the sandbox, unlink block)

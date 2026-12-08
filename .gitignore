@@ -1,0 +1,15 @@
+# Claude Code — local/personal and runtime files
+.claude/settings.local.json
+.claude/team/logs/
+.claude/team/state/
+.claude/worktrees/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS
+.DS_Store

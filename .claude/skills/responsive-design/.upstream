@@ -1,0 +1,7 @@
+source_repo: https://github.com/wshobson/agents
+path_in_repo: plugins/ui-design/skills/responsive-design
+commit: e66c24f24d475dff3d34cc3042038b4003ced44e
+license: MIT
+installed: 2026-12-07
+installed_by: skills-engineer (MG-001)
+modified: no (files copied verbatim; this .upstream file and UPSTREAM-LICENSE (copy of repo root license) added)

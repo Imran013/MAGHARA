@@ -1,0 +1,7 @@
+source_repo: https://github.com/getsentry/skills
+path_in_repo: skills/find-bugs
+commit: a582c51ee29d0f35e6ac321340796f77d43da733
+license: Apache-2.0
+installed: 2026-12-07
+installed_by: skills-engineer (MG-001)
+modified: no (files copied verbatim; this .upstream file and UPSTREAM-LICENSE (copy of repo root license) added)

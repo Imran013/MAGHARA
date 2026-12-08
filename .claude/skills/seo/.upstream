@@ -1,0 +1,7 @@
+source_repo: https://github.com/addyosmani/web-quality-skills
+path_in_repo: skills/seo
+commit: afa8da942115f2961fdbfa80807ea0b232ff6c00
+license: MIT
+installed: 2026-12-07
+installed_by: skills-engineer (MG-001)
+modified: no (files copied verbatim; this .upstream file and UPSTREAM-LICENSE (copy of repo root license) added)

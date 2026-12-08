@@ -1,0 +1,7 @@
+source_repo: https://github.com/openai/skills
+path_in_repo: skills/.curated/security-threat-model
+commit: 49f948faa9258a0c61caceaf225e179651397431
+license: Apache-2.0 (per-skill LICENSE.txt)
+installed: 2026-12-07
+installed_by: skills-engineer (MG-001)
+modified: no (files copied verbatim; this .upstream file added)
