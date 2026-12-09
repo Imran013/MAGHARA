@@ -4,8 +4,10 @@ export { assertCsrf, isUnsafeMethod } from './csrf';
 export { resolveClientIp } from './client-ip';
 export {
   defineRoute,
+  PUBLIC_ADMIN_ROUTES,
   json,
   type RouteDefinition,
+  type RouteMeta,
   type RouteDeps,
   type RouteGuard,
 } from './define-route';

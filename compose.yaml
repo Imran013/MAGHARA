@@ -72,7 +72,7 @@ services:
       args:
         NODE_IMAGE: ${NODE_IMAGE:-node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c}
         GIT_SHA: ${GIT_SHA:-local}
-    command: ['sh', '-c', 'npm run db:migrate && npm run db:grants']
+    # No `command:` override: the image CMD (node scripts/db/migrate.ts && grants.ts) is the single source of truth.
     restart: 'no'
     <<: *hardening
     environment:

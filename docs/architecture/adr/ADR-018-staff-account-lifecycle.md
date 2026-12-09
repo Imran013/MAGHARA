@@ -20,8 +20,8 @@ ADR-005 requires mandatory staff TOTP and RBAC, but it does not say how the firs
   - Creates an `invited` Owner and a `staff_invite` token (TTL 72 h) and prints the invite link `ADMIN_ORIGIN/admin/<invite page>#t=<token>` to the terminal only (never to logs). The invite page path is set by the designer, e.g. `/admin/davet`; the token is in the fragment per ADR-019.
   - Running it again before acceptance invalidates the earlier unused invite.
   - Acceptance sets the password and enrols TOTP in the same flow (SEC-41c).
-  - Runs inside the `migrate` image (ADR-020) with the **`mg_app`** connection string, e.g. `docker compose run --rm -e DATABASE_URL=<mg_app url> migrate npm run staff:bootstrap -- --email …`. Locally it runs with `npm run`.
-- **Break-glass recovery:** `npm run staff:recover -- --email <e>`. Host shell only; same image and role.
+  - Runs inside the `migrate` image (ADR-020) with the **`mg_app`** connection string, e.g. `docker compose run --rm -e DATABASE_URL=<mg_app url> -e ADMIN_ORIGIN=<admin origin> migrate node --conditions react-server --import tsx scripts/staff/bootstrap.ts --email …`. Locally it runs with `npm run`.
+- **Break-glass recovery:** `docker compose run --rm -e DATABASE_URL=<mg_app url> -e ADMIN_ORIGIN=<admin origin> migrate node --conditions react-server --import tsx scripts/staff/recover.ts --email <e>`. Host shell only; same image and role.
   - For one staff user: clears `totp_secret_enc`/`totp_key_id`/`totp_enabled_at`, deletes recovery codes and revokes all sessions.
   - Issues a `password_reset` token (TTL 1 h) printed to the terminal.
   - Audited with actor `system` and `metadata.via = 'cli'`.

@@ -12,6 +12,8 @@ export const PROBLEM_TYPES = {
   'idempotency-key-reused': { status: 422, title: 'Idempotency key reused' },
   'rate-limited': { status: 429, title: 'Too many requests' },
   'csrf-rejected': { status: 403, title: 'Request origin rejected' },
+  'two-factor-required': { status: 401, title: 'Two-factor verification required' },
+  'account-locked': { status: 429, title: 'Too many failed attempts' },
   'payload-too-large': { status: 413, title: 'Payload too large' },
   'unsupported-media-type': { status: 415, title: 'Unsupported media type' },
   'service-unavailable': { status: 503, title: 'Service unavailable' },
@@ -30,12 +32,20 @@ export interface FieldError {
 export class AppError extends Error {
   readonly slug: ProblemSlug;
   readonly errors: readonly FieldError[] | undefined;
+  /** Sent as `Retry-After` (429 and 503). */
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(slug: ProblemSlug, detail: string, errors?: readonly FieldError[]) {
+  constructor(
+    slug: ProblemSlug,
+    detail: string,
+    errors?: readonly FieldError[],
+    options?: { retryAfterSeconds?: number },
+  ) {
     super(detail);
     this.name = 'AppError';
     this.slug = slug;
     this.errors = errors;
+    this.retryAfterSeconds = options?.retryAfterSeconds;
   }
 }
 

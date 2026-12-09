@@ -9,6 +9,22 @@ export type Actor =
   | { readonly kind: 'staff'; readonly id: string }
   | { readonly kind: 'system'; readonly name: string };
 
+/** Authenticated staff session, resolved per request from the database (SEC-43). */
+export interface StaffPrincipal {
+  readonly userId: string;
+  readonly sessionId: string;
+  readonly email: string;
+  readonly fullName: string;
+  readonly role: { readonly id: string; readonly name: string; readonly isOwner: boolean };
+  /** Effective permissions: the whole catalog for Owner (resolved in code), else the role's rows. */
+  readonly permissions: ReadonlySet<string>;
+  /** `null` while the session is partial (password verified, second factor pending). */
+  readonly twoFactorVerifiedAt: Date | null;
+  readonly expiresAt: Date;
+  readonly absoluteExpiresAt: Date;
+  readonly totpEnabled: boolean;
+}
+
 /**
  * Per-unit-of-work context (request, job, test). `defineRoute` and the job runner always set `db`;
  * a route that declares `db: false` (health probes) gets a stub that throws on use.
@@ -19,6 +35,8 @@ export interface Ctx {
   readonly now: Clock;
   readonly logger: Logger;
   readonly db: Db;
+  /** Set by `defineRoute` on `auth: 'staff'` routes after authentication and the permission check. */
+  readonly staff?: StaffPrincipal;
 }
 
 export const ANONYMOUS: Actor = { kind: 'anonymous' };

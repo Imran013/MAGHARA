@@ -16,7 +16,7 @@
 ## Decision
 - **Images (amends ADR-012).** One build per commit produces two images:
   - `runtime` (default target; standalone, minimal, serves traffic).
-  - `migrate` (from the same `build` stage, so the same sources, lockfile and migrations; non-root UID 10001; read-only root FS; `/tmp` tmpfs; `CMD npm run db:migrate`).
+  - `migrate` (from the same `build` stage, so the same sources, lockfile and migrations; non-root UID 10001; read-only root FS; `/tmp` tmpfs; `CMD node --import tsx scripts/db/migrate.ts && node --import tsx scripts/db/grants.ts` (no npm in the image)).
   - Both are tagged with the commit SHA, pushed, scanned (Trivy, fail on high/critical with a fix), given an SBOM, and deployed **by digest**.
   - "One image for all environments" now means "one build per commit, promoted unchanged across environments".
   - The `migrate` image:

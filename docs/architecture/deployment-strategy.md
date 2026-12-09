@@ -24,7 +24,7 @@ Internet → Caddy :443 (TLS via Let's Encrypt, HSTS, gzip/zstd, /media/* static
 Host baseline (for the devops task after approval): Ubuntu LTS, SSH keys only, firewall allows 22/80/443, unattended security updates, Docker Engine + compose plugin, non-root deploy user, time sync, 2 vCPU / 4 GB RAM / 80 GB SSD minimum.
 
 ## 3. Image and compose rules
-- Dockerfile stages: `deps` (`npm ci`), `build` (`next build`), `runtime` (default target; `node:26-bookworm-slim@sha256:…`, `USER 10001`, copies `.next/standalone`, `.next/static`, `public`), and `migrate` (from the same `build` stage: full dependencies, sources and migrations; `USER 10001`; `CMD npm run db:migrate`). Both images are built per commit, tagged by SHA, scanned and deployed by digest (ADR-020). The `migrate` image is never a long-running service; it alone receives `mg_owner` credentials and also runs the ops CLIs. `ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1`. Exec-form `CMD ["node","server.js"]`. Graceful shutdown: SIGTERM → stop pg-boss, finish in-flight requests (≤ 25 s).
+- Dockerfile stages: `deps` (`npm ci`), `build` (`next build`), `runtime` (default target; `node:26-bookworm-slim@sha256:…`, `USER 10001`, copies `.next/standalone`, `.next/static`, `public`), and `migrate` (from the same `build` stage: full dependencies, sources and migrations; `USER 10001`; `CMD node --import tsx scripts/db/migrate.ts && node --import tsx scripts/db/grants.ts` (no npm in the image)). Both images are built per commit, tagged by SHA, scanned and deployed by digest (ADR-020). The `migrate` image is never a long-running service; it alone receives `mg_owner` credentials and also runs the ops CLIs. `ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1`. Exec-form `CMD ["node","server.js"]`. Graceful shutdown: SIGTERM → stop pg-boss, finish in-flight requests (≤ 25 s).
 - `HEALTHCHECK` → `/api/health/live`; compose `depends_on: db: condition: service_healthy`.
 - `.dockerignore`: `.git`, `.env*`, `.data`, `node_modules`, `.next`, `tests/e2e/output`, `docs` (except none needed), `.claude`.
 - Media volume: mounted at `MEDIA_ROOT` (`/data/media`) in the app (read-write, `noexec,nosuid,nodev` where the host supports it) and read-only in Caddy. File = `MEDIA_ROOT/<key>`, URL = `/media/<key>`, key `<2 hex>/<assetId>-<width>.<avif|webp|jpg>`. Caddy serves only those extensions (ADR-020).
@@ -43,9 +43,9 @@ Host baseline (for the devops task after approval): Ubuntu LTS, SSH keys only, f
   - `mg_readonly`: backups and verification.
   - `mg_analytics`: `SELECT` on schema `analytics` only (ADR-021); password `MG_ANALYTICS_PASSWORD`.
 - Staff accounts (ADR-018): no seeded staff credentials in any environment. After the first deploy, the owner creates the first Owner from the host shell:
-  - `docker compose run --rm -e DATABASE_URL=postgres://mg_app:…@db:5432/maghara migrate npm run staff:bootstrap -- --email <owner email>`
+  - `docker compose run --rm -e DATABASE_URL=postgres://mg_app:…@db:5432/maghara -e ADMIN_ORIGIN=<admin origin> migrate node --conditions react-server --import tsx scripts/staff/bootstrap.ts --email <owner email>`
   - This prints a one-time invite link (72 h) to the terminal.
-  - Break-glass (lost authenticator and/or password): the same command with `staff:recover -- --email <e>` prints a 1 h reset link and revokes all sessions. It is audited.
+  - Break-glass (lost authenticator and/or password): the same command with `scripts/staff/recover.ts --email <e>` (in place of `bootstrap.ts`) prints a 1 h reset link and revokes all sessions. It is audited.
 
 ## 5. CI/CD flow
 1. PR → `ci.yml` (testing-strategy §5). Branch protection on `main`: required checks, no direct pushes, linear history.

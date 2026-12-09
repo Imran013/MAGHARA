@@ -20,6 +20,8 @@ export interface ProblemInput {
   instance?: string | undefined;
   requestId: string;
   errors?: readonly FieldError[] | undefined;
+  /** `Retry-After` seconds (429/503); `service-unavailable` defaults to 5. */
+  retryAfterSeconds?: number | undefined;
 }
 
 /**
@@ -47,7 +49,11 @@ export function problemResponse(input: ProblemInput): Response {
       'content-type': 'application/problem+json; charset=utf-8',
       'cache-control': 'private, no-store',
       'x-request-id': input.requestId,
-      ...(input.slug === 'service-unavailable' ? { 'retry-after': '5' } : {}),
+      ...(input.retryAfterSeconds !== undefined
+        ? { 'retry-after': String(Math.max(1, Math.ceil(input.retryAfterSeconds))) }
+        : input.slug === 'service-unavailable'
+          ? { 'retry-after': '5' }
+          : {}),
     },
   });
 }

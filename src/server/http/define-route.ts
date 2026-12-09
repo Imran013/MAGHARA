@@ -1,8 +1,10 @@
 import 'server-only';
 import type { Logger } from 'pino';
 import type { z } from 'zod';
+import type { PermissionCode } from '@/db/seed/catalog';
 import { ConfigError, decodeSecretKey, getConfig } from '../config';
 import { ANONYMOUS, type Ctx, type Db } from '../context';
+import { authenticateStaff, type StaffAccess } from '../staff';
 import { AppError, systemClock, type Clock } from '../shared';
 import { isJsonContentType, readJsonBody } from './body';
 import { assertCsrf, isUnsafeMethod } from './csrf';
@@ -53,8 +55,17 @@ export type RouteGuard = (args: {
 export interface RouteDefinition<I extends RouteInput> {
   /** Route template for logs, e.g. `/api/v1/products/{slug}`. */
   route: string;
-  /** M0 supports only public routes; auth groups arrive with the identity module. */
-  auth: 'public';
+  /**
+   * `public`: no session. `staff`: `__Host-mg_staff` session + 2FA + `permission` (SEC-43, no
+   * default: it must be declared). Customer groups arrive with the customer module.
+   */
+  auth: 'public' | 'staff';
+  /** Required when `auth: 'staff'`; `'authenticated'` = any fully verified staff session. */
+  permission?: PermissionCode | 'authenticated';
+  /** Needs a TOTP verification <= 10 min old, else 401 `two-factor-required` (SEC-42). */
+  stepUp?: boolean;
+  /** Staff session kind: `full` (default), `partial` (2FA endpoints only) or `any` (logout). */
+  session?: 'full' | 'partial' | 'any';
   /**
    * `enforce` (default): CSRF guard on POST/PUT/PATCH/DELETE (SEC-09).
    * `webhook`: exempt, only for `/api/v1/payments/webhooks/*` whose handlers verify a signature.
@@ -79,6 +90,14 @@ export interface RouteDefinition<I extends RouteInput> {
   }) => Promise<Response> | Response;
   /** Override for tests; defaults come from validated config. */
   deps?: RouteDeps;
+}
+
+/** Declared access of a route, readable by tests that enumerate routes (SEC-43). */
+export interface RouteMeta {
+  readonly route: string;
+  readonly auth: 'public' | 'staff';
+  readonly permission: PermissionCode | 'authenticated' | null;
+  readonly stepUp: boolean;
 }
 
 export interface RouteContext {
@@ -150,14 +169,51 @@ function configFailure(error: unknown, requestId: string): Response {
   return problemResponse({ origin: null, slug: 'internal', requestId });
 }
 
+/** Walks `cause` chains (Drizzle wraps driver errors) looking for a SQLSTATE and message. */
+function pgViolation(error: unknown): { code: string; message: string } | undefined {
+  for (let e: unknown = error, i = 0; e && typeof e === 'object' && i < 5; i++) {
+    const { code, message, cause } = e as { code?: unknown; message?: unknown; cause?: unknown };
+    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) {
+      return { code, message: typeof message === 'string' ? message : '' };
+    }
+    e = cause;
+  }
+  return undefined;
+}
+
+/**
+ * The deferred last-Owner trigger raises 23514 at COMMIT (MG-049 note): a client-safe conflict,
+ * not a 500. Nothing from the database message is forwarded.
+ */
+function isLastOwnerViolation(error: unknown): boolean {
+  const v = pgViolation(error);
+  return v?.code === '23514' && v.message.includes('at least one active Owner must remain');
+}
+
 const WEBHOOK_PREFIX = '/api/v1/payments/webhooks/';
+/**
+ * Admin API routes reachable without a staff session. Every other `/api/v1/admin/**` route must
+ * declare `auth: 'staff'`; the route-enumeration test reads `handler.meta` to enforce it (SEC-43).
+ */
+export const PUBLIC_ADMIN_ROUTES: ReadonlySet<string> = new Set([
+  '/api/v1/admin/auth/login',
+  '/api/v1/admin/auth/invite/accept',
+]);
 
 /** Thin route adapter: CSRF -> guards -> Zod input -> handler -> RFC 9457 errors, request id, log. */
 export function defineRoute<I extends RouteInput = RouteInput>(def: RouteDefinition<I>) {
   if (def.csrf === 'webhook' && !def.route.startsWith(WEBHOOK_PREFIX)) {
     throw new Error(`csrf: 'webhook' is only allowed under ${WEBHOOK_PREFIX}`);
   }
-  return async (request: Request, routeContext?: RouteContext): Promise<Response> => {
+  if (def.auth === 'staff' && def.permission === undefined) {
+    throw new Error(`${def.route}: auth 'staff' must declare a permission (SEC-43)`);
+  }
+  if (def.auth === 'public') {
+    if (def.permission !== undefined || def.stepUp === true || def.session !== undefined) {
+      throw new Error(`${def.route}: permission/stepUp/session need auth 'staff'`);
+    }
+  }
+  const handler = async (request: Request, routeContext?: RouteContext): Promise<Response> => {
     const started = performance.now();
     const requestId = resolveRequestId(request.headers);
     const url = new URL(request.url);
@@ -210,8 +266,33 @@ export function defineRoute<I extends RouteInput = RouteInput>(def: RouteDefinit
         });
       }
       const db = def.db === false ? NO_DB : await (deps.db ?? defaultDb)();
-      const ctx: Ctx = { actor: ANONYMOUS, requestId, now: deps.now, logger, db };
-      // 2. Guards (authn/authz arrive here); any throw denies the request.
+      let ctx: Ctx = { actor: ANONYMOUS, requestId, now: deps.now, logger, db };
+      // 2. Staff authentication + permission, before the body is read; then guards.
+      if (def.auth === 'staff' && def.permission !== undefined) {
+        const access: StaffAccess = {
+          permission: def.permission,
+          ...(def.stepUp === true ? { stepUp: true } : {}),
+          ...(def.session ? { session: def.session } : {}),
+        };
+        try {
+          const staff = await authenticateStaff(
+            db,
+            request.headers.get('cookie'),
+            deps.now(),
+            access,
+          );
+          ctx = { ...ctx, actor: { kind: 'staff', id: staff.userId }, staff };
+        } catch (error) {
+          if (error instanceof AppError && error.slug === 'forbidden') {
+            logger.warn(
+              { event: 'security.permission_denied', permission: def.permission },
+              'permission denied',
+            );
+          }
+          throw error;
+        }
+      }
+      // Guards; any throw denies the request.
       for (const guard of def.guards ?? []) await guard({ ctx, request, clientIp });
       // 3. Input.
       let body: unknown;
@@ -259,6 +340,19 @@ export function defineRoute<I extends RouteInput = RouteInput>(def: RouteDefinit
           instance: url.pathname,
           requestId,
           errors: error.errors,
+          retryAfterSeconds: error.retryAfterSeconds,
+        });
+      } else if (isLastOwnerViolation(error)) {
+        logger.warn(
+          { event: 'staff.last_owner_guard' },
+          'last active Owner guard rejected a change',
+        );
+        response = problemResponse({
+          origin: deps.origin,
+          slug: 'conflict',
+          detail: 'At least one active Owner must remain.',
+          instance: url.pathname,
+          requestId,
         });
       } else {
         // Unknown error: server-side log (name + stack frames only), never exposed.
@@ -282,4 +376,11 @@ export function defineRoute<I extends RouteInput = RouteInput>(def: RouteDefinit
     );
     return finalResponse;
   };
+  const meta: RouteMeta = {
+    route: def.route,
+    auth: def.auth,
+    permission: def.permission ?? null,
+    stepUp: def.stepUp === true,
+  };
+  return Object.assign(handler, { meta });
 }

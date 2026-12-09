@@ -28,6 +28,8 @@
     "search:reindex": "node -e \"console.error(\\\"search:reindex: not implemented in M0 (owner: backend-engineer)\\\");process.exit(1)\"",
     "api:openapi": "node -e \"console.error(\\\"api:openapi: not implemented in M0 (owner: backend-engineer)\\\");process.exit(1)\"",
     "api:check": "node -e \"console.log(\\\"api:check: not implemented yet (owner: backend-engineer), skipped\\\")\"",
+    "staff:bootstrap": "node --conditions react-server --import tsx scripts/staff/bootstrap.ts",
+    "staff:recover": "node --conditions react-server --import tsx scripts/staff/recover.ts",
     "i18n:check": "node --import tsx src/i18n/check-cli.ts"
   },
   "overrides": {
@@ -39,6 +41,9 @@
     "@electric-sql/pglite": "0.6.2",
     "@fontsource-variable/archivo": "5.3.1",
     "@fontsource-variable/source-serif-4": "5.3.2",
+    "@node-rs/argon2": "2.2.2",
+    "@oslojs/encoding": "1.1.0",
+    "@oslojs/otp": "1.1.0",
     "drizzle-orm": "0.45.4",
     "next": "16.5.1",
     "next-intl": "4.16.4",

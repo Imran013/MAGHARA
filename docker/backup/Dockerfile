@@ -4,7 +4,9 @@ ARG POSTGRES_IMAGE=postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2
 FROM ${POSTGRES_IMAGE}
 
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends age zstd tar coreutils \
+ && rm -f /usr/local/bin/gosu \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 mgbackup \
  && useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin mgbackup \

@@ -53,6 +53,7 @@ const prod = {
   MAIL_TRANSPORT: 'smtp',
   SMTP_URL: 'smtps://mailer.invalid:465',
   JOBS_ENABLED: 'true',
+  TRUSTED_PROXY_CIDRS: '172.28.0.10/32',
 };
 
 function keysOf(env: Record<string, string>): {
@@ -274,6 +275,23 @@ describe('ADMIN_ORIGIN (ADR-016)', () => {
     ]);
     expect(keysOf({ ...staging, APP_ORIGIN: 'http://shop.test' }).invalid).toEqual(['APP_ORIGIN']);
     expect(parseConfig(staging).ADMIN_ORIGIN).toBe('https://admin.shop.test');
+  });
+});
+
+describe('TRUSTED_PROXY_CIDRS in strict environments', () => {
+  it.each(['production', 'staging'])('requires a non-empty list in %s', (env) => {
+    const without: Record<string, string> = { ...prod };
+    delete without['TRUSTED_PROXY_CIDRS'];
+    expect(keysOf({ ...without, APP_ENV: env }).missing).toEqual(['TRUSTED_PROXY_CIDRS']);
+    expect(keysOf({ ...prod, APP_ENV: env, TRUSTED_PROXY_CIDRS: '' }).missing).toEqual([
+      'TRUSTED_PROXY_CIDRS',
+    ]);
+    expect(parseConfig({ ...prod, APP_ENV: env }).TRUSTED_PROXY_CIDRS).toHaveLength(1);
+  });
+
+  it('stays optional in development and test', () => {
+    expect(parseConfig({ ...valid, TRUSTED_PROXY_CIDRS: '' }).TRUSTED_PROXY_CIDRS).toEqual([]);
+    expect(parseConfig(valid).TRUSTED_PROXY_CIDRS).toEqual([]);
   });
 });
 

@@ -5,8 +5,8 @@
 #
 # Targets:
 #   runtime  (default) Next.js standalone server, non-root, read-only-FS friendly
-#   migrate            one-shot job image: full dependencies + sources, runs `npm run db:migrate && npm run db:grants`
-#                      as mg_owner before the app rolls (never at app boot)
+#   migrate            one-shot job image: full dependencies + sources, runs `node --import tsx scripts/db/migrate.ts && node --import tsx scripts/db/grants.ts`
+#                      (no npm in this image) as mg_owner before the app rolls (never at app boot)
 #
 # Base image: exact tag by default. Pin by digest for releases:
 #   scripts/ops/pin-digests.sh   (prints NODE_IMAGE=node:26-bookworm-slim@sha256:...)
@@ -15,6 +15,10 @@ ARG NODE_IMAGE=node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0
 
 # ---------------------------------------------------------------- base
 FROM ${NODE_IMAGE} AS base
+# Pull Debian security fixes published after the pinned base digest (Trivy gate, MG-054).
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 \
     npm_config_update_notifier=false \
@@ -44,11 +48,16 @@ LABEL org.opencontainers.image.title="maghara-migrate" \
       org.opencontainers.image.revision="${GIT_SHA}" \
       org.opencontainers.image.created="${BUILD_TIME}" \
       org.opencontainers.image.licenses="UNLICENSED"
+# drizzle-kit (dev tool, bundles its own esbuild Go binary with stdlib CVEs) is never invoked by migrate/grants.
+RUN rm -rf node_modules/drizzle-kit node_modules/.bin/drizzle-kit
+# Invokes the same scripts as `npm run db:migrate` / `db:grants` directly with node, so npm is not needed.
+# Runtime executes `node` only: drop npm/npx/corepack (and npm's bundled deps) to shrink attack surface.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production \
-    HOME=/tmp \
-    npm_config_cache=/tmp/.npm
+    HOME=/tmp
 USER 10001:10001
-CMD ["sh", "-c", "npm run db:migrate && npm run db:grants"]
+CMD ["sh", "-c", "node --import tsx scripts/db/migrate.ts && node --import tsx scripts/db/grants.ts"]
 
 # ---------------------------------------------------------------- runtime
 FROM ${NODE_IMAGE} AS runtime
@@ -65,6 +74,14 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
     MEDIA_ROOT=/data/media
+
+# Pull Debian security fixes published after the pinned base digest (Trivy gate, MG-054).
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+# Runtime executes `node` only: drop npm/npx/corepack (and npm's bundled deps) to shrink attack surface.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 WORKDIR /app
 

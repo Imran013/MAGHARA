@@ -22,3 +22,4 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-012 | Next 16.5.1 not-found shell endlessly prefetches rewritten links | frontend | MG-020 | knowledge-frontend/LESSONS.md | 2026-12-09 | active |
 | LES-013 | Red CI: base-image user collision, exit-1 stubs, unformatted YAML, transitive dev advisory override | devops | MG-050 | knowledge-devops/LESSONS.md | 2026-12-09 | active |
 | LES-014 | Deferred last-row guard trigger must refuse REPEATABLE READ | database | MG-049 | knowledge-database/LESSONS.md | 2026-12-09 | active |
+| LES-015 | Removing a tool from an image breaks its callers in compose, scripts and docs | devops | MG-054 | knowledge-devops/LESSONS.md | 2026-12-09 | active |

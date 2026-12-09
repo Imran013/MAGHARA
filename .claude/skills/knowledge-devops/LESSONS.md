@@ -34,3 +34,16 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: CI itself (docker build, `format:check`, `api:check`, `npm audit` jobs)
 - Files: `docker/backup/Dockerfile`, `package.json`, `package-lock.json`, `.github/workflows/ci.yml`
 - Verified by: security-engineer
+
+### LES-015 — Removing a tool from an image breaks its callers in compose, scripts and docs
+- Date: 2026-12-09
+- Task: MG-054
+- Component: `Dockerfile` (runtime + migrate stages), `compose.yaml` migrate service, deploy script, runbooks/ADRs
+- Bug: To clear image CVEs, npm/npx/corepack and drizzle-kit were removed from the runtime and migrate images. The compose `migrate` `command` and documented `docker compose run migrate npm run staff:*` examples still invoked npm, which would break `deploy.sh` and the local stack. Several comments/ADRs still described npm in migrate.
+- Root cause: The tool was removed in the Dockerfile only; its callers (compose command, ops script, runbooks, ADRs, Dockerfile comments) were not searched. CLI scripts also need env vars (`ADMIN_ORIGIN`) that the compose service does not define, so examples lacked them.
+- Incorrect approach: Treating the image change as self-contained and relying on the scan result (Trivy exit 0) as proof the image still works.
+- Verified solution: Compose command and docs switched to direct `node` invocations; documented `docker compose run` examples pass CLI-only env explicitly with `-e ADMIN_ORIGIN=...`; verified with a real `docker compose run migrate` against a dev DB (migrations 0000-0003 + grants applied, bootstrap script created an invite).
+- Prevention: Before removing a tool from an image, grep compose files, `scripts/ops`, runbooks, ADRs and Dockerfile comments for every invocation or description of it (including comments describing CMD). Any env var a CLI needs that its compose service lacks goes in the example as `-e`. Always finish with a real `docker compose run` against a dev DB, not only an image scan.
+- Regression test: none automated; manual `docker compose run --rm migrate` against a dev DB (see MG-054 Log)
+- Files: `Dockerfile`, `compose.yaml`, `docs/architecture/deployment-strategy.md`, `docs/architecture/adr/ADR-018-staff-account-lifecycle.md`
+- Verified by: security-engineer

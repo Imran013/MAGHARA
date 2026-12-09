@@ -139,6 +139,10 @@ const schema = base
     if (strict) {
       if (!c.APP_ORIGIN.startsWith('https://')) issue('APP_ORIGIN', 'https_required');
       if (!c.ADMIN_ORIGIN.startsWith('https://')) issue('ADMIN_ORIGIN', 'https_required');
+      // Without it every client collapses into one `unknown` per-IP bucket.
+      if ((parseCidrList(c.TRUSTED_PROXY_CIDRS ?? '') ?? []).length === 0) {
+        issue('TRUSTED_PROXY_CIDRS', 'required');
+      }
     }
     if (strict) {
       const seen = new Map<string, string>();

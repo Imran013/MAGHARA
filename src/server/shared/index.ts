@@ -6,3 +6,4 @@ export * from './money';
 export * from './text';
 export * from './time';
 export * from './json-ld';
+export * from './common-passwords';
