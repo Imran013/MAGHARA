@@ -22,6 +22,13 @@
       "when": 1796732000896,
       "tag": "0002_platform_triggers_grants_seed_custom",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796821944527,
+      "tag": "0003_identity_create_tables_triggers_seed",
+      "breakpoints": true
     }
   ]
 }

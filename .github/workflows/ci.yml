@@ -156,7 +156,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      # Becomes a real gate when the backend task implements api:check (oasdiff vs main is added then).
+      # api:check is a skipped no-op (exit 0) until the backend task implements it; it then becomes a real gate (oasdiff vs main is added then).
       - run: npm run api:check
 
   build:

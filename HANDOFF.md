@@ -1,7 +1,7 @@
 # MAĞARA — Session Handoff
 
 > **Every new session reads this file first.** It is the single source of truth for project state. The Team Lead updates it after every milestone, at safe checkpoints, and before ending a session.
-> Last updated: 2026-12-09 (end of session #3) · by Team Lead · checkpoint: M0 closed and pushed (853e1e3, efa9951, fc2415e). No agents running. M1 task MG-049 (DBA migration 0003) is `todo` — agent was stopped before writing files; dispatch fresh.
+> Last updated: 2026-12-09 (session #4 start) · by Team Lead · checkpoint: CI on main red (4 causes: dependabot.yml format, api:check stub exit 1, backup image `groupadd backup` collision, OSV esbuild 0.18.20 via drizzle-kit) → MG-050 DONE (security-engineer PASS, LES-013 via MG-051). MG-049 DONE (security-engineer PASS after F1 RR last-Owner bypass fix + F2/F3; LES-014 via MG-052; test:pg 492/0, npm test 472/0, lint/typecheck/build/format green; drizzle generate no drift → esbuild override OK). Committed locally; push awaits owner approval, then watch CI. No agents running. Next: M1 task B (backend staff auth S1.1–S1.4 + staff:bootstrap/recover; verifier security-engineer). Backend notes from MG-049 verifier: last-Owner 23514 raised at COMMIT; staff Owner mutations in READ COMMITTED (RR → 25000); identity seed must run as migration owner.
 
 ## 1. Objective and scope
 Production-ready Azerbaijani-language (AZN) e-commerce site for men's gifts and gift boxes: storefront, catalog, guided gift discovery, custom gift box builder, search, cart, checkout with sandbox online payment, delivery, customer accounts, orders and tracking, promotions, legal pages, and a full RBAC admin panel with audit log and real analytics.

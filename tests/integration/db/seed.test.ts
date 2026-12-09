@@ -38,7 +38,7 @@ describe('seed framework', () => {
     const snapshot = await h.db.select().from(storeSettings).orderBy(storeSettings.key);
     const second = await runSeeds(h.db, { appEnv: 'test' });
     const again = await h.db.select().from(storeSettings).orderBy(storeSettings.key);
-    expect(first).toEqual(['platform']);
+    expect(first).toEqual(['platform', 'identity']);
     expect(second).toEqual(first);
     expect(again).toEqual(snapshot);
     expect(snapshot.map((r) => r.key).sort()).toEqual(Object.keys(DEFAULT_SETTINGS).sort());

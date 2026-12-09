@@ -84,7 +84,6 @@ describe.skipIf(!url)('role grants (real PostgreSQL)', () => {
   // Append-only tables of later milestones (schema.md section 3; migrations.md section 4). Move an entry into
   // APPEND_ONLY when its migration lands; the test below fails if a listed table is missing or an unlisted
   // one from grants.sql section 4 exists.
-  it.todo('audit_log append-only grants (M1 identity and admin shell)');
   it.todo('inventory_movements append-only grants (M2 catalog)');
   it.todo('order_status_events append-only grants (M5 checkout)');
   it.todo('order_notes append-only grants (M7 order operations)');
@@ -114,6 +113,28 @@ describe.skipIf(!url)('role grants (real PostgreSQL)', () => {
         expect(await tablePriv('mg_app', t, p)).toBe(false);
     }
     expect(checked).toBe(present.length); // every existing append-only table was actually checked
+  });
+
+  it('audit_log (M1) exists and is append-only for mg_app; permissions is read-only reference data', async () => {
+    expect(await tablePriv('mg_app', 'audit_log', 'SELECT')).toBe(true);
+    expect(await tablePriv('mg_app', 'audit_log', 'INSERT')).toBe(true);
+    for (const p of ['UPDATE', 'DELETE', 'TRUNCATE'])
+      expect(await tablePriv('mg_app', 'audit_log', p)).toBe(false);
+    expect(await tablePriv('mg_app', 'permissions', 'SELECT')).toBe(true);
+    for (const p of ['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'])
+      expect(await tablePriv('mg_app', 'permissions', p)).toBe(false);
+    for (const t of [
+      'customers',
+      'staff_users',
+      'staff_roles',
+      'auth_tokens',
+      'customer_sessions',
+      'staff_sessions',
+    ]) {
+      for (const p of ['SELECT', 'INSERT', 'UPDATE', 'DELETE'])
+        expect(await tablePriv('mg_app', t, p), `${t} ${p}`).toBe(true);
+      expect(await tablePriv('mg_app', t, 'TRUNCATE'), `${t} TRUNCATE`).toBe(false);
+    }
   });
 
   it('mg_readonly is read-only everywhere', async () => {

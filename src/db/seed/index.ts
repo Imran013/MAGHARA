@@ -1,5 +1,6 @@
 import type { Db } from '../driver';
 import { assertSeedAllowed } from './guards';
+import { identitySeed } from './identity';
 import { platformSeed } from './platform';
 
 export { assertDemoRow, assertSeedAllowed, DEMO_MARKER, SeedRefusedError } from './guards';
@@ -10,7 +11,7 @@ export interface SeedModule {
   run(db: Db): Promise<void>;
 }
 
-const SEEDS: readonly SeedModule[] = [platformSeed];
+const SEEDS: readonly SeedModule[] = [platformSeed, identitySeed];
 
 /** Runs every seed in one transaction. Throws before touching the database in production. */
 export async function runSeeds(db: Db, options: { appEnv: string }): Promise<string[]> {

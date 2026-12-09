@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, type DbHandle } from '@/db/driver';
 import { runMigrations } from '@/db/migrate';
-import { sqlRows, testDatabaseUrl } from './helpers';
+import { sqlRows, sqlState, testDatabaseUrl } from './helpers';
 
 /**
  * Needs real PostgreSQL 18 (CI service container): PGlite is single-connection and cannot prove
@@ -68,4 +68,215 @@ describe.skipIf(!url)('real PostgreSQL 18', () => {
       await conn.release();
     }
   });
+});
+
+/** MG-049: identity guards that need real concurrency or real roles (PGlite is single-connection). */
+describe.skipIf(!url)('identity guards (real PostgreSQL)', () => {
+  let h: DbHandle;
+  let appHandle: DbHandle | undefined;
+  const appUrl = process.env.TEST_APP_DATABASE_URL;
+  const tag = `${Date.now()}`;
+  const staffIds: string[] = [];
+
+  beforeAll(async () => {
+    h = await createDb(url!, { poolMax: 6 });
+    await runMigrations(h);
+    if (appUrl) appHandle = await createDb(appUrl, { poolMax: 2 });
+  });
+  afterAll(async () => {
+    // Test cleanup only: the last-Owner guard would (rightly) refuse to delete the final active Owner.
+    const conn = await h.runner();
+    try {
+      await conn.run('ALTER TABLE staff_users DISABLE TRIGGER staff_users_last_owner_del_ck');
+      if (staffIds.length > 0)
+        await conn.run(
+          `DELETE FROM staff_users WHERE id IN (${staffIds.map((i) => `'${i}'`).join(',')})`,
+        );
+      await conn.run('ALTER TABLE staff_users ENABLE TRIGGER staff_users_last_owner_del_ck');
+    } finally {
+      await conn.release();
+    }
+    await appHandle?.close();
+    await h.close();
+  });
+
+  async function newOwner(label: string): Promise<string> {
+    const [row] = await sqlRows(
+      h,
+      `INSERT INTO staff_users (email, password_hash, full_name, role_id, status)
+       SELECT 'own-${label}-${tag}@example.invalid', 'phc', 'Owner', id, 'active' FROM staff_roles WHERE is_owner
+       RETURNING id::text AS id`,
+    );
+    const id = String(row?.id);
+    staffIds.push(id);
+    return id;
+  }
+
+  it('two concurrent transactions removing different Owners cannot both commit (last Owner stays)', async () => {
+    // Make sure exactly these two are the active Owners.
+    const a = await newOwner('a');
+    const b = await newOwner('b');
+    await sqlRows(
+      h,
+      `UPDATE staff_users SET status = 'disabled' WHERE status = 'active' AND id NOT IN ('${a}','${b}')
+         AND role_id = (SELECT id FROM staff_roles WHERE is_owner)`,
+    );
+    const c1 = await h.runner();
+    const c2 = await h.runner();
+    try {
+      await c1.run('BEGIN');
+      await c2.run('BEGIN');
+      await c1.run(`UPDATE staff_users SET status = 'disabled' WHERE id = '${a}'`);
+      await c2.run(`UPDATE staff_users SET status = 'disabled' WHERE id = '${b}'`);
+      const settle = (c: typeof c1) =>
+        c.run('COMMIT').then(
+          () => 'committed',
+          async (e: unknown) => {
+            await c.run('ROLLBACK').catch(() => undefined);
+            return (e as { code?: string }).code ?? 'error';
+          },
+        );
+      const results = await Promise.all([settle(c1), settle(c2)]);
+      expect(results.filter((r) => r === 'committed')).toHaveLength(1);
+      expect(results.filter((r) => r === '23514')).toHaveLength(1);
+      const [left] = await sqlRows(
+        h,
+        `SELECT count(*)::int AS n FROM staff_users WHERE status = 'active' AND id IN ('${a}','${b}')`,
+      );
+      expect(left?.n).toBe(1);
+    } finally {
+      await c1.release();
+      await c2.release();
+    }
+  });
+
+  /** Runs two concurrent transactions at `level`, each removing one Owner; returns each commit outcome. */
+  async function racingRemoval(level: string, a: string, b: string): Promise<string[]> {
+    const c1 = await h.runner();
+    const c2 = await h.runner();
+    const code = (e: unknown) => (e as { code?: string }).code ?? 'error';
+    const attempt = async (c: typeof c1, id: string): Promise<string> => {
+      try {
+        await c.run(`BEGIN ISOLATION LEVEL ${level}`);
+        await c.run('SELECT count(*) FROM staff_users'); // take the snapshot before the other side commits
+        await c.run(`UPDATE staff_users SET status = 'disabled' WHERE id = '${id}'`);
+        return 'ready';
+      } catch (e) {
+        await c.run('ROLLBACK').catch(() => undefined);
+        return code(e);
+      }
+    };
+    const settle = async (c: typeof c1, state: string): Promise<string> => {
+      if (state !== 'ready') return state;
+      try {
+        await c.run('COMMIT');
+        return 'committed';
+      } catch (e) {
+        await c.run('ROLLBACK').catch(() => undefined);
+        return code(e);
+      }
+    };
+    try {
+      const [s1, s2] = await Promise.all([attempt(c1, a), attempt(c2, b)]);
+      return await Promise.all([settle(c1, s1), settle(c2, s2)]);
+    } finally {
+      await c1.release();
+      await c2.release();
+    }
+  }
+
+  async function twoActiveOwners(): Promise<[string, string]> {
+    const a = await newOwner(`x${staffIds.length}`);
+    const b = await newOwner(`y${staffIds.length}`);
+    await sqlRows(
+      h,
+      `UPDATE staff_users SET status = 'disabled' WHERE status = 'active' AND id NOT IN ('${a}','${b}')
+         AND role_id = (SELECT id FROM staff_roles WHERE is_owner)`,
+    );
+    return [a, b];
+  }
+  const activeOf = async (a: string, b: string) =>
+    Number(
+      (
+        await sqlRows(
+          h,
+          `SELECT count(*)::int AS n FROM staff_users WHERE status = 'active' AND id IN ('${a}','${b}')`,
+        )
+      )[0]?.n,
+    );
+
+  it('REPEATABLE READ removal of an Owner is refused (25000): both racing removals fail, 2 Owners remain', async () => {
+    const [a, b] = await twoActiveOwners();
+    expect(await racingRemoval('REPEATABLE READ', a, b)).toEqual(['25000', '25000']);
+    expect(await activeOf(a, b)).toBe(2);
+  });
+
+  it('SERIALIZABLE racing removals: one commits, the other fails with 40001, 1 Owner remains', async () => {
+    const [a, b] = await twoActiveOwners();
+    const results = await racingRemoval('SERIALIZABLE', a, b);
+    expect(results.filter((r) => r === 'committed')).toHaveLength(1);
+    expect(results.filter((r) => r === '40001')).toHaveLength(1);
+    expect(await activeOf(a, b)).toBe(1);
+  });
+
+  it.skipIf(!appUrl)(
+    'mg_app cannot create system or Owner roles (55000) but can create ordinary ones',
+    async () => {
+      const app = appHandle!;
+      expect(
+        await sqlState(
+          app,
+          `INSERT INTO staff_roles (name, is_system) VALUES ('Sys ${tag}', true)`,
+        ),
+      ).toBe('55000');
+      expect(
+        await sqlState(
+          app,
+          `INSERT INTO staff_roles (name, is_system, is_owner) VALUES ('Own ${tag}', true, true)`,
+        ),
+      ).toBe('55000');
+      expect(
+        await sqlState(app, `INSERT INTO staff_roles (name) VALUES ('Plain ${tag}')`),
+      ).toBeNull();
+      expect(await sqlState(app, `DELETE FROM staff_roles WHERE name = 'Plain ${tag}'`)).toBeNull();
+    },
+  );
+
+  it.skipIf(!appUrl)(
+    'mg_app: INSERT+SELECT on audit_log works; UPDATE/DELETE/TRUNCATE give 42501',
+    async () => {
+      const app = appHandle!;
+      const mark = `probe.${tag}`;
+      expect(
+        await sqlState(
+          app,
+          `INSERT INTO audit_log (actor_type, action) VALUES ('system', '${mark}')`,
+        ),
+      ).toBeNull();
+      expect((await sqlRows(app, `SELECT id FROM audit_log WHERE action = '${mark}'`)).length).toBe(
+        1,
+      );
+      expect(
+        await sqlState(app, `UPDATE audit_log SET action = 'x' WHERE action = '${mark}'`),
+      ).toBe('42501');
+      expect(await sqlState(app, `DELETE FROM audit_log WHERE action = '${mark}'`)).toBe('42501');
+      expect(await sqlState(app, 'TRUNCATE audit_log')).toBe('42501');
+    },
+  );
+
+  it.skipIf(!appUrl)(
+    'mg_app: reads the permission catalog but cannot change it; role guards still apply',
+    async () => {
+      const app = appHandle!;
+      expect((await sqlRows(app, 'SELECT code FROM permissions')).length).toBeGreaterThan(20);
+      expect(await sqlState(app, "INSERT INTO permissions (code) VALUES ('rogue.perm')")).toBe(
+        '42501',
+      );
+      expect(await sqlState(app, "DELETE FROM permissions WHERE code = 'audit.read'")).toBe(
+        '42501',
+      );
+      expect(await sqlState(app, "DELETE FROM staff_roles WHERE name = 'Manager'")).toBe('55000');
+      expect(await sqlState(app, 'TRUNCATE staff_roles')).toBe('42501');
+    },
+  );
 });

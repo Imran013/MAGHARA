@@ -27,8 +27,13 @@
     "db:seed": "node --import tsx scripts/db/seed.ts",
     "search:reindex": "node -e \"console.error(\\\"search:reindex: not implemented in M0 (owner: backend-engineer)\\\");process.exit(1)\"",
     "api:openapi": "node -e \"console.error(\\\"api:openapi: not implemented in M0 (owner: backend-engineer)\\\");process.exit(1)\"",
-    "api:check": "node -e \"console.error(\\\"api:check: not implemented in M0 (owner: backend-engineer)\\\");process.exit(1)\"",
+    "api:check": "node -e \"console.log(\\\"api:check: not implemented yet (owner: backend-engineer), skipped\\\")\"",
     "i18n:check": "node --import tsx src/i18n/check-cli.ts"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.28.2"
+    }
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.2",

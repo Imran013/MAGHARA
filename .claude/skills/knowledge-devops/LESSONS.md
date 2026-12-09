@@ -21,3 +21,16 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: `docker/backup/test-failure.sh::failed pg_dump returns non-zero`, `::failed pg_dump leaves no success marker`, `::empty dump rejected`, `::offsite refuses non-.age file` (15 cases in total; stubs shadow pg_dump, pg_restore, psql, age and zstd via PATH)
 - Files: `docker/backup/entrypoint.sh`, `docker/backup/test-failure.sh`
 - Verified by: security-engineer (15/15 pass; mutation runs fail as expected)
+
+### LES-013 — Red CI on main: base-image user collision, exit-1 stubs, unformatted YAML, transitive dev advisory
+- Date: 2026-12-09
+- Task: MG-050
+- Component: `docker/backup/Dockerfile`, compose `user:`, `api:check` script, `.github/**` YAML, `package.json` overrides
+- Bug: CI on main was red from four independent causes.
+- Root cause: (1) Debian-based images already ship a system user/group `backup` (uid 34), so `groupadd backup` failed with exit 9 at build. (2) The M0 stub `api:check` exited 1 inside a required CI job. (3) Prettier was not run on a hand-edited YAML file. (4) GHSA-67mh-4wv8-2f99: esbuild 0.18.20 pulled in by drizzle-kit via `@esbuild-kit/core-utils`.
+- Incorrect approach: Creating a service user with a name the base image may already define; shipping a failing stub as a required check; committing without `format:check`; using `$esbuild` or an OSV ignore for a transitive-only advisory.
+- Verified solution: (1) Dedicated user/group `mgbackup` uid/gid 10001, referenced numerically in compose `user:`. (2) Stub prints a skip notice and exits 0 until implemented. (3) Ran Prettier on the file. (4) Nested npm `overrides` scoped to `@esbuild-kit/core-utils` with a literal esbuild version (not `$esbuild`, since esbuild is not a direct dependency), applied after confirming the parent is unused at runtime. The lock diff only removed nested copies, and integrity matches the registry.
+- Prevention: `docker build` every touched Dockerfile locally; run `npm run format:check` before commit; no exit-1 stubs in required CI jobs; prefer a scoped override over an OSV ignore. Revisit the exact pin whenever esbuild is bumped, because Dependabot does not bump `overrides`.
+- Regression test: CI itself (docker build, `format:check`, `api:check`, `npm audit` jobs)
+- Files: `docker/backup/Dockerfile`, `package.json`, `package-lock.json`, `.github/workflows/ci.yml`
+- Verified by: security-engineer

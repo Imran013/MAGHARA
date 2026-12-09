@@ -6,8 +6,8 @@ FROM ${POSTGRES_IMAGE}
 RUN apt-get update \
  && apt-get install -y --no-install-recommends age zstd tar coreutils \
  && rm -rf /var/lib/apt/lists/* \
- && groupadd --system --gid 10001 backup \
- && useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin backup \
+ && groupadd --system --gid 10001 mgbackup \
+ && useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin mgbackup \
  && mkdir -p /backups /opt/backup \
  && chown 10001:10001 /backups
 

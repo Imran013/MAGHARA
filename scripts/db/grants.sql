@@ -32,14 +32,16 @@ BEGIN
   END LOOP;
 END $$;
 
--- 4. Append-only tables: SELECT, INSERT only (schema.md section 3) ----------------------------
+-- 4. Append-only tables: SELECT, INSERT only (schema.md section 3); audit_log exists since M1 (MG-049) -----
 DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['audit_log','inventory_movements','order_status_events','order_notes','consent_record']
   LOOP
     IF to_regclass('public.' || t) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON %I FROM PUBLIC', t);
       EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM mg_app', t);
+      EXECUTE format('GRANT SELECT, INSERT ON %I TO mg_app', t);
     END IF;
   END LOOP;
 END $$;

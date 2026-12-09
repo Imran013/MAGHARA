@@ -9,3 +9,5 @@ CLAUDE.md
 HANDOFF.md
 next-env.d.ts
 .env.example
+hdr.json
+Learning.code-workspace

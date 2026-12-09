@@ -34,3 +34,19 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: tests/integration/db/pg-only.test.ts and tests/integration/db/grants.pg.test.ts (run via `test:pg`, 6/6 consecutive green runs)
 - Files: `vitest.config.*`, `tests/integration/db/pg-only.test.ts`, `tests/integration/db/grants.pg.test.ts`
 - Verified by: code-reviewer (MG-036)
+
+### LES-014 — Deferred last-row guard trigger must refuse REPEATABLE READ
+- Date: 2026-12-09
+- Task: MG-049
+- Component: identity migration 0003, last-Owner deferred constraint trigger
+- Bug: Two concurrent Owner removals both committed under REPEATABLE READ, leaving 0 Owners.
+- Root cause: The trigger locked the Owner role row (FOR NO KEY UPDATE) then checked NOT EXISTS. Under REPEATABLE READ the transaction snapshot is fixed, and a lock alone raises no serialization error, so the check never saw the other commit.
+- Incorrect approach: Assuming a row lock makes the existence check safe at every isolation level.
+- Verified solution: The guard raises 25000 when `current_setting('transaction_isolation') = 'repeatable read'`. READ COMMITTED is covered by the lock plus the fresh statement snapshot (23514). SERIALIZABLE is covered by SSI (40001).
+- Prevention:
+  - A guard that depends on other transactions' commits must handle all three isolation levels explicitly.
+  - Race tests must cover READ COMMITTED, REPEATABLE READ and SERIALIZABLE on real PG.
+  - BEFORE INSERT triggers fire before ON CONFLICT, so the seed must run as the migration owner when an INSERT guard is owner-only.
+- Regression test: tests/integration/db/pg-only.test.ts (REPEATABLE READ and SERIALIZABLE last-Owner race cases)
+- Files: `src/db/migrations/0003_identity_create_tables_triggers_seed.sql`, `tests/integration/db/pg-only.test.ts`
+- Verified by: security-engineer (real PG, MG-049)

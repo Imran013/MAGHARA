@@ -15,7 +15,9 @@ import {
   uniqueIndex,
   uuid,
   customType,
+  foreignKey,
 } from 'drizzle-orm/pg-core';
+import { staffUsers } from './identity';
 
 /** bytea <-> Buffer (node-postgres) / Uint8Array (PGlite). */
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
@@ -47,7 +49,6 @@ export const storeSettings = pgTable(
   {
     key: text().primaryKey(),
     value: jsonb().notNull(),
-    // FK to staff_users(id) ON DELETE SET NULL is added in M1 (expand step).
     updatedByStaffId: uuid('updated_by_staff_id'),
     version: integer().notNull().default(1),
     updatedAt: tstz('updated_at').notNull().defaultNow(),
@@ -55,6 +56,11 @@ export const storeSettings = pgTable(
   (t) => [
     check('store_settings_key_ck', sql`${t.key} ~ '^[a-z][a-z0-9_.]{1,80}$'`),
     check('store_settings_value_ck', sql`jsonb_typeof(${t.value}) <> 'null'`),
+    foreignKey({
+      name: 'store_settings_updated_by_staff_id_fk',
+      columns: [t.updatedByStaffId],
+      foreignColumns: [staffUsers.id],
+    }).onDelete('set null'),
   ],
 );
 
