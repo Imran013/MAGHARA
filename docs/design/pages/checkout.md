@@ -1,5 +1,7 @@
 # Checkout (`/sifaris`, `/sifaris/catdirilma`, `/sifaris/odenis`, `/sifaris/tesdiq/{orderNo}`)
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 Minimal chrome: simplified header (wordmark, "Təhlükəsiz ödəniş" text with lock icon, link back to cart), no mega menu, no footer promotions; footer reduced to legal and help links. Light surface, `--mg-container-narrow` for forms.
 
 ## Layout

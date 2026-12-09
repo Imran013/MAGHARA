@@ -1,5 +1,7 @@
 # MAĞARA — Design research (MG-013)
 
+> Principles 3 and 5 (arch, light content) are superseded by revision 2: see `brand.md` and `cave-geometry.md`.
+
 Status: Phase 3 deliverable. Desk research and reasoning from the owner brief; no primary user research exists yet. Items marked ASSUMPTION need owner or analytics validation after launch.
 
 ## 1. Subject and positioning

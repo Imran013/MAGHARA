@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-007**
+**Next ID: LES-012**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs.
 
@@ -13,4 +13,9 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-003 | PreToolUse hooks fail open on timeout unless `onFailure: "block"` is set | security | MG-005 | knowledge-security/LESSONS.md | 2026-12-08 | active |
 | LES-004 | Background subagents report through `SubagentHandback`; SubagentStop must read it and not block them | process | MG-005 | knowledge-shared/LESSONS.md | 2026-12-08 | active |
 | LES-005 | Keep a Team Lead guard-path task `in_progress`/`changes_requested` until its edits are finished | process | MG-005 | knowledge-shared/LESSONS.md | 2026-12-08 | active |
-| LES-006 | Under the OS sandbox `$TMPDIR` is a scratch path; project paths must never count as scratch | devops, security | MG-005 | knowledge-shared/LESSONS.md (pointer: knowledge-security; knowledge-devops pending) | 2026-12-08 | active |
+| LES-006 | Under the OS sandbox `$TMPDIR` is a scratch path; project paths must never count as scratch | devops, security | MG-005 | knowledge-shared/LESSONS.md (pointer: knowledge-security; knowledge-devops) | 2026-12-08 | active |
+| LES-007 | Bash `set -e` does not protect functions called in `||`/`&&`/`if` context or inside `$(...)` | devops, security | MG-021 | knowledge-devops/LESSONS.md (pointer: knowledge-security) | 2026-12-08 | active |
+| LES-008 | Next 16 route handlers: `request.url` carries the server listen host, not the client Host | security, backend | MG-029 | knowledge-security/LESSONS.md (pointer: knowledge-backend) | 2026-12-09 | active |
+| LES-009 | Pooled connection session settings leak into the migrator and abort the advisory-lock wait | database | MG-028 | knowledge-database/LESSONS.md | 2026-12-09 | active |
+| LES-010 | Parallel test files on one shared real-PG database collide on concurrent GRANTs | database | MG-036 | knowledge-database/LESSONS.md | 2026-12-09 | active |
+| LES-011 | Verify scripted edits actually applied before reporting them | process | MG-039 | knowledge-shared/LESSONS.md | 2026-12-09 | active |

@@ -1,3 +1,5 @@
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 # Info and legal template (`/haqqimizda`, `/elaqe`, `/catdirilma`, `/odenis`, `/qaytarma-ve-deyisme`, `/tez-tez-verilen-suallar`, legal pages)
 
 ## Layout

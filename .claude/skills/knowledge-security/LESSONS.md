@@ -81,3 +81,17 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Verified by: security-engineer (found N1 in round 3; in round 4 confirmed the fix and that `onFailure` is placed as the docs require)
 
 - LES-006 — Under the OS sandbox `$TMPDIR` is a scratch path; project paths must never count as scratch (see knowledge-shared)
+- LES-007 — Bash `set -e` does not protect functions called in `||`/`&&`/`if` context or inside `$(...)`; a failed backup was recorded as success (full entry: knowledge-devops)
+
+### LES-008 — Next 16 route handlers: `request.url` carries the server listen host, not the client Host
+- Date: 2026-12-09
+- Task: MG-029
+- Component: API route platform, admin host gate (`ADMIN_ORIGIN`), per-origin CSRF
+- Bug: A host gate keyed on `new URL(request.url).host` saw the server listen host, so it did not reflect the host the client requested.
+- Root cause: In Next 16 route handlers `request.url` is built from the listen address; the client-supplied host is only in the `Host` header.
+- Incorrect approach: Deriving the host from `request.url`; tests that passed a client-style URL and so hid the problem. Trusting `X-Forwarded-Host` is equally wrong, since clients can set it.
+- Verified solution: Gate on `request.headers.get('host')` and ignore `X-Forwarded-Host`. Tests use a listen-style URL plus a separate `Host` header. Any origin-related change gets a live `next start` probe. The reverse proxy must forward the original `Host`.
+- Prevention: Never derive host or origin from `request.url` in Next 16 handlers. Read the `Host` header and ignore `X-Forwarded-Host`. Unit tests must not use the client host as the request URL. Confirm origin changes against a running `next start`.
+- Regression test: tests/integration/http/route-platform.test.ts::host gate reads the Host header, not request.url (Next 16 listen host)
+- Files: `src/` route platform host gate and CSRF code; `tests/integration/http/route-platform.test.ts`
+- Verified by: security-engineer (MG-029)

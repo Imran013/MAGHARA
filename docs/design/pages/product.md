@@ -1,5 +1,7 @@
 # Product detail (`/mehsul/{slug}`)
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 ## Layout
 - Desktop >=1024: 12-col. Gallery cols 1-7 (main image 4:5 plus vertical thumbnail strip on the left, 64px thumbs), buy panel cols 8-12 sticky (top = header + 24px). Below: description and specs full width in a 62ch column plus a specs table.
 - Tablet 640-1023: gallery full width (main image max-height 70vh), buy panel below, two-column specs.

@@ -1,0 +1,19 @@
+.page {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  padding: var(--mg-space-8) var(--mg-gutter);
+  max-width: var(--mg-container);
+  margin-inline: auto;
+  width: 100%;
+}
+.page h1 {
+  font-size: var(--mg-text-3xl);
+}
+.link {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

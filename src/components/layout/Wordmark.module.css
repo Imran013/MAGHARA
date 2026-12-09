@@ -1,0 +1,28 @@
+.wm {
+  display: inline-block;
+  padding-top: 0.2em;
+  font-family: var(--mg-font-display);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 112;
+  font-size: 1.5rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--mg-text-strong);
+  white-space: nowrap;
+}
+.glyph {
+  display: inline-block;
+  height: 0.74em;
+  width: 0.8em;
+  margin-left: 0.05em;
+  vertical-align: baseline;
+  overflow: visible;
+}
+.xl {
+  font-size: clamp(3rem, 2rem + 6vw, 6.5rem);
+}
+@media (min-width: 72rem) {
+  .wm:not(.xl) {
+    font-size: 1.75rem;
+  }
+}

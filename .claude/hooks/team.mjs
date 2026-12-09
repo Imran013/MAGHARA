@@ -167,6 +167,19 @@ function run() {
         const first = pend.shift(); // bind exactly one dispatch (FIFO); stale entries were dropped
         if (first && first.task) tasks = [first.task];
         L.writeJsonAtomic(pf, pend);
+        // Resume (SendMessage) restarts the same agent_id with no new dispatch: rebind its last task,
+        // but only for the same agent type and only while that task is still open.
+        const bf = path.join(P.state, 'bindings.json');
+        const binds = L.readJson(bf, {});
+        const key = String(input.agent_id || '');
+        if (!tasks.length && key && binds[key] && binds[key].agent_type === t) {
+          const prev = (binds[key].tasks || []).filter(id => {
+            const st = String(L.readTask(P.tasks, id)?.fm?.status || '').toLowerCase();
+            return st && !['done', 'verified', 'cancelled'].includes(st);
+          });
+          if (prev.length) tasks = prev;
+        }
+        if (tasks.length && key) { binds[key] = { agent_type: t, tasks, ts: now() }; L.writeJsonAtomic(bf, binds); }
       }
       L.setActive(P, input.agent_id || t, { agent_id: input.agent_id, agent_type: t, tasks, started: now() });
       log('agents.jsonl', { event: 'agent_start', agent_type: t, agent_id: input.agent_id, tasks });

@@ -1,5 +1,7 @@
 # Admin: gift boxes, packaging, inventory
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 ## Gift boxes (`/admin/qutular`)
 List: Şəkil+Ad, Tip (Hazır / Yığıla bilən), Qiymət, Məhsul sayı, Stok (computed), Status.
 Editor (ready-made box):

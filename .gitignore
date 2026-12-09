@@ -13,3 +13,24 @@
 
 # OS
 .DS_Store
+
+# Node / Next / tooling
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts.bak
+npm-debug.log*
+
+# Local data and test artifacts
+.data/
+media/
+tests/e2e/output/
+test-results/
+playwright-report/
+
+# Operations: secrets and local backups never enter git
+secrets/
+backups-local/
+age-key.txt

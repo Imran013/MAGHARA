@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796731964003,
+      "tag": "0000_platform_extensions_custom",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796731975422,
+      "tag": "0001_platform_create_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796732000896,
+      "tag": "0002_platform_triggers_grants_seed_custom",
+      "breakpoints": true
+    }
+  ]
+}

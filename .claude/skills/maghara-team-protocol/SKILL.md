@@ -34,13 +34,15 @@ user-invocable: false
 - Task ID: MG-NNN
 - Status: completed | in_review | blocked | failed | changes_requested
 - Completed work: <bullets>
-- Files changed: <paths or "none">
+- Files changed: <path:line-ranges of each changed region (e.g. src/proxy.ts:40-52), or "none">
 - Tests and results: <commands run + pass/fail counts, or "not applicable">
 - Issues or blockers: <or "none">
 - Recommended next agent: <agent name or "none">
 - Required next action: <one sentence>
 - New lessons or resolved bugs: <lesson draft or "none">
 ```
+Verifiers (owner rule, token economy) review only the changed regions: `git diff` hunks, or the implementer's listed line ranges when the files are untracked. Read surrounding code only when a hunk can't be judged without it. Never re-read whole files or the full task history.
+
 Example: Frontend Engineer reports `Status: in_review`, `Recommended next agent: qa-engineer`, `Required next action: Validate MG-012 against its acceptance criteria.`
 
 ## Language policy

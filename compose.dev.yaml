@@ -1,0 +1,44 @@
+# Local development database only: PostgreSQL 18 on 127.0.0.1 (never published on other interfaces).
+#
+#   docker compose -f compose.dev.yaml up -d
+#   docker compose -f compose.dev.yaml down          # keeps data
+#   docker compose -f compose.dev.yaml down -v       # deletes the dev data volume
+#
+# Reads passwords from the git-ignored `.env` (see docs/runbooks/local-docker.md); the same
+# bootstrap script as production creates mg_owner / mg_app / mg_readonly, so grants behave the same.
+# Synthetic data only; never restore production dumps here (backup-recovery.md section 7).
+
+name: maghara-dev
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-maghara}
+      POSTGRES_INITDB_ARGS: '--data-checksums'
+      MG_OWNER_PASSWORD: ${MG_OWNER_PASSWORD:?set MG_OWNER_PASSWORD in .env}
+      MG_APP_PASSWORD: ${MG_APP_PASSWORD:?set MG_APP_PASSWORD in .env}
+      MG_READONLY_PASSWORD: ${MG_READONLY_PASSWORD:?set MG_READONLY_PASSWORD in .env}
+      MG_ANALYTICS_PASSWORD: ${MG_ANALYTICS_PASSWORD:-} # optional locally; empty keeps mg_analytics NOLOGIN
+    ports:
+      - '127.0.0.1:${DEV_DB_PORT:-5432}:5432'
+    volumes:
+      - pgdata-dev:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d ${POSTGRES_DB:-maghara}']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  pgdata-dev:

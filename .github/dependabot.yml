@@ -1,0 +1,44 @@
+# Automated update PRs (delivery-pipeline-baseline: pinned inputs are updated by PR, not by floating tags).
+# `cooldown` delays adoption of freshly published versions by 7 days, which gives the ecosystem time to
+# catch compromised releases before they reach this repository. Security updates are not delayed by it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels: [dependencies, ci]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+
+  # Dockerfile base images (node) and the backup image's base (postgres).
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /docker/backup
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels: [dependencies, docker]
+
+  # Image references in compose.yaml (postgres, caddy).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels: [dependencies, docker]

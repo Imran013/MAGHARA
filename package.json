@@ -1,0 +1,62 @@
+{
+  "name": "maghara",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MAGHARA - Azerbaijani men's gifts and gift boxes store",
+  "engines": {
+    "node": ">=26 <27",
+    "npm": ">=11"
+  },
+  "scripts": {
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build",
+    "start": "NEXT_TELEMETRY_DISABLED=1 next start",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:pg": "bash scripts/ops/test-pg.sh",
+    "test:e2e": "node -e \"console.error(\\\"test:e2e: not implemented in M0 (owner: qa-engineer)\\\");process.exit(1)\"",
+    "test:a11y": "node -e \"console.error(\\\"test:a11y: not implemented in M0 (owner: qa-engineer)\\\");process.exit(1)\"",
+    "test:perf": "node -e \"console.error(\\\"test:perf: not implemented in M0 (owner: qa-engineer)\\\");process.exit(1)\"",
+    "db:generate": "node --import tsx scripts/db/generate.ts",
+    "db:migrate": "node --import tsx scripts/db/migrate.ts",
+    "db:grants": "node --import tsx scripts/db/grants.ts",
+    "db:seed": "node --import tsx scripts/db/seed.ts",
+    "search:reindex": "node -e \"console.error(\\\"search:reindex: not implemented in M0 (owner: backend-engineer)\\\");process.exit(1)\"",
+    "api:openapi": "node -e \"console.error(\\\"api:openapi: not implemented in M0 (owner: backend-engineer)\\\");process.exit(1)\"",
+    "api:check": "node -e \"console.error(\\\"api:check: not implemented in M0 (owner: backend-engineer)\\\");process.exit(1)\"",
+    "i18n:check": "node --import tsx src/i18n/check-cli.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.2",
+    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource-variable/source-serif-4": "5.3.2",
+    "drizzle-orm": "0.45.4",
+    "next": "16.5.1",
+    "next-intl": "4.16.4",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "drizzle-kit": "0.31.11",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "fast-check": "4.11.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,6 +1,6 @@
 # MAĞARA Skill Registry
 
-Maintained by the Skills Engineer. Last update: 2026-12-07 (MG-001).
+Maintained by the Skills Engineer. Last update: 2026-12-08 (MG-017).
 Agent assignments are defined in `docs/team/agent-skill-matrix.md` (P = preload in agent frontmatter, O = on-demand).
 
 Rules:
@@ -41,7 +41,7 @@ Notes on upstream skills:
 - find-bugs: Phase 1 uses `gh repo view` to find the default branch; with no GitHub remote, use `git diff main...HEAD`.
 - owasp-security: version claims verified on 2026-12-07 (OWASP LLM Top 10 2026 edition, published Aug 2026, LLM01–LLM05 order matches the OWASP GenAI project README).
 
-### Custom (8 + project context)
+### Custom (15 + project context)
 
 | Name | Type | Purpose | Agents |
 |---|---|---|---|
@@ -53,6 +53,13 @@ Notes on upstream skills:
 | delivery-pipeline-baseline | custom | Platform-agnostic Docker hardening, CI stages/gates, artifact promotion, secrets, migration ordering, rollout/rollback, observability minimum | devops-engineer (P), security-engineer (O), software-architect (O) |
 | seo-search-site | custom | SEO specific to search-centric sites: internal search/facet indexation, curated landing pages, rendering, hreflang, AI crawler policy | seo-engineer (P) |
 | documentation-conventions | custom | Doc types and locations (Diátaxis), required sections, style, docs definition-of-done | documentation-agent (P), software-architect (O) |
+| nextjs-app-router | custom (stack) | Next.js 16.5 App Router rules: RSC boundaries, proxy.ts, thin route handlers, Cache Components, CSP nonce, instrumentation.ts, no Server Actions. Source: nextjs.org/docs | frontend-engineer (P), backend-engineer (P), code-reviewer (O), qa-engineer (O) |
+| drizzle-postgres | custom (stack) | Drizzle 0.45 / drizzle-kit 0.31 / PG 18 / PGlite 0.6: schema, queries, transactions, reviewed migrations, driver factory. Source: orm.drizzle.team, pglite.dev | database-administrator (P), backend-engineer (P), code-reviewer (O) |
+| typescript-strict-zod | custom (stack) | TS 6.0 strict config, Zod 4.6 contract schemas, RFC 9457 mapping, zod-openapi 6. Source: zod.dev, typescriptlang.org | backend-engineer (P), frontend-engineer (O), code-reviewer (O) |
+| secure-session-auth | custom (stack) | ADR-005 recipes: hashed session tokens, __Host- cookies, CSRF guard, argon2id, TOTP + recovery codes, enumeration safety, ASVS 5.0 mapping. Source: thecopenhagenbook.com, OWASP | backend-engineer (P), security-engineer (O), code-reviewer (O) |
+| playwright-e2e-ts | custom (stack) | Playwright 1.65 TS suite: config, fixtures, auth state + TOTP, axe, traces, snapshot policy. Source: playwright.dev | qa-engineer (P), frontend-engineer (O) |
+| vitest-pglite-testing | custom (stack) | Vitest 5.1 + PGlite 0.6: template-clone DB, in-process handler tests, TEST_DATABASE_URL switch, fast-check, coverage. Source: vitest.dev, pglite.dev | backend-engineer (P), qa-engineer (P), database-administrator (O) |
+| react-aria-components | custom (stack) | RAC 1.23 patterns with CSS Modules + tokens: combobox, dialog, menu, tabs, DnD reorder, forms. Source: react-aria docs | frontend-engineer (P), ui-ux-designer (O) |
 | maghara-project-context | custom (context) | Living record of project decisions; `DECISIONS.md` ADR log (empty; no stack chosen) | team-lead, prompt-engineer (P), software-architect (P), documentation-agent (O) |
 
 ### Knowledge (7) — verified project lessons, `user-invocable: false`
@@ -73,6 +80,9 @@ Notes on upstream skills:
 |---|---|---|
 | maghara-team-protocol | Task IDs, statuses, ownership, mandatory report, language policy | all agents (P) |
 | maghara-lessons-protocol | Lesson lifecycle, routing, record format | skills-engineer (P), team-lead; others (O) when drafting/verifying bugfix lessons |
+
+### Provenance note (MG-017)
+The seven `custom (stack)` skills were authored from the official documentation of the pinned versions; no upstream skill was installed for them. No upstream candidate was evaluated or scanned in this run (no network access to upstream repos from this session), so none was adopted. API/option names are from knowledge of the documented APIs and were not executed against the pinned packages; implementers must confirm against the pinned-version docs and report drift to the Skills Engineer. Deferred: `maghara-backend-conventions` (after M0 scaffold), `next-intl-az` (before M0 S0.11), `docker-compose-node` (before M0 S0.8/S0.9), `pg-boss-jobs` (before M5), `sharp-media-pipeline` (before M2 S2.4).
 
 ## Rejected candidates
 

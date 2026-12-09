@@ -1,5 +1,7 @@
 # Admin: shell, sign-in, dashboard
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 Admin is a tool: light stone surface, dark left rail, 14-16px text, 36px controls (44px on touch), same tokens. Supported: desktop and tablet >=768 full; mobile (<768) supports reading lists, order status changes, and stock edits; heavy editors (box composition, permission matrix, homepage blocks) show "Bu bölmə üçün daha geniş ekran lazımdır." with the read-only view.
 
 ## Sign-in (`/admin/giris`)

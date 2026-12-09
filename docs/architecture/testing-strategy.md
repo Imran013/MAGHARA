@@ -1,6 +1,6 @@
 # MAĞARA — Testing Strategy
 
-- Status: Proposed (MG-012, 2026-12-08). Tooling decided in ADR-011. Owners: implementers write unit/integration tests with their code (TDD); qa-engineer owns E2E, a11y, perf, cross-browser suites and independent verification.
+- Status: Accepted with ADR-011; updated 2026-12-08 by MG-025 (security-architecture test cases for ADR-016…ADR-020). Tooling decided in ADR-011. Security test detail per requirement: `docs/security/verification-checklist.md`. Owners: implementers write unit/integration tests with their code (TDD); qa-engineer owns E2E, a11y, perf, cross-browser suites and independent verification.
 
 ## 1. Test levels
 
@@ -25,6 +25,8 @@
 - Factories in `tests/helpers/factories.ts` build valid entities; no shared mutable fixtures.
 - PGlite template DB migrated once per run, cloned per test file (`PGlite.clone()` or dump/load) → isolation without per-test migrations.
 - Seed data for manual/E2E runs is the demo seed (`is_demo`, `[DEMO]` names). No real customer data anywhere in tests.
+- No staff account with a known password exists in any seed (ADR-018). Integration and E2E tests create staff through module functions or a test fixture that runs only with `APP_ENV=test`. The fixture generates the TOTP secret, and the test computes codes from it.
+- E2E runs against two origins (`APP_ORIGIN`, `ADMIN_ORIGIN` = `admin.localhost`). Playwright projects use separate storage states for customer and staff.
 - Time is injected via `Ctx.now` (no `Date.now()` in modules) so expiry/promotion windows are deterministic.
 - Payment flows use the sandbox adapter and signed webhook fixtures; no external network in tests.
 
@@ -39,7 +41,30 @@
 - Every admin route rejects a staff user lacking its permission (generated test).
 - Oversell: 50 concurrent orders for the last unit → exactly 1 succeeds (PostgreSQL CI).
 - Webhook: bad signature 401; duplicate event no-op; amount mismatch → `failed_verification`; out-of-order `failed` after `paid` ignored.
-- Sandbox payments refused when `APP_ENV=production` without the explicit flag.
+- Sandbox payments refused when `APP_ENV=production`, with no override (ADR-019); allowed in `development`, `test`, `staging`.
+- Admin origin isolation (ADR-016):
+  - Admin pages and `/api/v1/admin/**` → 404 on the storefront host; storefront paths → 404 on the admin host; unknown `Host` → 404.
+  - An admin mutation with `Origin: APP_ORIGIN` → 403; `Sec-Fetch-Site: same-site` → 403.
+  - The staff cookie is never set by a storefront-host response.
+- Late payment (ADR-017):
+  - A verified `paid` for an `expired`/`cancelled`/`failed` attempt → payment `paid`, order unchanged and flagged `late_payment`, outcome `late_success`, alert log; no stock or promotion change.
+  - A second `paid` for a paid order → `duplicate_payment`.
+  - Reinstate re-reserves stock all-or-nothing (409 when short).
+  - The expiry job confirms instead of expiring when `fetchStatus` reports paid.
+- Staff lifecycle (ADR-018):
+  - `staff:bootstrap` refuses when an active Owner exists, and its invite works once.
+  - `staff:recover` clears TOTP, revokes sessions and audits.
+  - Staff password reset without a TOTP/recovery code fails when TOTP is enrolled.
+  - Step-up routes return 401 `two-factor-required` after 10 min.
+  - Owner role permissions cannot be edited.
+  - Disabling the last Owner with 2FA is refused.
+- Order access (ADR-019):
+  - `__Host-mg_oa` grants only its own order; a `lookup` token returns only the masked view and expires after 1 h.
+  - No order-access token ever appears in a URL, response body or log line.
+- Lockout and enumeration (ADR-019): lock keyed by email hash is identical for unknown and existing emails (status, body, cookies, timing ≤ 50 ms median delta).
+- Email-link tokens: GET of the link page consumes nothing; POST consumes the token once; a token of another purpose → rejected.
+- Media keys: keys outside the ADR-020 regex are rejected by `MediaStorage` and by the dev route handler; no original upload is written.
+- pg-boss (CI PostgreSQL job): the app processes jobs as `mg_app` without `CREATE` on any schema (ADR-020 spike gate).
 - Promotions: line discounts sum to order discount; totals never negative (property-based).
 - `normalizeAz`: idempotent; `İ/I/ı/i` handling; ASCII output for `slugifyAz` (property-based).
 - Seed refuses production; analytics excludes `is_test` and demo orders by default.
@@ -49,8 +74,8 @@
 2. `test`: unit + component + integration on PGlite (`npm test`), coverage report.
 3. `test-pg`: service `postgres:18` → `npm run db:migrate` → `npm run test:pg` (incl. concurrency suite).
 4. `contract`: `npm run api:check` + oasdiff vs `main`.
-5. `build`: `next build`; Docker image build tagged with SHA.
-6. `scan`: `npm audit --audit-level=high`, OSV-Scanner, Trivy (image, fail on high/critical with fix available), SBOM (Syft/Trivy).
+5. `build`: `next build`; Docker build of **both** targets (`runtime`, `migrate`) tagged with SHA; the `migrate` image runs `db:migrate` once against the `postgres:18` service (smoke: migrations apply from empty).
+6. `scan`: `npm audit --audit-level=high`, OSV-Scanner, Trivy (both images, fail on high/critical with fix available), SBOM per image (Syft/Trivy).
 7. `e2e`: compose up (app + db) → seed → Playwright (PR: Chromium smoke; main: all engines + axe) → upload traces/screenshots.
 8. `perf` (main): LHCI against the built app with budgets.
 Actions pinned by full commit SHA; no deployment secrets in PR workflows.

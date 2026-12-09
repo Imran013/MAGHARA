@@ -1,6 +1,6 @@
 # ADR-010 — CSS Modules + design tokens, React Aria Components, next-intl (`az`), Markdown content
 
-- Status: Proposed · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept); visual decisions belong to ui-ux-designer (MG-013)
+- Status: Accepted (see DECISIONS.md) · Amended by ADR-019 (MG-025, proposed), ADR-022 (MG-032, proposed: `en` locale, `as-needed` prefix) · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept); visual decisions belong to ui-ux-designer (MG-013)
 
 ## Context
 The UI/UX Designer delivers framework-agnostic tokens (`docs/design/tokens.css`, `tokens.json`) and component specs; the site must not look templated, must meet WCAG 2.2 AA, and must stay within tight JS budgets. Only Azerbaijani at launch, but i18n-ready. Admin edits rich text for pages.

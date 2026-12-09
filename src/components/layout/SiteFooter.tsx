@@ -1,0 +1,97 @@
+import { useTranslations } from 'next-intl';
+import type { Locale } from '@/contracts/locales';
+import { Link } from '@/i18n/navigation';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { Wordmark } from './Wordmark';
+import styles from './SiteFooter.module.css';
+
+export function SiteFooter({
+  locale,
+  targets,
+  prefetch,
+}: {
+  locale: Locale;
+  targets: Record<Locale, string>;
+  prefetch?: false | undefined;
+}) {
+  const t = useTranslations('footer');
+  const n = useTranslations('nav');
+  const c = useTranslations('common');
+  return (
+    <footer className={styles.footer} data-surface="deep">
+      <div className={styles.inner}>
+        <div className={styles.grid}>
+          <Link href="/" className={styles.home} aria-label={c('homeLabel')}>
+            <Wordmark large />
+          </Link>
+          <div className={styles.cols}>
+            <nav aria-label={t('shop')}>
+              <h2>{t('shop')}</h2>
+              <ul>
+                <li>
+                  <Link href="/hediyye-qutulari" prefetch={prefetch ?? null}>
+                    {n('giftBoxes')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/kataloq" prefetch={prefetch ?? null}>
+                    {n('gifts')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/oz-qutunu-yarat" prefetch={prefetch ?? null}>
+                    {n('buildBox')}
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+            <nav aria-label={t('help')}>
+              <h2>{t('help')}</h2>
+              <ul>
+                <li>
+                  <Link href="/catdirilma" prefetch={prefetch ?? null}>
+                    {t('delivery')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/qaytarma-ve-deyisme" prefetch={prefetch ?? null}>
+                    {t('returns')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/elaqe" prefetch={prefetch ?? null}>
+                    {t('contact')}
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+            <nav aria-label={t('company')}>
+              <h2>{t('company')}</h2>
+              <ul>
+                <li>
+                  <Link href="/haqqimizda" prefetch={prefetch ?? null}>
+                    {t('about')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/mexfilik-siyaseti" prefetch={prefetch ?? null}>
+                    {t('privacy')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/istifade-sertleri" prefetch={prefetch ?? null}>
+                    {t('terms')}
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        </div>
+        <div className={styles.base}>
+          <LanguageSwitcher current={locale} targets={targets} />
+          <span>{t('copyright')}</span>
+        </div>
+      </div>
+    </footer>
+  );
+}

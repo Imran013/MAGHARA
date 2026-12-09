@@ -1,6 +1,6 @@
 # ADR-005 — Own DB-session authentication, two realms, staff TOTP, permission-based RBAC
 
-- Status: Proposed · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept). **Security-relevant: security-engineer threat model and review required before implementation (M1).**
+- Status: Accepted (see DECISIONS.md) · Amended by ADR-016, ADR-018, ADR-019 (MG-025, proposed) · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept). **Security-relevant: security-engineer threat model and review required before implementation (M1).**
 
 ## Context
 Customers need email/password accounts; staff need strong authentication, granular permissions, and an audit trail. Requirements: secure-by-default, revocable sessions, no third-party identity service (no paid services), compatibility with Next.js 16 route handlers and Server Components, and full control over error responses (RFC 9457) and audit logging.

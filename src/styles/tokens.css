@@ -1,0 +1,214 @@
+/* MAĞARA design tokens (revision 2: dark-dominant, MG-023). Source of truth is tokens.json; keep both in sync.
+   The whole product is ONE dark theme. There is no light theme and no light surface.
+   Depth is expressed with three surface scopes: base (default), data-surface="deep" (header, hero, footer, builder stage),
+   data-surface="ember" (the single deep-red panel). Contrast ratios for every semantic pair are listed in brand.md section 3. */
+
+:root {
+  /* ---------- Primitive colour: cave (surfaces), bone (text on dark), ember (red) ---------- */
+  --mg-void-1000: #0a0908; /* deepest: header, hero, footer, media placeholders */
+  --mg-cave-950: #100e0d; /* page background */
+  --mg-cave-900: #1a1715; /* raised: cards, inputs, panels */
+  --mg-cave-800: #25211e; /* hover rows, chips, echo layers */
+  --mg-cave-700: #2e2926; /* decorative hairlines only */
+  --mg-cave-600: #4a433d; /* strong decorative lines, ring outlines */
+  --mg-stone-500: #7b7268; /* control borders (non-text 3:1) */
+  --mg-stone-400: #aca59b; /* muted text */
+  --mg-bone-200: #ece7e0; /* body text, focus ring, ink-button fill */
+  --mg-bone-100: #f6f1ea; /* label on red fill, strongest text */
+  --mg-ember-800: #7a2219; /* deep red panel surface */
+  --mg-ember-600: #b9382a; /* primary action fill */
+  --mg-ember-400: #e5523f; /* red display type, accents, hover fill */
+  --mg-ember-300: #f0705f; /* red for small text (errors) */
+  --mg-green-400: #4fbf84;
+  --mg-amber-400: #e3a53a;
+
+  /* ---------- Semantic colour (base surface = cave-950) ---------- */
+  --mg-bg: var(--mg-cave-950);
+  --mg-bg-raised: var(--mg-cave-900);
+  --mg-bg-high: var(--mg-cave-800);
+  --mg-bg-sunken: var(--mg-void-1000);
+  --mg-text: var(--mg-bone-200);
+  --mg-text-strong: var(--mg-bone-100);
+  --mg-text-muted: var(--mg-stone-400);
+  --mg-display-text: var(--mg-ember-400); /* red display typography: h1, h2, big numerals */
+  --mg-accent-text: var(
+    --mg-ember-400
+  ); /* red text >= 18.66px bold / 24px; links in prose use bone + underline */
+  --mg-border: var(--mg-cave-700); /* decorative hairlines only */
+  --mg-border-strong: var(--mg-cave-600);
+  --mg-border-control: var(--mg-stone-500); /* inputs, checkboxes */
+  --mg-action-bg: var(--mg-ember-600);
+  --mg-action-bg-hover: var(--mg-ember-400);
+  --mg-action-text: var(--mg-bone-100);
+  --mg-action-text-hover: var(--mg-cave-950);
+  --mg-ink-bg: var(--mg-bone-200); /* secondary solid button */
+  --mg-ink-text: var(--mg-cave-950);
+  --mg-focus: var(--mg-bone-200);
+  --mg-error: var(--mg-ember-300);
+  --mg-success: var(--mg-green-400);
+  --mg-warning: var(--mg-amber-400);
+  --mg-overlay: rgb(10 9 8 / 0.72);
+
+  /* ---------- Typography ---------- */
+  --mg-font-display: 'Archivo Variable', 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+  --mg-font-ui: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mg-font-text: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --mg-width-display: 78; /* font-stretch % for headings (Archivo wdth axis 62-125) */
+  --mg-width-ui: 100;
+  --mg-width-logo: 112;
+
+  --mg-text-xs: 0.8125rem;
+  --mg-text-sm: 0.875rem;
+  --mg-text-base: 1rem;
+  --mg-text-md: 1.125rem;
+  --mg-text-lg: clamp(1.25rem, 1.15rem + 0.5vw, 1.375rem);
+  --mg-text-xl: clamp(1.5rem, 1.3rem + 1vw, 1.875rem);
+  --mg-text-2xl: clamp(2.25rem, 1.6rem + 3vw, 3.75rem); /* section titles (red display) */
+  --mg-text-3xl: clamp(2.75rem, 1.7rem + 5vw, 5.5rem); /* page hero, big statements */
+  --mg-text-4xl: clamp(3rem, 1.25rem + 7vw, 7.25rem); /* homepage hero headline only */
+
+  --mg-leading-display: 0.96;
+  --mg-leading-heading: 1.1;
+  --mg-leading-ui: 1.4;
+  --mg-leading-prose: 1.65;
+  --mg-tracking-display: -0.02em;
+  --mg-tracking-ui: 0;
+  --mg-tracking-logo: 0.04em;
+  --mg-weight-regular: 400;
+  --mg-weight-medium: 500;
+  --mg-weight-semibold: 600;
+  --mg-weight-display: 800;
+  --mg-measure-prose: 62ch;
+
+  /* ---------- Spacing (4px base) ---------- */
+  --mg-space-0: 0;
+  --mg-space-1: 0.25rem;
+  --mg-space-2: 0.5rem;
+  --mg-space-3: 0.75rem;
+  --mg-space-4: 1rem;
+  --mg-space-5: 1.5rem;
+  --mg-space-6: 2rem;
+  --mg-space-7: 3rem;
+  --mg-space-8: 4rem;
+  --mg-space-9: 6rem;
+  --mg-space-10: 8rem;
+  --mg-gutter: clamp(1rem, 0.5rem + 2.5vw, 2rem);
+  --mg-section-gap: clamp(3.5rem, 2rem + 6vw, 8rem);
+
+  /* ---------- Layout ---------- */
+  --mg-container: 80rem; /* 1280 content */
+  --mg-container-wide: 90rem; /* 1440 hero / editorial */
+  --mg-container-narrow: 44rem; /* forms, legal prose */
+  --mg-header-height: 4rem;
+  --mg-header-height-lg: 5rem;
+  --mg-target-min: 2.75rem; /* 44px touch targets on storefront */
+  --mg-target-admin: 2.25rem; /* 36px admin desktop controls (>= 24px AA) */
+
+  /* ---------- Shape: hard edges + the cave pentagon (no arches, no semicircles) ----------
+     Cave window = triangle roof on a rectangular wall (gable pentagon). Five vertices, always in this order:
+       clip-path: polygon(50% 0, 100% var(--s), 100% 100%, 0 100%, 0 var(--s));
+     --s is the shoulder drop: how far down (% of window height) the roof meets the side walls.
+     Larger --s = steeper, more triangular cave. Smaller --s = more image area. Register it for animation:
+       @property --s { syntax: "<percentage>"; inherits: true; initial-value: 38%; }
+     Do NOT define the polygon in a root custom property (var() would resolve at :root, not per element). */
+  --mg-cave-steep: 54%; /* hero window, gift-box detail, 404 (aspect 4:5 or 3:4) */
+  --mg-cave-mid: 38%; /* category entries, gift-box cards (aspect 4:5) */
+  --mg-cave-low: 18%; /* product cards (aspect 4:5): most image area */
+  --mg-cave-hover-delta: -8%; /* shoulder moves up by this much on hover: the mouth opens wider */
+  --mg-cave-ring-scale-1: 1.08; /* concentric ring outlines behind the hero window, scaled about the base centre */
+  --mg-cave-ring-scale-2: 1.16;
+  --mg-cave-ring-scale-3: 1.24;
+
+  --mg-radius-none: 0;
+  --mg-radius-sm: 2px; /* buttons, inputs, tags */
+  --mg-radius-md: 4px; /* panels */
+  --mg-radius-lg: 8px; /* dialogs, sheets only */
+  --mg-radius-pill: 999px; /* count badges only */
+
+  /* ---------- Elevation: flat first; on dark, separation comes from surface steps, not shadows ---------- */
+  --mg-shadow-0: none;
+  --mg-shadow-float: 0 10px 28px rgb(0 0 0 / 0.55), 0 0 0 1px var(--mg-cave-600);
+  --mg-shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.7), 0 0 0 1px var(--mg-cave-600);
+  --mg-line: 1px;
+  --mg-line-strong: 2px;
+
+  /* ---------- Motion ---------- */
+  --mg-ease-settle: cubic-bezier(0.2, 0, 0, 1);
+  --mg-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --mg-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --mg-ease-cave: cubic-bezier(0.22, 0.8, 0.2, 1); /* windows and reveals: fast out, long settle */
+  --mg-duration-instant: 80ms;
+  --mg-duration-fast: 140ms;
+  --mg-duration-base: 220ms;
+  --mg-duration-slow: 360ms;
+  --mg-duration-hover: 420ms; /* window morph, push-in, lid lift */
+  --mg-duration-reveal: 900ms; /* hero window opening and layer settle (once) */
+  --mg-parallax-max: 30; /* px at depth 3; depths: 8 / 16 / 30. Pointer-driven, transform only */
+
+  /* ---------- Breakpoints (reference; use in @media / @container as literal values) ----------
+     --mg-bp-md: 40rem (640)   tablet portrait
+     --mg-bp-lg: 64rem (1024)  tablet landscape / small desktop
+     --mg-bp-xl: 80rem (1280)  desktop
+     --mg-bp-2xl: 100rem (1600) wide
+     Mobile-first: base styles target 320-639px. */
+  --mg-bp-md: 40rem;
+  --mg-bp-lg: 64rem;
+  --mg-bp-xl: 80rem;
+  --mg-bp-2xl: 100rem;
+
+  /* ---------- Z-index ---------- */
+  --mg-z-base: 0;
+  --mg-z-sticky: 100;
+  --mg-z-header: 200;
+  --mg-z-dropdown: 300;
+  --mg-z-drawer: 400;
+  --mg-z-modal: 500;
+  --mg-z-toast: 600;
+  --mg-z-skip: 700;
+}
+
+/* Deepest cave: header, hero, footer, box-builder stage, 404, auth. Nest freely. Same text colours as base. */
+[data-surface='deep'] {
+  --mg-bg: var(--mg-void-1000);
+  --mg-bg-raised: var(--mg-cave-900);
+  --mg-border: var(--mg-cave-700);
+  color: var(--mg-text);
+  background: var(--mg-bg);
+}
+
+/* The one red panel (homepage custom-box band; at most one per page). Text must be bone-200/100 only: stone-400 FAILS here. */
+[data-surface='ember'] {
+  --mg-bg: var(--mg-ember-800);
+  --mg-bg-raised: var(--mg-void-1000);
+  --mg-text: var(--mg-bone-200);
+  --mg-text-muted: var(--mg-bone-200);
+  --mg-display-text: var(
+    --mg-bone-100
+  ); /* red display type would vanish on red: headings turn bone */
+  --mg-accent-text: var(--mg-bone-100);
+  --mg-border: rgb(236 231 224 / 0.35);
+  --mg-action-bg: var(--mg-bone-200); /* the primary action inverts to bone fill on the red panel */
+  --mg-action-bg-hover: var(--mg-bone-100);
+  --mg-action-text: var(--mg-cave-950);
+  --mg-action-text-hover: var(--mg-cave-950);
+  --mg-focus: var(--mg-bone-100);
+  color: var(--mg-text);
+  background: var(--mg-bg);
+}
+
+/* Baseline a11y behaviour tokens consume */
+:where(:focus-visible) {
+  outline: 3px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mg-duration-instant: 0.01ms;
+    --mg-duration-fast: 0.01ms;
+    --mg-duration-base: 0.01ms;
+    --mg-duration-slow: 0.01ms;
+    --mg-duration-hover: 0.01ms;
+    --mg-duration-reveal: 0.01ms;
+    --mg-parallax-max: 0;
+  }
+}

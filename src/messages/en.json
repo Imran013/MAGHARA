@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "siteName": "MAĞARA",
+    "homeTitle": "MAĞARA: gifts and gift boxes for men",
+    "homeDescription": "Gifts and ready-made gift boxes for men. Find the gift that suits him."
+  },
+  "common": {
+    "skipToContent": "Skip to main content",
+    "homeLabel": "MAĞARA, home page",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "nav": {
+    "main": "Main menu",
+    "mobile": "Mobile menu",
+    "giftBoxes": "Gift boxes",
+    "gifts": "Single gifts",
+    "buildBox": "Build a box",
+    "findGift": "Find a gift"
+  },
+  "lang": {
+    "group": "Language",
+    "az": "Azərbaycanca",
+    "en": "English"
+  },
+  "footer": {
+    "shop": "Shop",
+    "help": "Help",
+    "company": "MAĞARA",
+    "delivery": "Delivery",
+    "returns": "Returns",
+    "contact": "Contact",
+    "about": "About us",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "copyright": "© 2026 MAĞARA"
+  },
+  "home": {
+    "title": "Not just a gift. The right one for him.",
+    "lead": "Tell us who it is for and the occasion, and we will show matching products and ready-made boxes.",
+    "primaryCta": "Find a gift",
+    "secondaryCta": "Browse boxes"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist or has moved.",
+    "home": "Back to the home page"
+  },
+  "admin": {
+    "title": "Admin panel",
+    "navLabel": "Admin menu",
+    "home": "Dashboard",
+    "placeholder": "The admin panel is coming soon."
+  }
+}

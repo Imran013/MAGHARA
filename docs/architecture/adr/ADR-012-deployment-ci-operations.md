@@ -1,6 +1,6 @@
 # ADR-012 — Docker Compose on one host, GitHub Actions CI, pg_dump backups, pino logs
 
-- Status: Proposed · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept). Hosting purchase requires **owner approval** (Q-16). Security-engineer review of the pipeline recommended.
+- Status: Accepted (see DECISIONS.md) · Amended by ADR-016, ADR-020 (MG-025, proposed), ADR-021 (MG-027, accepted: DB log sink) · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept). Hosting purchase requires **owner approval** (Q-16). Security-engineer review of the pipeline recommended.
 
 ## Context
 Brief: Docker-based deployment, CI/CD, backups and recovery, environment-based configuration, secure secrets — with no paid infrastructure without approval. Launch scale is one small business.
@@ -19,7 +19,7 @@ Brief: Docker-based deployment, CI/CD, backups and recovery, environment-based c
 - **Migrations:** `docker compose run --rm app npm run db:migrate` before rolling the app (expand/contract per `database-engineering-practices`).
 - **Deploy:** CI builds, scans, and pushes the image to GHCR tagged by commit SHA; deploy job (manual approval, GitHub environment) SSHes to the host, pulls the digest, runs migrations, restarts `app`, runs smoke checks, auto-rolls back to the previous digest on failure.
 - **Backups:** hourly `pg_dump -Fc` kept 48 h, daily kept 30 days, weekly kept 12 weeks; media volume archived daily; off-host copy target chosen with the owner (Q-16); restore drill script `scripts/ops/restore-drill.sh` run monthly and before go-live. Proposed RPO ≤ 1 h, RTO ≤ 4 h.
-- **Logs:** pino JSON to stdout; Docker `json-file` driver with rotation (10 MB × 5); retention 30 days (Q-15).
+- **Logs:** pino JSON to stdout; Docker `json-file` driver with rotation (10 MB × 5); retention 30 days (Q-15). Amended by ADR-021: a buffered DB sink (`ops.app_log`) is added alongside stdout.
 
 ## Consequences
 - + Total infra cost = one VPS + off-host backup storage; fully portable between providers.

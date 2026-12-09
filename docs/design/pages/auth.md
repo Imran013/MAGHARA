@@ -1,5 +1,7 @@
 # Authentication (`/daxil-ol`, `/qeydiyyat`, `/sifreni-berpa-et`)
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 ## Layout
 Light surface, single centred form in `--mg-container-narrow` capped at 440px (left-aligned content inside). Desktop >=1024: two columns, form left, dark arch panel right (decorative image, `aria-hidden`, hidden below 1024). Minimal header (wordmark + back link "Mağazaya qayıt").
 

@@ -8,6 +8,7 @@ skills:
   - knowledge-database
   - verification-before-completion
   - database-engineering-practices
+  - drizzle-postgres
 color: yellow
 ---
 

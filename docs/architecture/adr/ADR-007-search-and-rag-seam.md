@@ -1,6 +1,6 @@
 # ADR-007 — PostgreSQL full-text + trigram search behind `CatalogSearch`; documented RAG seam
 
-- Status: Proposed · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept). AI phase consultation: ai-engineer when the owner authorises RAG.
+- Status: Proposed · Amended by ADR-022 (MG-032, proposed: per-locale search documents) · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept). AI phase consultation: ai-engineer when the owner authorises RAG.
 
 ## Context
 Traditional search is required now (Azerbaijani UI, users often type without ə/ş/ç/ğ/ı/ö/ü, small typos). AI search/RAG is explicitly deferred but must not require rework. Catalog size at launch is small (hundreds to low thousands of items).

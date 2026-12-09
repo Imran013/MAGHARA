@@ -3,7 +3,7 @@
 Box types, capacities, eligible items, add-ons, and prices are admin data. The page works with 1-12 box types and any number of eligible categories.
 
 ## Structure
-Three regions: **Picker** (what you can add), **Stage** (your box), **Summary** (price and action). Dark surface for the Stage (the cave), light for Picker.
+Three regions: **Picker** (what you can add), **Stage** (your box), **Summary** (price and action). Revision 2: everything dark; Stage on the deep surface, Picker on base. The capacity glyph is the gable pentagon with one square per slot (replaces the arch silhouette).
 
 ### Step 0: box choice (first load, or "Qutunu dəyiş")
 Radio cards in the grid (2 on mobile, 3-4 desktop): box name, dimensions, capacity "{n} yer", price. Selecting reveals the builder (does not navigate away).
@@ -23,6 +23,7 @@ Picker full width; Stage as a right-side drawer opened by a sticky bar button "Q
 Stage collapsed into a sticky bottom bar: capacity text, total, and button "Qutuma bax" (opens bottom sheet containing strata and summary); primary "Səbətə at" inside the sheet and in the bar when capacity is valid. Picker below the box choice.
 
 ## Picker
+MG-031: tabs list 8 categories plus "Hamısı" (İçkilər, Siqarlar behind the 18+ dialog), and the picker has a brand (multi-select, searchable above 8) and price (min/max + presets) filter: side rail from 80rem, bottom sheet below. Details in `components.md` (MG-031 additions).
 Category tabs (data-driven, scrollable on mobile, APG tabs), search field within eligible items, product rows/cards compact (image 1:1, name, price, "{n} yer", button "Əlavə et" 44px). Items already in the box show quantity stepper. Disabled items: out of stock ("Stokda yoxdur") or does not fit ("Yer çatmır") with text reason, not just greyed.
 
 ## Rules and feedback

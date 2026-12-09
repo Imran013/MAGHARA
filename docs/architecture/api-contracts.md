@@ -1,73 +1,84 @@
 # MAĞARA — API Contracts (v1)
 
-- Status: Proposed (MG-012, 2026-12-08). Style decided in ADR-004; standards in the `api-design-standards` skill.
+- Status: Accepted with ADR-004 (MG-012); updated 2026-12-08 by MG-025 for ADR-016…ADR-019 (admin origin, order-access cookie, staff reset/step-up, late payments, lockout, rate-limit stores); updated 2026-12-09 by MG-032 for ADR-022 (proposed: `en` locale, brand/price facets, builder picker via `/products`, age attestation). Standards in the `api-design-standards` skill.
 - Source of truth after M0: Zod schemas in `src/contracts/**` → generated `docs/architecture/openapi.json`. This document is the catalog and the rules; field-level schemas are written by the backend engineer per story (contract first, then implementation).
 
 ## 1. Conventions
 | Topic | Rule |
 |---|---|
-| Base path | `/api/v1`; health `/api/health/live|ready` |
+| Base path | `/api/v1`; health `/api/health/live|ready`. `/api/v1/admin/**` is served **only on `ADMIN_ORIGIN`**; every other `/api/v1/**` route only on `APP_ORIGIN`; wrong host → 404 (ADR-016) |
 | Format | JSON, `camelCase`, UTF-8; request body max 64 KB (uploads: multipart, 10 MB) |
 | IDs | opaque strings (UUIDv7); human order numbers in `orderNumber` |
 | Money | `{ "amountMinor": 12350, "currency": "AZN" }` |
 | Time | ISO 8601 UTC (`2026-12-08T10:00:00Z`); clients display in `Asia/Baku` |
-| Text | storefront responses return the `az` value; admin translatable fields are objects `{ "az": "…" }` |
+| Text | storefront GETs take `locale` (`az`\|`en`, default `az`; query param only, no `Accept-Language` negotiation) and return that locale with per-field `az` fallback plus `contentLocale`; detail responses add `alternates { az, en \| null }` (ADR-022). Admin translatable fields are objects `{ "az": "…", "en": "…" \| null }` (`az` required; `en: null` deletes the `en` translation). Problem `title`/`detail` stay English; the UI translates by `type`/`errors[].code`. Every free-text field has an explicit max; gift/card message max **200** characters (ADR-019) |
+| Email locale | endpoints that send email (register, password reset request, verify resend, email change, place order) take optional `locale` (`az`\|`en`, enum) in the body; the email uses it (order emails: `orders.locale`; account emails: `preferredLocale`), default `az` (ADR-022 §1.8) |
 | Errors | RFC 9457 `application/problem+json` with `type`, `title`, `status`, `detail`, `instance`, `requestId`, optional `errors[{pointer, code, message}]` |
 | Validation | malformed JSON 400; schema/semantic failure 422; unknown fields on writes rejected |
-| Auth failures | 401 not authenticated; 403 missing permission; 404 for other customers' resources (no existence leak) |
+| Auth failures | 401 not authenticated; 401 `two-factor-required` when a step-up route lacks a TOTP verification within 10 min; 403 missing permission; 404 for other customers' resources (no existence leak) |
 | Pagination | `?limit=&cursor=` → `{ items, nextCursor }`; default 24, max 100 (admin max 200); cursors HMAC-signed |
 | Sorting/filtering | `?sort=price,-createdAt` from per-endpoint allowlists; filters as explicit params |
 | Concurrency | admin GET returns `ETag`; PATCH/PUT/DELETE need `If-Match` → 412 on mismatch; PATCH = JSON Merge Patch |
-| Idempotency | `Idempotency-Key` (UUID) **required** on: place order, initiate payment, refund, staff invite; 24 h replay window; same key + different body → 422 `idempotency-key-reused` |
-| CSRF | non-GET requires `Origin` = `APP_ORIGIN` and JSON content type (multipart only on media upload) → else 403 `csrf-rejected` (webhooks exempt; signature-verified instead) |
+| Idempotency | `Idempotency-Key` (UUID) **required** on: place order, initiate payment, refund, staff invite; 24 h replay window; same key + different body → 422 `idempotency-key-reused`; a replay is returned only to the same actor scope |
+| CSRF | checked before body parsing. Non-GET requires `Origin` = `ADMIN_ORIGIN` for `/api/v1/admin/**` or `APP_ORIGIN` for all other routes; `Sec-Fetch-Site`, if present, = `same-origin`; JSON content type (multipart only on media upload) → else 403 `csrf-rejected` (webhooks exempt; signature-verified instead) |
 | Tracing | `x-request-id` echoed; `traceparent` accepted and propagated to logs |
+| Email-link tokens | links carry the token in the URL fragment (`#t=…`); the page POSTs it in the body; no GET endpoint consumes a token (ADR-019) |
 | Caching | public catalog GETs `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`; anything with a session `private, no-store` |
 | Timeouts | inbound deadline 15 s; DB statement timeout 5 s (reports 30 s); payment provider 10 s; SMTP 15 s (in jobs) |
 
 ### Problem types (stable slugs)
-`validation`, `malformed-request`, `unauthenticated`, `forbidden`, `not-found`, `conflict`, `version-mismatch`, `invalid-state-transition`, `idempotency-key-reused`, `rate-limited`, `csrf-rejected`, `cart-changed` (prices/stock changed; body contains the updated cart), `out-of-stock`, `promotion-not-applicable`, `payment-provider-unavailable`, `payment-verification-failed`, `two-factor-required`, `account-locked`, `internal`.
+`validation`, `malformed-request`, `unauthenticated`, `forbidden`, `not-found`, `conflict`, `version-mismatch`, `invalid-state-transition`, `idempotency-key-reused`, `rate-limited`, `csrf-rejected`, `cart-changed` (prices/stock changed; body contains the updated cart), `out-of-stock`, `age-attestation-required` (ADR-022), `promotion-not-applicable`, `payment-provider-unavailable`, `payment-verification-failed`, `two-factor-required`, `account-locked`, `internal`.
 
 ## 2. Authentication groups
 | Group | Who | Mechanism |
 |---|---|---|
 | `public` | anyone | none; rate-limited by IP |
 | `cart` | guest or customer | guest cart cookie `__Host-mg_cart` (opaque) or customer session |
+| `order-access` | buyer of one order | customer session owning the order, or the `__Host-mg_oa` cookie bound to that order (`checkout` origin: 7 d, full detail; `lookup` origin: 1 h, masked view) (ADR-019) |
 | `customer` | logged-in customer | `__Host-mg_session` |
-| `staff:<permission>` | staff with permission | `__Host-mg_staff` + 2FA-verified session + permission |
+| `staff:<permission>` | staff with permission | `__Host-mg_staff` (admin host only) + 2FA-verified session + permission; routes marked **step-up** also need a TOTP verification ≤ 10 min old |
 | `webhook` | payment provider | provider signature (no cookies) |
+| `analytics-consent` | visitor or customer with `analytics` consent in force (ADR-021) | `__Host-mg_vid` and/or customer session; consent resolved server-side from `consent_record` (never from the `__Host-mg_consent` cookie or the body) |
 
 ## 3. Rate limits (initial; configurable)
-| Endpoint | Limit |
-|---|---|
-| customer login | 10/min per IP; 5 failures/15 min per account → 15 min lock |
-| staff login + TOTP | 5/min per IP; 5 failures/15 min per account → lock + audit |
-| register, password reset request, verify resend | 5/hour per IP and per email |
-| guest order lookup | 10/hour per IP |
-| coupon apply | 20/hour per cart |
-| search, suggestions | 60/min per IP |
-| place order | 10/hour per IP and per customer |
-| all other public GET | 300/min per IP |
+Store per ADR-019: **pg** = PostgreSQL `rate_limits` (fails closed → 503); **mem** = in-process bounded store (fails open). Over limit → 429 `rate-limited` with `Retry-After`. Keys use the trusted client IP and normalised identifiers.
+
+| Endpoint | Limit | Store |
+|---|---|---|
+| customer login | 10/min per IP; 5 failures/15 min per normalised email (existing or not) → 15 min lock | pg |
+| staff login + TOTP + step-up + recovery | 5/min per IP; 5 failures/15 min per normalised email → lock + audit | pg |
+| register, password reset request (both realms), verify resend | 5/hour per IP and per email; resend also 1/min per account | pg |
+| guest order lookup | 10/hour per IP; 5/hour per order number | pg |
+| coupon apply | 20/hour per cart; 30/hour per IP | pg |
+| place order, payment retry | 10/hour per IP and per customer | pg |
+| order status polling | 60/min per order | mem |
+| search, suggestions | 60/min per IP | mem |
+| `/box-builder/validate` | 60/min per IP | mem |
+| `GET /products`, `GET /search` with facets (first page, no cursor) (ADR-022) | 120/min per IP (the `search` limit above also applies to `/search`) | mem |
+| `/delivery/quote` | 30/min per IP | mem |
+| `POST /events` | 60/min per visitor id; 120/min per IP | mem (fails open; the event writer also drops on overload) |
+| `POST /consent`, `POST /consent/erasure` | 20/hour per IP | pg |
+| all other public GET (pages and API) | 300/min per IP | mem |
 
 ## 4. Staff permission catalog (code constants)
 `catalog.read`, `catalog.write`, `catalog.publish`, `media.write`, `inventory.read`, `inventory.adjust`, `boxes.write`, `discovery.write`, `orders.read`, `orders.update`, `orders.cancel`, `payments.read`, `payments.refund`, `delivery.read`, `delivery.write`, `customers.read`, `customers.write`, `customers.export`, `promotions.read`, `promotions.write`, `content.write`, `settings.read`, `settings.write`, `analytics.read`, `analytics.export`, `staff.read`, `staff.manage`, `audit.read`.
 
-Seeded roles (Q-10 defaults, editable): **Owner** (all); **Manager** (all except `staff.manage`, `settings.write`); **Catalog editor** (`catalog.*`, `media.write`, `boxes.write`, `discovery.write`, `inventory.*`, `content.write`); **Order operator** (`orders.*`, `payments.read`, `delivery.*`, `customers.read`, `inventory.read`); **Support** (`orders.read`, `payments.read`, `delivery.read`, `customers.read`).
+Seeded roles (Q-10 defaults, editable): **Owner** (all permissions, resolved in code from the catalog; the role has no permission rows and cannot be edited — ADR-018); **Manager** (all except `staff.manage`, `settings.write`); **Catalog editor** (`catalog.*`, `media.write`, `boxes.write`, `discovery.write`, `inventory.*`, `content.write`); **Order operator** (`orders.*`, `payments.read`, `delivery.*`, `customers.read`, `inventory.read`); **Support** (`orders.read`, `payments.read`, `delivery.read`, `customers.read`).
 
 ## 5. Resource catalog
 
 ### 5.1 Storefront (public / cart)
 | Method & path | Auth | Purpose | Story |
 |---|---|---|---|
-| GET `/categories` | public | category tree (published) | S2.6 |
-| GET `/categories/{slug}` | public | category detail + facet config | S2.6 |
-| GET `/products` | public | listing: `category`, `kind`, `attr.<code>=`, `priceMin/Max`, `inStock`, `sort`, cursor | S2.6, S3.4 |
-| GET `/products/{slug}` | public | product / gift box detail incl. variants, availability, composition | S2.7, S4.2 |
-| GET `/search` | public | `q` (1–100 chars), filters, cursor → items, facets, `meta.engine` | S3.1 |
+| GET `/categories` | public | category tree (published; hidden age-restricted categories omitted); `boxEligible=true` prunes to categories with box-eligible products (ADR-022) | S2.6, S4.4 |
+| GET `/categories/{slug}` | public | category detail + effective facet config (own → nearest ancestor → default [brand, price]) + `ageRestricted`; hidden restricted → 404; slug in any locale, non-canonical → 301 data for the page (ADR-022 §1.3: published state and visibility checked before redirecting, a non-visible entity → 404 for every slug incl. other-locale and `slug_redirects`; `Location` relative, exactly one leading `/`, from route template + `LOCALES` prefix + re-validated DB canonical slug; query dropped or rebuilt from allowlisted params) | S2.6 |
+| GET `/products` | public | listing (ADR-022 §2.4): `locale`, `category` (incl. descendants), `kind` (`standard` = sold-separately single gifts, `gift_box`), `boxEligible=true` (builder picker), `brand` (repeated slug, ≤ 20, more → 422), `priceMin`/`priceMax` (qəpik, `^\d{1,13}$`, ≤ cap, min ≤ max), `attr.<code>=` (code `^[a-z0-9_]{1,40}$`, effective facets only, unknown → 422; ≤ 10 keys × ≤ 20 values), `inStock`, `sort` (allowlist), `limit` (`^\d{1,3}$`, 1–100), `cursor` (≤ 512 base64url chars, HMAC over `v \| route scope \| payload` verified with `timingSafeEqual` before parsing, bound to sort + locale + filter hash); repeated single-valued param, > 64 params or query > 2 KB → 422 → `{ items, nextCursor, facets? (first page only; disjunctive counts under the base predicate — published, age visibility, `sold_separately`/`boxEligible`, demo policy — never dropped; brand ≤ 50 values + selected; price min/max), appliedFilters }` | S2.6, S2.9, S3.4, S4.4 |
+| GET `/products/{slug}` | public | product / gift box detail incl. variants, availability, composition, brand, `ageRestricted`, `alternates`; hidden restricted items → 404 | S2.7, S4.2 |
+| GET `/search` | public | `q` (1–100 chars), `locale`, the `/products` filters, cursor (filter hash also covers `q`, `kind`, `boxEligible`, `category`, brands, price, `attr.*`, `inStock`; not interchangeable with `/products` cursors) → items, facets (same shape as `/products`), `meta.engine`; `en` searches `en` + `az` documents (ADR-022 §1.6) | S3.1 |
 | GET `/search/suggestions` | public | `q` → ≤ 8 suggestions | S3.2 |
 | GET `/discovery` | public | active flow: steps + options | S3.6 |
 | GET `/discovery/results` | public | selections → items (same shape as `/products`) | S3.6 |
 | GET `/box-builder/packaging` | public | builder-visible packaging options | S4.3 |
-| GET `/box-builder/items` | public | eligible items with filters | S4.3 |
 | POST `/box-builder/validate` | public | packaging + items + message → validated config + price or `errors[]` | S4.3 |
 | GET `/cart` | cart | cart with recomputed prices, issues, applied promotion | S5.1 |
 | POST `/cart/lines` | cart | add variant or custom box line | S5.1, S4.4 |
@@ -75,55 +86,65 @@ Seeded roles (Q-10 defaults, editable): **Owner** (all); **Manager** (all except
 | DELETE `/cart/lines/{lineId}` | cart | remove line | S5.1 |
 | PUT `/cart/coupon` · DELETE `/cart/coupon` | cart | apply/remove coupon | S8.2 |
 | POST `/delivery/quote` | cart | address → available methods + prices | S5.2 |
-| POST `/checkout/orders` | cart (+ `Idempotency-Key`) | place order; returns `orderNumber`, `paymentRedirectUrl` | S5.3, S6.1 |
-| POST `/orders/{orderNumber}/payments` | cart/customer (+ `Idempotency-Key`) | retry payment for a `pending_payment` order | S6.3 |
-| GET `/orders/{orderNumber}/status` | owner of order (session, or signed order-access token from checkout) | payment/order status for the return page | S6.3 |
-| POST `/orders/lookup` | public | guest lookup: `orderNumber` + `email` → signed access token | S7.2 |
+| POST `/checkout/orders` | cart (+ `Idempotency-Key`) | place order; body includes `ageAttestation { confirmed, version }`, required when the cart has an age-restricted line (else 422 `age-attestation-required`); order records `locale` and the attestation (ADR-022); returns `orderNumber`, `paymentRedirectUrl`; guests also get `__Host-mg_oa` (7 d) | S5.3, S6.1 |
+| POST `/orders/{orderNumber}/payments` | order-access (`checkout` origin) or owning customer (+ `Idempotency-Key`) | retry payment for a `pending_payment` order | S6.3 |
+| GET `/orders/{orderNumber}/status` | order-access | payment/order status for the return page | S6.3 |
+| GET `/orders/{orderNumber}` | order-access | guest order view (full for `checkout` tokens, masked for `lookup` tokens) | S6.3, S7.2 |
+| POST `/orders/lookup` | public | guest lookup: `orderNumber` + `email` or phone (normalised; identical 404 for any mismatch) → sets `__Host-mg_oa` (1 h) and returns the masked view | S7.2 |
 | GET `/pages/{slug}` · GET `/navigation` · GET `/home` | public | content | S9.1–S9.3 |
+| POST `/events` | analytics-consent | behavioural events (ADR-021 §2): `{ events: [{ type, schemaVersion, occurredAt, route, props }] }`, ≤ 20 events, ≤ 16 KB; strict Zod schema per `type` (unknown types and keys → 422); sent with `fetch` `keepalive` and `application/json` (SEC-09 CSRF applies, no `text/plain`); `visitor_id`/`subject_id` only from cookie and session, never from the body; no consent in force → 204 and nothing written; accepted → 202 | ADR-021 |
+| GET `/consent` · POST `/consent` | public / customer | current choice per purpose and notice version · record a choice `{ purpose, granted, noticeVersion }` (appends a `consent_record` row; `source` set by the server); `analytics` grant sets `__Host-mg_vid`, withdrawal clears it; both set `__Host-mg_consent` | ADR-021 |
+| POST `/consent/erasure` | public / customer | "delete my data": erases analytics events of the current `__Host-mg_vid` and, when signed in, of every subject id of the customer; ids only from cookie and session; then clears `__Host-mg_vid`; 204 | ADR-021 |
 
 ### 5.2 Customer auth and account
 | Method & path | Auth | Purpose | Story |
 |---|---|---|---|
 | POST `/auth/register` | public | register; generic response | S1.6 |
 | POST `/auth/login` · POST `/auth/logout` | public / customer | session | S1.7 |
-| POST `/auth/password-reset` · POST `/auth/password-reset/confirm` | public | reset flow | S1.8 |
+| POST `/auth/password-reset` · POST `/auth/password-reset/confirm` | public | reset flow (token from the link fragment, sent in the body) | S1.8 |
 | POST `/auth/verify-email` · POST `/auth/verify-email/resend` | public / customer | verification | S1.9 |
-| GET/PATCH `/account` | customer | profile, marketing consent | S7.1 |
+| GET/PATCH `/account` | customer | profile (incl. `preferredLocale` `az`\|`en`, ADR-022), marketing consent (email is not patchable here) | S7.1 |
+| POST `/account/email-change` · POST `/auth/email-change/confirm` | customer (current password) / public (token) | start email change (token mailed to the new address, notice to the old); confirm applies it | S7.1 |
 | POST `/account/password` | customer | change password | S7.1 |
 | GET/POST `/account/addresses` · PATCH/DELETE `/account/addresses/{id}` | customer | addresses | S7.1 |
 | GET `/account/orders` · GET `/account/orders/{orderNumber}` | customer | history and detail with timeline | S7.2 |
-| POST `/account/deletion` | customer | anonymise account | S7.3 |
+| POST `/account/deletion` | customer | anonymise account; also erases the customer's analytics events (ADR-021) | S7.3 |
 
-### 5.3 Staff auth
+### 5.3 Staff auth (all on `ADMIN_ORIGIN`)
 | Method & path | Auth | Purpose | Story |
 |---|---|---|---|
-| POST `/admin/auth/login` | public | password step → `two-factor-required` | S1.1 |
-| POST `/admin/auth/totp` · POST `/admin/auth/totp/enroll` · POST `/admin/auth/recovery` | partial staff session | 2FA steps | S1.1 |
+| POST `/admin/auth/login` | public | password step → `two-factor-required` (partial session, 5 min) | S1.1 |
+| POST `/admin/auth/totp` · POST `/admin/auth/totp/enroll` · POST `/admin/auth/recovery` | partial staff session | 2FA steps (enrolment forced when TOTP is not set) | S1.1 |
+| POST `/admin/auth/step-up` | staff | `{ totpCode \| recoveryCode }` → refreshes the step-up window (10 min); no token rotation | S1.1 |
 | POST `/admin/auth/logout` · GET `/admin/auth/me` | staff | session, own permissions | S1.1, S1.5 |
-| POST `/admin/auth/invite/accept` | public (token) | set password + enrol 2FA | S1.3 |
+| POST `/admin/auth/invite/accept` | public (token in body) | set password (12–128) + enrol 2FA | S1.3 |
+| POST `/admin/auth/password-reset` · POST `/admin/auth/password-reset/confirm` | public | request (always 202) / confirm with `{ token, newPassword, totpCode \| recoveryCode }`; code required when TOTP is enrolled (ADR-018) | S1.1 |
+
+Host CLIs (no HTTP surface, ADR-018): `npm run staff:bootstrap -- --email <e>` (only when no active Owner exists) and `npm run staff:recover -- --email <e>` (break-glass).
 
 ### 5.4 Admin (all `staff:<permission>`; every mutation audited)
 | Resource | Endpoints | Permission (read / write) | Stories |
 |---|---|---|---|
-| Staff users | `/admin/staff` CRUD, `/admin/staff/{id}/disable`, `/admin/staff/{id}/reset-2fa`, POST `/admin/staff/invitations` | `staff.read` / `staff.manage` | S1.3 |
-| Roles | `/admin/roles` CRUD, GET `/admin/permissions` | `staff.read` / `staff.manage` | S1.2 |
+| Staff users | `/admin/staff` CRUD, `/admin/staff/{id}/disable`, `/admin/staff/{id}/unlock`, `/admin/staff/{id}/reset-2fa`, `/admin/staff/{id}/sessions/revoke`, POST `/admin/staff/invitations` | `staff.read` / `staff.manage`; invite, disable, unlock, reset-2fa, role assignment **step-up** | S1.3 |
+| Roles | `/admin/roles` CRUD, GET `/admin/permissions` | `staff.read` / `staff.manage`; create/edit **step-up**; Owner role read-only | S1.2 |
 | Audit log | GET `/admin/audit-log` (filters actor, entity, action, date) | `audit.read` | S1.4 |
-| Categories | `/admin/categories` CRUD, PUT `/admin/categories/order` | `catalog.read` / `catalog.write` | S2.1 |
+| Categories | `/admin/categories` CRUD, PUT `/admin/categories/order`; fields `ageRestricted` (set true: `catalog.write`; any write that makes an effectively restricted category not restricted — clearing the flag, reparenting out of a restricted subtree — `catalog.publish` + **step-up**, else 401 `two-factor-required`, audited with before/after effective restriction) and `restrictedSalesEnabled` (turning on: `catalog.publish` + **step-up**; turning off: `catalog.write`, fast stop) (ADR-022 §4) | `catalog.read` / `catalog.write` | S2.1, S2.10 |
+| Brands | `/admin/brands` CRUD (delete blocked while referenced) (ADR-022) | `catalog.read` / `catalog.write` | S2.9 |
 | Attributes | `/admin/attributes` CRUD, `/admin/attributes/{id}/options` CRUD + order | `catalog.read` / `catalog.write` | S2.2 |
-| Products | `/admin/products` CRUD, `/admin/products/{id}/variants` CRUD, POST `/admin/products/{id}/publish|unpublish|archive` | `catalog.read` / `catalog.write`, publish `catalog.publish` | S2.3 |
+| Products | `/admin/products` CRUD, `/admin/products/{id}/variants` CRUD, POST `/admin/products/{id}/publish|unpublish|archive`; removing/replacing a restricted category assignment (primary included) so the product is no longer age-restricted needs `catalog.publish` + **step-up** (else 401 `two-factor-required`), audited with before/after effective restriction (ADR-022 §4) | `catalog.read` / `catalog.write`, publish `catalog.publish` | S2.3 |
 | Media | POST `/admin/media` (multipart), PATCH `/admin/media/{id}` (alt), DELETE | `media.write` | S2.4 |
 | Inventory | GET `/admin/inventory` (low-stock filter), POST `/admin/inventory/{itemId}/adjustments`, GET `/admin/inventory/{itemId}/movements` | `inventory.read` / `inventory.adjust` | S2.5 |
 | Packaging | `/admin/packaging` CRUD | `catalog.read` / `boxes.write` | S4.1 |
-| Gift boxes | `/admin/gift-boxes` CRUD (composition) | `catalog.read` / `boxes.write` | S4.2 |
+| Gift boxes | `/admin/gift-boxes` CRUD (composition); removing the last restricted component (box no longer age-restricted) needs `catalog.publish` + **step-up**, audited (ADR-022 §4) | `catalog.read` / `boxes.write` | S4.2 |
 | Discovery | `/admin/discovery-flows` CRUD, `/admin/discovery-flows/{id}/steps` CRUD + order, `/admin/categories/{id}/facets` PUT | `catalog.read` / `discovery.write` | S3.4, S3.5 |
 | Delivery | `/admin/delivery/zones`, `/admin/delivery/methods`, `/admin/delivery/rates`, `/admin/delivery/pickup-points` CRUD | `delivery.read` / `delivery.write` | S5.2 |
-| Orders | GET `/admin/orders` (filters), GET `/admin/orders/{id}`, POST `/admin/orders/{id}/transitions`, POST `/admin/orders/{id}/notes`, POST `/admin/orders/{id}/cancel` | `orders.read` / `orders.update`, cancel `orders.cancel` | S7.4 |
-| Delivery status | POST `/admin/orders/{id}/shipment/transitions`, PATCH `/admin/orders/{id}/shipment` | `delivery.write` | S7.5 |
-| Payments | GET `/admin/orders/{id}/payments`, POST `/admin/payments/{id}/reconcile`, POST `/admin/payments/{id}/refunds` | `payments.read` / `payments.refund` | S6.5 |
-| Customers | GET `/admin/customers`, GET `/admin/customers/{id}`, POST `/admin/customers/{id}/disable`, GET `/admin/customers/export` | `customers.read` / `customers.write`, export `customers.export` | S7.6 |
+| Orders | GET `/admin/orders` (filters incl. `review=open`), GET `/admin/orders/{id}`, POST `/admin/orders/{id}/transitions`, POST `/admin/orders/{id}/notes`, POST `/admin/orders/{id}/cancel`, POST `/admin/orders/{id}/reinstate` (late payment, re-reserves stock, ADR-017), POST `/admin/orders/{id}/review/resolve` (`note` required) | `orders.read` / `orders.update`, cancel `orders.cancel` | S7.4, S6.5 |
+| Delivery status | POST `/admin/orders/{id}/shipment/transitions` (`delivered` of a `requiresAgeCheck` order needs `ageCheckConfirmed: true`, ADR-022), PATCH `/admin/orders/{id}/shipment` | `delivery.write` | S7.5, S5.6 |
+| Payments | GET `/admin/orders/{id}/payments`, POST `/admin/payments/{id}/reconcile`, POST `/admin/payments/{id}/refunds` (**step-up**), POST `/admin/payments/{id}/resolve` (`failed_verification` exit, `{ to, reason }`, **step-up**, ADR-017) | `payments.read` / `payments.refund` | S6.5 |
+| Customers | GET `/admin/customers`, GET `/admin/customers/{id}`, POST `/admin/customers/{id}/disable`, POST `/admin/customers/{id}/analytics-erasure` (request received outside the site; audited), GET `/admin/customers/export` (**step-up**) | `customers.read` / `customers.write`, export `customers.export` | S7.6, ADR-021 |
 | Promotions | `/admin/promotions` CRUD, `/admin/promotions/{id}/coupons` CRUD/bulk, GET `/admin/promotions/{id}/usage` | `promotions.read` / `promotions.write` | S8.1–S8.3 |
 | Content | `/admin/pages` CRUD, `/admin/home-blocks` CRUD + order, `/admin/navigation` PUT | `content.write` (read: any staff) | S9.1–S9.3 |
-| Settings | GET/PATCH `/admin/settings` | `settings.read` / `settings.write` | FR-A16 |
+| Settings | GET/PATCH `/admin/settings` (PATCH **step-up**; includes the global switch `catalog.age_restricted_sales_enabled`, ADR-022; payment provider/mode are env-only and read-only here) | `settings.read` / `settings.write` | FR-A16 |
 | Analytics | GET `/admin/analytics/summary|sales|top-items|promotions|funnel|low-stock` (`from`, `to`, `granularity`), GET `/admin/analytics/export` | `analytics.read` / `analytics.export` | S10.1 |
 
 ### 5.5 Integrations and operations

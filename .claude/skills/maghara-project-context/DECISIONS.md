@@ -2,7 +2,7 @@
 
 Accepted, proposed, and superseded project decisions. Newest entries at the bottom. IDs are sequential and never reused.
 
-**Next ID: ADR-015**
+**Next ID: ADR-023**
 
 ## Entry format
 
@@ -78,5 +78,40 @@ Current phase (2026-12-08): Phase 2 architecture accepted; Phase 3 design done (
 ### ADR-014 — Transactional email
 - Status: Accepted · Date: 2026-12-08 · Task: MG-012
 - Decision: `Mailer` interface; file adapter in dev/test, SMTP (nodemailer 10.6.4) in production (sender pending Q-18).
+
+### ADR-015 — Physical schema decisions resolved at MG-015 review
+- Status: Accepted · Date: 2026-12-08 · Task: MG-015 · Deciders: database-administrator (proposal), Team Lead
+- Decision: (1) UUIDv7 PKs; money as `bigint` qəpik via `money_minor` domain; (2) category slugs unique per locale across the whole tree (API addresses `/categories/{slug}`), superseding the per-sibling wording in domain-model §1; (3) promotion usage limits are held at order placement (pending redemptions count) and consumed at payment; (4) payment transitions add `initiated→paid|failed|cancelled` and `failed_verification→paid|failed` (early webhooks, manual review exit); (5) DB roles are `mg_owner` (migrations/DDL), `mg_app` (runtime, no UPDATE/DELETE on append-only tables), `mg_readonly` — ADR-012 naming aligns to these; (6) custom SQL (triggers, deferrable FKs, grants) lives in reviewed migrations; `drizzle-kit push` is forbidden.
+- Consequences: DDL smoke test on PGlite + PG 18 is part of the first migration PR; media backup frequency stays an owner decision (Q-16).
+
+### ADR-016 — Admin on a separate origin
+- Status: Accepted · Date: 2026-12-08 · Task: MG-025 · Verified: security-engineer
+- Decision: admin UI/API served only on `ADMIN_ORIGIN` (second Caddy site, `ADMIN_SITE_ADDRESS`); host gate + CSRF expected Origin chosen per route group; separate `__Host-` cookies per origin (`mg_session`, `mg_staff`).
+
+### ADR-017 — Late/duplicate payment and order review
+- Status: Accepted · Date: 2026-12-08 · Task: MG-025 · Verified: security-engineer
+- Decision: a payment confirmed after cancellation/expiry, or a duplicate capture, moves the order to review (`review_required_at/review_reason/review_resolved_at`) instead of auto-refunding or auto-confirming; reinstatement allows `cancelled→confirmed`.
+
+### ADR-018 — Staff lifecycle and step-up
+- Status: Accepted · Date: 2026-12-08 · Task: MG-025 · Verified: security-engineer
+- Decision: staff bootstrap/recover via CLI only, no seeded staff credentials; invite + reset flows; Owner requires TOTP (app rule, EX-03); step-up re-auth (10 min window) for money movement, privilege changes, PII export, settings writes.
+
+### ADR-019 — Session, token and config hardening
+- Status: Accepted · Date: 2026-12-08 · Task: MG-025 · Verified: security-engineer
+- Decision: order access token in `__Host-mg_oa` cookie; customer sessions idle 30 d / absolute 90 d, staff idle 30 min / absolute 12 h; `PAYMENTS_ALLOW_SANDBOX` removed — sandbox only when `APP_ENV` ∈ development/test/staging (EX-01); email-link tokens in URL fragment, consumed by POST; `LOG_HMAC_KEY` added, `SESSION_SECRET` dropped, `TOTP_ENC_KEY` 64 hex with key id; RateLimiter: security limits in PostgreSQL (fail closed), public reads in memory (EX-05); lockout keyed by email hash (EX-02); gift message max 200.
+
+### ADR-020 — Operations: migrate image, media keys, pg-boss schema
+- Status: Accepted · Date: 2026-12-08 · Task: MG-025 · Verified: security-engineer
+- Decision: separate `migrate` image accepted; media keys `<2hex>/<assetId>-<width>.<avif|webp|jpg>`; `pgboss` schema owned by `mg_owner`.
+- Clarification 2026-12-09 (MG-042, verified security-engineer): variant widths are a closed set {320,640,960,1440,2048}; the JPEG fallback is the largest allowed width ≤ min(1440, source), exactly one JPEG per asset; uploads narrower than 320 px → 422. DB CHECKs: width allowlist, key width = `width` column, JPEG ≤ 1440, partial unique JPEG per asset.
+
+### ADR-021 — DB log store and consented customer events
+- Status: Accepted · Date: 2026-12-09 · Task: MG-027 · Verified: security-engineer (F1–F11), architect consistency check
+- Decision: `ops.app_log` alongside stdout (pino multistream sink, never blocks a request, allow-listed redacted fields, `mg_app` insert-only; 30 d info / 180 d warn+ and security). Consent-gated `analytics.event` (pseudonymous `__Host-mg_vid` / `analytics_subject`, server-side consent check against append-only `consent_record`, 13 months, erasure functions) read by role `mg_analytics`; consent proof 3 years. Data only for the owner's own models, no third-party sharing or sale; legal review owner-arranged. Amends ADR-008, ADR-012, ADR-019 AR-11; replaces EX-09 as worded; widens EX-05; EX-08 accepted-temporary (customer 2FA post-launch, backlog P.1).
+- Clarification 2026-12-09 (MG-042, verified security-engineer): `consent_record` purge — `consent_record_guard()` (SECURITY INVOKER) + `forbid_truncate()`; DELETE only by the table owner inside definer `analytics.purge_expired()` (pinned search_path, no params, hard-coded rule) which sets tx-local `mg.purge_ctx='consent_retention'`; the flag is not a security boundary, grants are. Expiry = earliest of next row for the subject (ordered by `recorded_at, id`), 12-month analytics expiry, `anonymised_at`; deleted 3 years later, events first, batches of 10k; `customer_id` FK → RESTRICT.
+
+### ADR-022 — English locale, open taxonomy with brand/price facets, single gifts vs boxes, age-restricted categories
+- Status: Accepted · Date: 2026-12-09 · Task: MG-032 · Verified: security-engineer (1 Medium + 6 Low + 1 Info fixed, re-checked)
+- Decision: English at launch via next-intl ≥ 4.9.1 `as-needed` (az unprefixed, `/en`), no locale detection, `alternateLinks: false`, absolute URLs from `APP_ORIGIN`; translation side tables (az required, en optional, per-field fallback → noindex + canonical to az); visibility checked before slug redirects (relative `Location`, 404 for hidden). Brand entity; brand/price/attr facets on `GET /products` (builder uses it with `boxEligible`), strict query limits (422), scoped signed cursor bound to filters, base visibility predicate never dropped from counts, 120/min faceted first page. `sold_separately`. Age-restricted categories: hidden and unsellable unless every restricted source AND the global kill switch are on (default off, fail closed); checkout attestation (422), payment retry re-check, delivery ID check; enabling or removing a restriction needs `catalog.publish` + step-up + audit, per-category stop is fast. Amends ADR-007, ADR-010, ADR-013, ADR-014, ADR-015(2). Legal: Q-31 (licence/age verification) open — sales stay off until resolved.
 
 Convention: ADR files are named `docs/architecture/adr/ADR-NNN-<slug>.md` (Team Lead decision, MG-012).

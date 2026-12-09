@@ -1,5 +1,7 @@
 # Customer and admin journeys
 
+> Visual wording here (light surface, arch, breve) is superseded by revision 2: see `brand.md` and `cave-geometry.md`.
+
 Notation: S = screen/state, A = user action, F = system feedback. Page specs are in `pages/`. Copy is a proposal pending native review.
 
 ## 1. Browse by category
@@ -36,7 +38,7 @@ Mobile: stage on top (sticky, collapsible), picker below; summary bar fixed at b
 Errors: over capacity (blocked, explained), item out of stock, session restored after reload (draft kept locally).
 
 ## 6. Cart
-Line items (image, name, variant, qty stepper, line price, remove), promo code field, subtotal/discount/delivery estimate/total, "Sifarişi rəsmiləşdir". Stock or price changes since adding are shown inline per line before checkout. Empty state with links to Hədiyyə tap and Kataloq. Mini-cart drawer on desktop mirrors this.
+Line items (image, name, variant, qty stepper, line price, remove), promo code field, subtotal/discount/delivery estimate/total, "Sifarişi rəsmiləşdir". Stock or price changes since adding are shown inline per line before checkout. Empty state with links to Hədiyyə tap and Hədiyyələr. Mini-cart drawer on desktop mirrors this.
 
 ## 7. Checkout (guest or signed in)
 Single page on desktop with accordion steps, stepped on mobile. Steps are a true sequence, so numbered:

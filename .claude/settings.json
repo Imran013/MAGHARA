@@ -27,30 +27,56 @@
       "Bash(dangerouslyDisableSandbox:true)"
     ],
     "ask": [
-      "Bash(git push *)",
-      "Bash(docker ps)",
-      "Bash(docker ps *)",
-      "Bash(docker compose ps)",
-      "Bash(docker compose ps *)",
-      "Bash(docker compose logs *)"
+      "Bash(git push *)"
+    ],
+    "allow": [
+      "Bash(docker *)",
+      "Bash(docker)",
+      "Bash(npm run *)",
+      "Bash(npm test*)",
+      "Bash(npm ci*)",
+      "Bash(npm ls*)",
+      "Bash(npx eslint *)",
+      "Bash(npx vitest *)",
+      "Bash(npx tsc *)",
+      "Bash(npx prettier *)",
+      "Bash(npx playwright *)",
+      "Bash(node *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(ls *)",
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(grep *)",
+      "Bash(rg *)",
+      "Bash(find *)",
+      "Bash(wc *)",
+      "Bash(sed -n *)",
+      "Bash(jq *)",
+      "Bash(bash -n *)",
+      "Bash(sh -n *)",
+      "Bash(shellcheck *)",
+      "Bash(bash docker/backup/test-failure.sh*)",
+      "Bash(bash scripts/ops/*)"
     ]
   },
   "sandbox": {
-    "enabled": true,
+    "enabled": false,
     "failIfUnavailable": true,
-    "autoAllowBashIfSandboxed": false,
+    "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": false,
     "excludedCommands": [
-      "docker ps",
-      "docker ps *",
-      "docker compose ps",
-      "docker compose ps *",
-      "docker compose logs *"
+      "docker",
+      "docker *"
     ],
     "filesystem": {
       "allowWrite": [
         "~/.npm/_cacache",
-        "~/.npm/_logs"
+        "~/.npm/_logs",
+        "~/Library/Caches/ms-playwright"
       ],
       "denyWrite": [
         "./.claude",
@@ -104,7 +130,10 @@
         "files.pythonhosted.org:443",
         "github.com:443",
         "codeload.github.com:443",
-        "objects.githubusercontent.com:443"
+        "objects.githubusercontent.com:443",
+        "cdn.playwright.dev:443",
+        "playwright.download.prss.microsoft.com:443",
+        "release-assets.githubusercontent.com:443"
       ],
       "deniedDomains": [
         "api.github.com",
@@ -114,7 +143,10 @@
         "raw.githubusercontent.com",
         "upload.pypi.org"
       ],
-      "allowLocalBinding": false
+      "allowLocalBinding": true,
+      "allowUnixSockets": [
+        "/Users/huseynovimran/.docker/run/docker.sock"
+      ]
     }
   },
   "hooks": {

@@ -7,4 +7,4 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 
 ## Lessons
 
-_No lessons recorded yet._
+- LES-008 — Next 16 route handlers: `request.url` carries the server listen host, not the client Host; gate on the `Host` header (full entry: knowledge-security)

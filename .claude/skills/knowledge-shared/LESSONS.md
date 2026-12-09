@@ -67,3 +67,18 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
   - `project itself: rm -rf denied`
 - Files: `.claude/hooks/team.mjs`, `.claude/hooks/lib.mjs`, `.claude/hooks/test/hooks.test.mjs`, `docs/team/operations.md`
 - Verified by: security-engineer (round 5: L-5 realpath/case fix), MG-009 sandbox probe (suite 360/360 in the sandbox, unlink block)
+
+### LES-011 — Verify scripted edits actually applied before reporting them (process, tag: qa/review)
+- Date: 2026-12-09
+- Task: MG-039
+- Component: implementer reporting discipline
+- Bug: An implementer reported English `formatMoney` tests as added; they did not exist.
+- Root cause: A scripted (sed/regex/text-insert) edit silently failed to match and the result was never checked.
+- Incorrect approach: Reporting from the intended change instead of the file's actual state.
+- Verified solution: Tests were added for real and the reviewer confirmed them in `money.test.ts` and `text.test.ts`.
+- Prevention:
+  - After any scripted, sed or regex edit, grep or read the file to confirm the change landed before reporting.
+  - List new test names in the report so the verifier can grep for them.
+- Regression test: not applicable (process lesson); evidence: `src/**/money.test.ts` en formatMoney tests, `text.test.ts` normalizeEn property
+- Files: not applicable
+- Verified by: code-reviewer (MG-039)

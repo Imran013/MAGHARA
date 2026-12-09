@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "siteName": "MAĞARA",
+    "homeTitle": "MAĞARA: kişilər üçün hədiyyə və hədiyyə qutuları",
+    "homeDescription": "Kişilər üçün hədiyyələr və hazır hədiyyə qutuları. Ona uyğun hədiyyəni tapın."
+  },
+  "common": {
+    "skipToContent": "Əsas məzmuna keç",
+    "homeLabel": "MAĞARA, ana səhifə",
+    "openMenu": "Menyunu aç",
+    "closeMenu": "Menyunu bağla"
+  },
+  "nav": {
+    "main": "Əsas menyu",
+    "mobile": "Mobil menyu",
+    "giftBoxes": "Hədiyyə qutuları",
+    "gifts": "Hədiyyələr",
+    "buildBox": "Qutunu yarat",
+    "findGift": "Hədiyyə tap"
+  },
+  "lang": {
+    "group": "Dil",
+    "az": "Azərbaycanca",
+    "en": "English"
+  },
+  "footer": {
+    "shop": "Alış-veriş",
+    "help": "Kömək",
+    "company": "MAĞARA",
+    "delivery": "Çatdırılma",
+    "returns": "Qaytarma",
+    "contact": "Əlaqə",
+    "about": "Haqqımızda",
+    "privacy": "Məxfilik siyasəti",
+    "terms": "İstifadə şərtləri",
+    "copyright": "© 2026 MAĞARA"
+  },
+  "home": {
+    "title": "Ona deyil, ona uyğun hədiyyə.",
+    "lead": "Kim üçün və hansı münasibətlə axtardığınızı deyin, uyğun məhsul və hazır qutuları göstərək.",
+    "primaryCta": "Hədiyyə tap",
+    "secondaryCta": "Qutulara bax"
+  },
+  "notFound": {
+    "title": "Səhifə tapılmadı",
+    "text": "Axtardığınız səhifə mövcud deyil və ya köçürülüb.",
+    "home": "Ana səhifəyə qayıt"
+  },
+  "admin": {
+    "title": "İdarəetmə paneli",
+    "navLabel": "Admin menyusu",
+    "home": "Panel",
+    "placeholder": "İdarəetmə paneli tezliklə hazır olacaq."
+  }
+}

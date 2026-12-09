@@ -1,5 +1,7 @@
 # Admin: catalog (products, categories, attributes, discovery filters)
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 All use the list and editor patterns from `admin-patterns.md`.
 
 ## Products (`/admin/mehsullar`)
@@ -26,4 +28,4 @@ Purpose: configure the guided flow (step order, options, mapping to attributes).
 - Validation: at least 2 active options per step, at least 1 active step to publish, warnings for options mapping to zero products (count shown "0 məhsul").
 - "Önbaxış" opens storefront flow in a new tab in preview mode. Version note: changes apply on "Dərc et".
 - Tablet: stacked (steps list then editor); mobile: read-only with message.
-Same ordering pattern applies to listing filter groups: section "Kataloq filtrləri" on the Attributes page lets admins order filter groups and set per-category overrides.
+Same ordering pattern applies to listing filter groups: section "Hədiyyə filtrləri" on the Attributes page lets admins order filter groups and set per-category overrides.

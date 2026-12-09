@@ -8,6 +8,8 @@ skills:
   - knowledge-shared
   - verification-before-completion
   - webapp-testing
+  - playwright-e2e-ts
+  - vitest-pglite-testing
 color: green
 ---
 

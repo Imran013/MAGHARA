@@ -1,0 +1,11 @@
+# grants.sql moved
+
+The executable grant script is `scripts/db/grants.sql` (MG-033).
+
+- Applied by `npm run db:grants` (`scripts/db/grants.ts`) or `psql -v ON_ERROR_STOP=1 -f scripts/db/grants.sql` as `mg_owner`; idempotent. Not applied by the migrator: roles may not exist on PGlite and it must be re-runnable after a restore (`--no-owner --no-privileges` dumps).
+- Order in a deploy: bootstrap roles (superuser, devops) -> `db:migrate` -> `db:grants`. Restore drill: `restore-drill.sh` already applies it after `pg_restore`.
+- Role-level settings (`ALTER ROLE ... SET`, connection limits) stay in `docker/postgres/init/01-roles.sh`; `mg_owner` has no CREATEROLE.
+- Sections for tables or schemas of later milestones (`audit_log`, `ops`, `analytics`, `pgboss`, ...) are no-ops until they exist; the grant test (`tests/integration/db/grants.pg.test.ts`) skips those checks with a TODO per milestone.
+- Owner role default: `scripts/db/grants.ts` resolves the expected owner with `resolveOwnerRole(env) ?? 'mg_owner'`, so it requires the session to be `mg_owner` **even in dev/test**, unlike `migrate.ts` which only enforces an owner role when one is configured. Point `DATABASE_URL` at the `mg_owner` login (never `mg_app`, `mg_readonly` or a superuser) when running `db:grants`.
+- Test serialisation (MG-036): `pg-only.test.ts` (the migrator re-issues `GRANT ... ON SCHEMA drizzle` / `drizzle.__drizzle_migrations` on every run) and `grants.pg.test.ts` (`grants.sql`) touch the same catalog rows. Two sessions granting on the same object concurrently fail with `tuple concurrently updated`, so both files run in the Vitest project `pg-shared-db` (`fileParallelism: false`, `vitest.config.ts`). Add any new test file that migrates or grants on the shared database to `PG_SHARED_DB_FILES` there. The same constraint applies in production: never run `db:migrate` and `db:grants` at the same time (the deploy order already serialises them).
+- Decision (MG-036): `mg_app` `idle_in_transaction_session_timeout` is **15 s** (schema.md section 15; also the pool setting in `src/db/driver.ts`); `mg_analytics` stays at 60 s (ADR-021). `docker/postgres/init/01-roles.sh` currently sets `mg_app` to `'60s'` and must change to `'15s'` (devops-owned; line `ALTER ROLE mg_app SET idle_in_transaction_session_timeout`).

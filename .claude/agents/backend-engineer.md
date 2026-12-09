@@ -9,6 +9,10 @@ skills:
   - verification-before-completion
   - test-driven-development
   - api-design-standards
+  - nextjs-app-router
+  - drizzle-postgres
+  - typescript-strict-zod
+  - vitest-pglite-testing
 color: orange
 ---
 

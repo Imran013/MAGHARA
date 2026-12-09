@@ -1,5 +1,7 @@
 # Guided gift discovery (`/hediyye-tap`)
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 Purpose: help a buyer who does not know his taste reach 3-12 relevant items in under a minute. Steps, options, order, and skip rules are configured in admin (`/admin/hediyye-tap`). Design for 2-7 steps and 2-12 options per step.
 
 ## Layout

@@ -1,0 +1,105 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--mg-z-header);
+  border-bottom: 1px solid var(--mg-border);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--mg-header-height);
+  width: 100%;
+  max-width: var(--mg-container-wide);
+  margin-inline: auto;
+  padding-inline: var(--mg-gutter);
+  flex-wrap: wrap;
+}
+.home {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.nav {
+  display: none;
+}
+.actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.list {
+  display: flex;
+  gap: clamp(1rem, 2.2vw, 2rem);
+}
+.list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  padding-top: 2px;
+}
+.list a:hover,
+.list a[aria-current='page'] {
+  border-bottom-color: var(--mg-ember-400);
+}
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  border-radius: var(--mg-radius-sm);
+}
+.iconBtn:hover {
+  background: var(--mg-cave-800);
+}
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+}
+.mnav {
+  flex-basis: 100%;
+  order: 10;
+  border-top: 1px solid var(--mg-border);
+  margin-inline: calc(var(--mg-gutter) * -1);
+}
+.mnavInner {
+  padding-inline: var(--mg-gutter);
+}
+.mnavInner > a {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  border-bottom: 1px solid var(--mg-border);
+  font-family: var(--mg-font-display);
+  font-variation-settings: 'wdth' 80;
+  font-weight: 700;
+  font-size: var(--mg-text-xl);
+  text-decoration: none;
+}
+@media (min-width: 72rem) {
+  .bar {
+    min-height: var(--mg-header-height-lg);
+    gap: clamp(1.5rem, 3vw, 3rem);
+    flex-wrap: nowrap;
+  }
+  .nav {
+    display: block;
+  }
+  .menuBtn,
+  .mnav {
+    display: none !important;
+  }
+}

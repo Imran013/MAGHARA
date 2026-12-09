@@ -1,12 +1,12 @@
 # MAĞARA Agent-to-Skill Matrix
 
 Owner: Skills Engineer. Source of truth for agent frontmatter `skills:` lists (the Team Lead applies them to `.claude/agents/*.md`). Skill details and provenance: `.claude/skills/REGISTRY.md`.
-Last update: 2026-12-07 (MG-001).
+Last update: 2026-12-08 (MG-017).
 
 - **Preload** = listed in the agent's frontmatter `skills:`; full content is loaded at agent start. Kept minimal to save context.
 - **On-demand** = the agent invokes the skill (Skill tool) or the Team Lead names it in the task file when relevant. Not preloaded.
 - Every agent preloads `maghara-team-protocol` and its knowledge skill. Agents whose lessons route to `knowledge-shared` (per `maghara-lessons-protocol`) preload `knowledge-shared`; verifiers read the area knowledge file of the task being verified on demand.
-- No technology-specific skills are assigned: the stack is not chosen (see `maghara-project-context`).
+- Stack-specific skills (MG-017, stack per ADR-002..011): `nextjs-app-router`, `drizzle-postgres`, `typescript-strict-zod`, `secure-session-auth`, `playwright-e2e-ts`, `vitest-pglite-testing`, `react-aria-components`. Deferred skills are listed in REGISTRY.
 
 ## 1. team-lead (main session)
 Main session has no agent frontmatter; these are the skills the Team Lead consults.
@@ -31,16 +31,16 @@ Main session has no agent frontmatter; these are the skills the Team Lead consul
 
 ## 5. ui-ux-designer
 - Preload: `maghara-team-protocol`, `knowledge-frontend`, `knowledge-shared`, `frontend-design`, `accessibility`
-- On-demand: `web-design-guidelines`, `responsive-design`
+- On-demand: `react-aria-components`, `web-design-guidelines`, `responsive-design`
 - Why: distinctive, accessible design from the start; UI checklist and responsive patterns when specifying layouts.
 
 ## 6. frontend-engineer
-- Preload: `maghara-team-protocol`, `knowledge-frontend`, `verification-before-completion`, `test-driven-development`, `responsive-design`
-- On-demand: `accessibility`, `performance`, `core-web-vitals`, `web-design-guidelines`, `frontend-design`, `api-design-standards`, `webapp-testing`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
+- Preload: `maghara-team-protocol`, `knowledge-frontend`, `verification-before-completion`, `test-driven-development`, `responsive-design`, `nextjs-app-router`
+- On-demand: `react-aria-components`, `typescript-strict-zod`, `playwright-e2e-ts`, `accessibility`, `performance`, `core-web-vitals`, `web-design-guidelines`, `frontend-design`, `api-design-standards`, `webapp-testing`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
 - Why: test-first, verified, responsive implementation; performance/a11y/design skills when the task touches them.
 
 ## 7. backend-engineer
-- Preload: `maghara-team-protocol`, `knowledge-backend`, `verification-before-completion`, `test-driven-development`, `api-design-standards`
+- Preload: `maghara-team-protocol`, `knowledge-backend`, `verification-before-completion`, `test-driven-development`, `api-design-standards`, `nextjs-app-router`, `drizzle-postgres`, `typescript-strict-zod`, `secure-session-auth`, `vitest-pglite-testing`
 - On-demand: `owasp-security`, `database-engineering-practices`, `knowledge-database`, `property-based-testing`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
 - Why: every endpoint follows the contract standards and is test-first; security/DB guidance when touched.
 
@@ -50,8 +50,8 @@ Main session has no agent frontmatter; these are the skills the Team Lead consul
 - Why: retrieval rules and mandatory eval are needed on every AI task; the rest is situational.
 
 ## 9. database-administrator
-- Preload: `maghara-team-protocol`, `knowledge-database`, `verification-before-completion`, `database-engineering-practices`
-- On-demand: `rag-retrieval-engineering` (vector storage context), `owasp-security`, `test-driven-development`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
+- Preload: `maghara-team-protocol`, `knowledge-database`, `verification-before-completion`, `database-engineering-practices`, `drizzle-postgres`
+- On-demand: `vitest-pglite-testing`, `rag-retrieval-engineering` (vector storage context), `owasp-security`, `test-driven-development`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
 - Why: schema, migration, indexing, vector, and backup rules apply to every DB task.
 
 ## 10. devops-engineer
@@ -61,17 +61,17 @@ Main session has no agent frontmatter; these are the skills the Team Lead consul
 
 ## 11. security-engineer
 - Preload: `maghara-team-protocol`, `knowledge-security`, `owasp-security`
-- On-demand: `security-threat-model`, `find-bugs`, `skill-scanner`, `delivery-pipeline-baseline`, `api-design-standards`, `maghara-lessons-protocol`
+- On-demand: `secure-session-auth`, `security-threat-model`, `find-bugs`, `skill-scanner`, `delivery-pipeline-baseline`, `api-design-standards`, `maghara-lessons-protocol`
 - Why: OWASP web + LLM + agentic standards for every review; threat modeling and skill vetting when requested.
 
 ## 12. qa-engineer
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `verification-before-completion`, `webapp-testing`
-- On-demand: `test-driven-development`, `property-based-testing`, `rag-evaluation`, `accessibility`, `core-web-vitals`, `performance`, `systematic-debugging`, `maghara-lessons-protocol`, area `knowledge-*` of the task under test
+- Preload: `maghara-team-protocol`, `knowledge-shared`, `verification-before-completion`, `webapp-testing`, `playwright-e2e-ts`, `vitest-pglite-testing`
+- On-demand: `nextjs-app-router`, `test-driven-development`, `property-based-testing`, `rag-evaluation`, `accessibility`, `core-web-vitals`, `performance`, `systematic-debugging`, `maghara-lessons-protocol`, area `knowledge-*` of the task under test
 - Why: evidence-based verification in a real browser; AI, a11y, and performance verification methods loaded per task.
 
 ## 13. code-reviewer
 - Preload: `maghara-team-protocol`, `knowledge-shared`, `find-bugs`
-- On-demand: `owasp-security`, `api-design-standards`, `database-engineering-practices`, `rag-retrieval-engineering`, `web-design-guidelines`, `accessibility`, `maghara-lessons-protocol`, area `knowledge-*` of the change
+- On-demand: `nextjs-app-router`, `drizzle-postgres`, `typescript-strict-zod`, `secure-session-auth`, `owasp-security`, `api-design-standards`, `database-engineering-practices`, `rag-retrieval-engineering`, `web-design-guidelines`, `accessibility`, `maghara-lessons-protocol`, area `knowledge-*` of the change
 - Why: structured diff review on every task; domain standards loaded to match the changed area.
 
 ## 14. seo-engineer
@@ -92,13 +92,13 @@ Main session has no agent frontmatter; these are the skills the Team Lead consul
 | skills-engineer | 4 | maghara-team-protocol, maghara-lessons-protocol, knowledge-shared, skill-scanner |
 | software-architect | 3 | maghara-team-protocol, knowledge-shared, maghara-project-context |
 | ui-ux-designer | 5 | maghara-team-protocol, knowledge-frontend, knowledge-shared, frontend-design, accessibility |
-| frontend-engineer | 5 | maghara-team-protocol, knowledge-frontend, verification-before-completion, test-driven-development, responsive-design |
-| backend-engineer | 5 | maghara-team-protocol, knowledge-backend, verification-before-completion, test-driven-development, api-design-standards |
+| frontend-engineer | 6 | maghara-team-protocol, knowledge-frontend, verification-before-completion, test-driven-development, responsive-design, nextjs-app-router |
+| backend-engineer | 10 | maghara-team-protocol, knowledge-backend, verification-before-completion, test-driven-development, api-design-standards, nextjs-app-router, drizzle-postgres, typescript-strict-zod, secure-session-auth, vitest-pglite-testing |
 | ai-engineer | 5 | maghara-team-protocol, knowledge-ai, verification-before-completion, rag-retrieval-engineering, rag-evaluation |
-| database-administrator | 4 | maghara-team-protocol, knowledge-database, verification-before-completion, database-engineering-practices |
+| database-administrator | 5 | maghara-team-protocol, knowledge-database, verification-before-completion, database-engineering-practices, drizzle-postgres |
 | devops-engineer | 4 | maghara-team-protocol, knowledge-devops, verification-before-completion, delivery-pipeline-baseline |
 | security-engineer | 3 | maghara-team-protocol, knowledge-security, owasp-security |
-| qa-engineer | 4 | maghara-team-protocol, knowledge-shared, verification-before-completion, webapp-testing |
+| qa-engineer | 6 | maghara-team-protocol, knowledge-shared, verification-before-completion, webapp-testing, playwright-e2e-ts, vitest-pglite-testing |
 | code-reviewer | 3 | maghara-team-protocol, knowledge-shared, find-bugs |
 | seo-engineer | 4 | maghara-team-protocol, knowledge-shared, seo, seo-search-site |
 | documentation-agent | 3 | maghara-team-protocol, knowledge-shared, documentation-conventions |

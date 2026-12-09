@@ -1,0 +1,131 @@
+# MAGHARA edge proxy (ADR-012). TLS is automatic:
+#  * SITE_ADDRESS=localhost            -> Caddy's internal CA (browser warning until the local root is trusted)
+#  * SITE_ADDRESS=shop.example.az      -> Let's Encrypt (ports 80/443 must reach this host)
+#
+# Caddy is the edge: no `trusted_proxies`, so client-supplied X-Forwarded-* is discarded and Caddy
+# sets it from the real peer address (the app trusts only TRUSTED_PROXY_CIDRS = the edge subnet).
+# Header ownership: the APPLICATION owns Content-Security-Policy, Referrer-Policy, Permissions-Policy,
+# frame/opener policies and X-Content-Type-Options for pages (src/proxy.ts). Caddy sets only HSTS
+# and removes server banners, so the two layers never disagree. /media/* carries its own set.
+#
+# Two site blocks serve the same upstream (ADR-016): the storefront host (SITE_ADDRESS) and the admin
+# host (ADMIN_SITE_ADDRESS). The app re-checks the Host header; the edge is not trusted alone.
+
+(app_proxy) {
+	# Never accept proxy/forwarding identity or Next.js-internal headers from the internet
+	# (middleware/proxy bypass class of bugs). Caddy supports a trailing wildcard in deletions, so whole
+	# families are removed, plus the single-name forwarding headers the app must not see from a client.
+	request_header -X-Middleware-*
+	request_header -X-Nextjs-*
+	request_header -X-Now-*
+	request_header -X-Invoke-*
+	request_header -X-Forwarded-*
+	request_header -X-Real-IP
+	request_header -X-Client-IP
+	request_header -X-Original-URL
+	request_header -X-Rewrite-URL
+	request_header -True-Client-IP
+	request_header -CF-Connecting-IP
+	request_header -Forwarded
+	reverse_proxy app:3000 {
+		# Caddy re-adds X-Forwarded-For/Proto/Host from the real peer after the deletion above.
+		health_uri /api/health/live
+		health_interval 15s
+		health_timeout 3s
+	}
+}
+
+(site_common) {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
+		-X-Powered-By
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Media is content-addressed and immutable: served straight from the volume, cache for a year.
+# ADR-020: storage key = path relative to MEDIA_ROOT, URL = /media/<key>. Only that exact layout and
+# the avif/webp/jpg allowlist is served; everything else (dotfiles, other extensions, traversal,
+# directory listings) is a 404.
+(media) {
+	handle_path /media/* {
+		@valid path_regexp ^/[0-9a-f]{2}/[0-9a-f-]{36}-(320|640|960|1440|2048)\.(avif|webp|jpg)$
+		handle @valid {
+			root * /srv/media
+			header Cache-Control "public, max-age=31536000, immutable"
+			header X-Content-Type-Options "nosniff"
+			# Never let an uploaded file be interpreted as active content.
+			header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
+			file_server {
+				hide .*
+			}
+		}
+		handle {
+			respond 404
+		}
+	}
+}
+
+# Storefront host. The admin surface does not exist here.
+{$SITE_ADDRESS:localhost} {
+	import site_common
+
+	@admin path /admin /admin/* /api/v1/admin /api/v1/admin/*
+	handle @admin {
+		respond 404
+	}
+
+	import media
+
+	# Everything else: 64 KB request bodies.
+	handle {
+		request_body {
+			max_size 64KB
+		}
+		import app_proxy
+	}
+}
+
+# Admin host (ADR-016): only the admin pages, admin API, static assets, media and health.
+{$ADMIN_SITE_ADDRESS:admin.localhost} {
+	import site_common
+
+	header X-Robots-Tag "noindex, nofollow"
+
+	handle /robots.txt {
+		respond "User-agent: *\nDisallow: /\n" 200
+	}
+
+	@root path /
+	redir @root /admin 302
+
+	import media
+
+	# Upload endpoint: the only place a large body is accepted (the app enforces its own limit too).
+	@adminmedia path /api/v1/admin/media /api/v1/admin/media/*
+	handle @adminmedia {
+		request_body {
+			max_size 10MB
+		}
+		import app_proxy
+	}
+
+	@adminapp path /admin /admin/* /api/v1/admin/* /_next/* /api/health/*
+	handle @adminapp {
+		request_body {
+			max_size 64KB
+		}
+		import app_proxy
+	}
+
+	handle {
+		respond 404
+	}
+}

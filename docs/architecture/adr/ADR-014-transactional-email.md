@@ -1,6 +1,6 @@
 # ADR-014 — `Mailer` interface: file adapter in dev/test, SMTP in production
 
-- Status: Proposed · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept)
+- Status: Accepted (see DECISIONS.md) · Amended by ADR-019 (MG-025, proposed), ADR-022 (MG-032, proposed: emails per locale) · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept)
 
 ## Context
 Account verification, password reset, staff invites, and order/payment/delivery notifications need email. The sending service and domain are not chosen (Q-18); no paid service without approval; agents cannot reach external SMTP from the sandbox.

@@ -1,0 +1,50 @@
+import { fileURLToPath } from 'node:url';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+const src = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+/** Test files that share the single real-PostgreSQL test database; keep in sync when adding one. */
+const PG_SHARED_DB_FILES = [
+  'tests/integration/db/pg-only.test.ts',
+  'tests/integration/db/grants.pg.test.ts',
+];
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@': src('./src'),
+      'server-only': src('./tests/helpers/empty-module.ts'),
+    },
+  },
+  test: {
+    environment: 'node',
+    // next-intl's ESM build imports 'next/server' without an extension; Node cannot resolve that unless Vite inlines it.
+    server: { deps: { inline: ['next-intl'] } },
+    coverage: {
+      provider: 'v8',
+      include: ['src/server/**', 'src/contracts/**'],
+      exclude: ['**/*.test.ts'],
+    },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.ts', 'tests/integration/**/*.test.ts'],
+          exclude: [...PG_SHARED_DB_FILES, ...configDefaults.exclude],
+        },
+      },
+      {
+        // Files that mutate the ONE shared real-PostgreSQL database (migrator catalog GRANTs vs
+        // grants.sql, advisory lock) must not overlap: concurrent GRANTs on the same catalog row fail
+        // with "tuple concurrently updated" (MG-036). Without TEST_DATABASE_URL they are skipped.
+        extends: true,
+        test: {
+          name: 'pg-shared-db',
+          include: PG_SHARED_DB_FILES,
+          fileParallelism: false,
+        },
+      },
+    ],
+  },
+});

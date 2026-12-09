@@ -1,5 +1,7 @@
 # Search (`/axtaris?q=`)
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 Traditional database-backed search only (AI search is a later, owner-authorised phase). Keep the result-card and filter patterns identical to the listing so the later AI layer can reuse them.
 
 ## Entry

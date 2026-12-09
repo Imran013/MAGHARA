@@ -1,9 +1,9 @@
 # MAĞARA — Product Backlog
 
-- Status: Draft for Team Lead acceptance (MG-012), 2026-12-08. The Team Lead turns milestones into `MG-NNN` task files; story IDs (`S-xx.y`) are referenced in task acceptance criteria.
+- Status: Draft for Team Lead acceptance (MG-012), 2026-12-08; updated 2026-12-09 by MG-032 (ADR-022, proposed: English locale, brands and facets, single gifts, age-restricted categories). The Team Lead turns milestones into `MG-NNN` task files; story IDs (`S-xx.y`) are referenced in task acceptance criteria.
 - Requirements: [requirements.md](requirements.md). Defaults for missing inputs: [open-questions.md](open-questions.md). Architecture and API: [../architecture/](../architecture/overview.md).
 - Priority: milestones are delivered in order; each is independently verifiable and leaves `main` releasable. Within a milestone, stories are listed in implementation order.
-- Definition of done (every story): server-side validation and authorization; unit + integration tests; API contract updated; Azerbaijani UI strings in catalog; a11y checks pass; audit log for admin mutations; docs updated; verified by the named verifier (never the implementer).
+- Definition of done (every story): server-side validation and authorization; unit + integration tests; API contract updated; UI strings in the `az` and `en` message catalogs (ADR-022); a11y checks pass; audit log for admin mutations; docs updated; verified by the named verifier (never the implementer).
 
 ## Milestones
 
@@ -41,6 +41,7 @@ Visual design review (ui-ux-designer, real browser) is part of verification for 
 - **S0.10 Design tokens and base layout.** AC: `tokens.css` from `docs/design/` imported globally; self-hosted fonts; storefront and admin layout shells render; axe clean.
 - **S0.11 i18n baseline.** AC: next-intl with `az` messages; no hardcoded UI strings in components (lint rule or test); `<html lang="az">`; money/date formatters with tests (`1234.5` → designed AZN format; `Asia/Baku`).
 - **S0.12 Azerbaijani text utilities.** AC: `normalizeAz` (case fold with İ/ı rules, diacritic fold) and `slugifyAz` with property-based tests (idempotent, ASCII output for slugs).
+- **S0.13 Locale routing (ADR-022 §1.1, §1.7).** AC: next-intl `as-needed` (`az` unprefixed, `en` under `/en`), `localeDetection: false`, no locale cookie, localised `pathnames`; unknown prefix → 404 (tested); `<html lang>`, `Content-Language`, `hreflang` only from the `LOCALES` constant; composed in `proxy.ts` after the host gate with CSP nonce intact; `/api/**` and `ADMIN_ORIGIN` excluded; `en.json` key parity with `az.json` enforced in CI; `formatMoney`/date helpers take the locale; `normalizeEn` + `normalizeSearchText(text, locale)` with property tests.
 
 ## M1 — Identity and admin shell
 
@@ -60,26 +61,28 @@ Visual design review (ui-ux-designer, real browser) is part of verification for 
 ## M2 — Catalog
 
 **E3 Catalog administration**
-- **S2.1 Categories.** AC: tree CRUD with ordering, slug unique among siblings, publish state; cannot delete a category with products (must reassign); audit logged.
+- **S2.1 Categories.** AC: tree CRUD with ordering, slug unique among siblings, publish state; cannot delete a category with products (must reassign); audit logged. ADR-022: `ageRestricted` flag per category (inherited, see S2.10); a slug value identifies one category across all locales.
 - **S2.2 Attributes.** AC: types single/multi-select, number+unit, boolean, text; option ordering; flags filterable/discovery/PDP; deleting an attribute in use is blocked.
-- **S2.3 Products and variants.** AC: product with ≥ 1 variant (SKU unique, price ≥ 0 in qəpik, compare-at > price or empty); draft/published/archived; publish requires name, slug, primary category, ≥ 1 image, price; optimistic concurrency (`If-Match`) on edit.
+- **S2.3 Products and variants.** AC: product with ≥ 1 variant (SKU unique, price ≥ 0 in qəpik, compare-at > price or empty); draft/published/archived; publish requires name, slug, primary category, ≥ 1 image, price; optimistic concurrency (`If-Match`) on edit. ADR-022: optional brand; `soldSeparately` (default on; box-only items need `boxEligible`); `AZ | EN` tabs, `en` optional, "missing EN" filter; publish never requires `en`.
 - **S2.4 Media upload.** AC: JPEG/PNG/WebP only (magic-byte check), ≤ 10 MB, ≤ 40 MP; re-encoded to AVIF/WebP variants, EXIF stripped; alt text required (az) before publish; ordering.
 - **S2.5 Inventory.** AC: on-hand per SKU; adjustments require reason and are audited; `available = on_hand − reserved` never negative (DB check); low-stock list uses threshold setting.
 
 **E4 Storefront catalog**
-- **S2.6 Category listing.** AC: SSR; breadcrumbs; sort options; keyset pagination; only published items; empty state; canonical URL; JSON-LD BreadcrumbList.
+- **S2.6 Category listing.** AC: SSR; breadcrumbs; sort options; keyset pagination; only published items; empty state; canonical URL; JSON-LD BreadcrumbList. ADR-022: `GET /products` per ADR-022 §2.4 (category incl. descendants, `brand`, `priceMin/Max`, disjunctive facet counts on the first page, filter-bound cursor; invalid input → 422, tested); brand checkbox + price range sidebar synced to the URL; single-gifts listing = `kind=standard` (sold separately); `en` pages fall back to `az` text with `noindex` + canonical to `az` when the item has no `en` translation; `alternates` drive the language switcher.
 - **S2.7 Product detail page.** AC: variant selection updates price/availability without full reload; out-of-stock variant not addable; JSON-LD Product/Offer with AZN; 404 for unpublished.
-- **S2.8 Catalog index pages** for products and gift boxes (boxes listing shell; data arrives in M4). AC: meets NFR-04 budgets in Lighthouse CI.
+- **S2.8 Catalog index pages** for products and gift boxes (boxes listing shell; data arrives in M4). AC: meets NFR-04 budgets in Lighthouse CI. ADR-022: gift-box listing shows **all** published boxes with cursor pagination (no fixed limit; tested with > 24 boxes).
+- **S2.9 Brands (ADR-022 §2.2–2.5).** AC: `/admin/brands` CRUD (name unique case-insensitive, slug unique), audited; delete blocked while referenced; brand facet values with counts; listing p95 ≤ 300 ms with facets on a 5 000-product seed (plan reviewed by DBA).
+- **S2.10 Age-restricted categories (ADR-022 §4).** AC: `ageRestricted` inherited by descendants; `restrictedSalesEnabled` on needs `catalog.publish` + step-up; global setting `catalog.age_restricted_sales_enabled` (default off, step-up); while not enabled, restricted items are absent from listings, search, suggestions, discovery, builder, homepage collections and sitemap, detail → 404, add-to-cart → 404 (each tested); when enabled: 18+ modal on first restricted page view or add (remembered 30 days in `localStorage`), "18+" badge; restricted pages `noindex` until Q-31 is answered.
 
 ## M3 — Search and discovery
 
 **E5 Search**
-- **S3.1 Search API and page.** AC: query 1–100 chars; matches name/description/attributes/category/SKU; `hediyye` finds `hədiyyə`; one-letter typos in words of ≥ 5 letters still match (trigram similarity threshold, tuned on seed data); results ranked; `noindex`; zero-result page suggests categories; rate-limited.
+- **S3.1 Search API and page.** AC: query 1–100 chars; matches name/description/attributes/category/SKU; `hediyye` finds `hədiyyə`; one-letter typos in words of ≥ 5 letters still match (trigram similarity threshold, tuned on seed data); results ranked; `noindex`; zero-result page suggests categories; rate-limited. ADR-022: `en` site searches `en` + `az` documents (best row per item, `en` boost); `hediyye` also matches on `/en`; reindex covers all locales.
 - **S3.2 Suggestions.** AC: ≤ 8 suggestions within p95 150 ms on seed data; keyboard accessible combobox.
 - **S3.3 Search seam.** AC: storefront and API use only `CatalogSearch` interface (lint boundary); contract test suite runs against the Postgres implementation.
 
 **E6 Facets and discovery**
-- **S3.4 Facet configuration.** AC: per-category facet list and order configurable; facet counts correct against filtered set (tested).
+- **S3.4 Facet configuration.** AC: per-category facet list and order configurable; facet counts correct against filtered set (tested). ADR-022: built-in `brand` facet kind; categories without facet rows inherit the nearest ancestor's, else default [brand, price]; `/search` returns the same facet shape.
 - **S3.5 Discovery flow admin.** AC: ordered steps (attribute / category set / price bands), option order, active flag, preview; audit logged.
 - **S3.6 Discovery storefront.** AC: step-by-step UI with back/skip; result count shown per step; resulting URL is shareable; results identical to equivalent listing filters.
 
@@ -89,8 +92,8 @@ Visual design review (ui-ux-designer, real browser) is part of verification for 
 - **S4.1 Packaging options.** AC: name, images, capacity (slots), price, SKU with stock; builder-visible flag.
 - **S4.2 Curated gift boxes.** AC: components (variant + qty) + packaging + own price; availability = all components and packaging available; PDP-like detail page with contents list.
 **E8 Custom box builder**
-- **S4.3 Builder API.** AC: server validates eligibility flag, capacity, quantity limits, stock; price = packaging + items (+ promotions later); returns structured validation errors per item.
-- **S4.4 Builder UI.** AC: choose packaging → add items → message → review; capacity indicator; works with keyboard and screen reader; adds one cart line with children.
+- **S4.3 Builder API.** AC: server validates eligibility flag, capacity, quantity limits, stock; price = packaging + items (+ promotions later); returns structured validation errors per item. ADR-022: the picker uses `GET /products?boxEligible=true&inStock=true` with category/brand/price filters (`/box-builder/items` removed); `GET /categories?boxEligible=true` prunes the tree.
+- **S4.4 Builder UI.** AC: choose packaging → add items → message → review; capacity indicator; works with keyboard and screen reader; adds one cart line with children. ADR-022: picker = category choice + brand/price facets (owner example: cigars → brand → price); variant chooser for multi-variant products; restricted items trigger the 18+ modal.
 
 ## M5 — Cart, delivery, checkout
 
@@ -102,6 +105,7 @@ Visual design review (ui-ux-designer, real browser) is part of verification for 
 - **S5.3 Checkout.** AC: steps contact → address → delivery → payment → review; `POST /api/v1/orders` requires `Idempotency-Key`; totals recomputed server-side; price change since cart → 409 with updated cart; guest checkout follows setting.
 - **S5.4 Stock reservation.** AC: reservation in the order transaction with conditional update (no oversell under 50 concurrent orders for last unit — CI test on PostgreSQL); expiry job releases after setting timeout and marks order `expired`.
 - **S5.5 Order record.** AC: order number per setting; lines snapshot name, SKU, unit price, discounts, tax setting; addresses snapshotted; state machine per `domain-model.md` §4 enforced in one module with tests for every allowed/forbidden transition.
+- **S5.6 Age attestation (ADR-022 §4).** AC: when the cart has an age-restricted line, `POST /checkout/orders` without `ageAttestation { confirmed: true, version }` (current version) → 422 `age-attestation-required` for guests and customers (tested both); restriction and sales flags re-read in the order transaction (disabled meanwhile → `cart-changed`); order stores `locale`, `requiresAgeCheck`, `ageAttestedAt`, `ageAttestationVersion`, lines snapshot `ageRestricted`; admin order and packing slip show "18+ — check ID"; `delivered` for such orders requires `ageCheckConfirmed: true` (stored with staff id).
 
 ## M6 — Payments
 
@@ -123,7 +127,7 @@ Visual design review (ui-ux-designer, real browser) is part of verification for 
 - **S7.5 Delivery status.** AC: statuses per domain model; tracking note; customer timeline updates; email on shipped/delivered.
 - **S7.6 Customers admin.** AC: search by name/email/phone; view orders; disable; PII export only with `customers.export`.
 **E15 Notifications**
-- **S7.7 Transactional emails.** AC: templates in Azerbaijani for FR-18 events; sent by jobs (retry with backoff); file adapter in dev; no PII in logs.
+- **S7.7 Transactional emails.** AC: templates in Azerbaijani for FR-18 events; sent by jobs (retry with backoff); file adapter in dev; no PII in logs. ADR-022: templates in `az` and `en`; order emails in `orders.locale`, account emails in `preferredLocale`, token emails in the request locale; links use that locale's URLs; `az` fallback.
 
 ## M8 — Promotions
 - **S8.1 Promotion engine.** AC: types per Q-11 default; validity window in `Asia/Baku`; min order; usage limits enforced atomically; stacking rule; per-line allocation with rounding tests (property-based: totals never negative, sum of line discounts = order discount).
@@ -135,12 +139,16 @@ Visual design review (ui-ux-designer, real browser) is part of verification for 
 - **S9.1 Homepage blocks.** AC: typed blocks (hero, collection, category tiles, banner, rich text) validated by schema; ordering; schedule; preview; cache revalidated on publish.
 - **S9.2 Pages.** AC: Markdown with raw HTML disabled; slug; SEO fields; legal pages seeded as "draft – not legal text".
 - **S9.3 Navigation and footer.** AC: editable menus; contact settings from Q-01.
-- **S9.4 Technical SEO.** AC: `sitemap.xml` from DB (published only), `robots.txt` (admin, search, cart, account disallowed), canonical rules for filter params, JSON-LD Organization; Lighthouse SEO ≥ 95 on key templates.
+- **S9.4 Technical SEO.** AC: `sitemap.xml` from DB (published only), `robots.txt` (admin, search, cart, account disallowed), canonical rules for filter params, JSON-LD Organization; Lighthouse SEO ≥ 95 on key templates. ADR-022: sitemap index with `sitemap-az.xml` and `sitemap-en.xml` (`en` only for entities with an `en` translation), `hreflang` az/en/x-default, cross-locale slug 301s to the canonical path (no reflected input, tested).
 - **S9.5 Error pages.** AC: designed 404/500 in Azerbaijani; correct status codes.
 
 ## M10 — Analytics
 - **S10.1 Metrics queries.** AC: revenue (paid, excluding test and refunded amounts), orders, AOV, by day/week/month in `Asia/Baku`; top products/boxes/categories; promotion usage; order status funnel; each metric has an integration test against fixture orders with hand-computed expected values.
 - **S10.2 Dashboard UI.** AC: date range; empty states; no placeholder numbers; CSV export with `analytics.export`.
+- **S10.3 DB log store and consented customer events (ADR-021).** AC: `ops.app_log` sink never blocks a request and stores only allow-listed, redacted fields; `analytics.event` written only under consent in force; consent banner + account settings; erasure endpoints; purge jobs; grant tests for `mg_app`/`mg_analytics`/definer functions.
+
+## Post-launch backlog
+- **P.1 Customer 2FA (owner decision 2026-12-08, EX-08 accepted-temporary until 2027-12-08).** AC: optional TOTP for customers reusing the staff TOTP module; recovery codes; step-up for account deletion and email change.
 
 ## M11 — Production readiness
 - **S11.1 Security testing.** AC: threat-model mitigations verified; authz matrix test; dependency and image scans clean of high/critical; DAST baseline (OWASP ZAP in CI) reviewed.
@@ -173,7 +181,11 @@ Visual design review (ui-ux-designer, real browser) is part of verification for 
 | §3 Informational and legal pages | S9.2, S9.3 |
 | §3 Administration panel | M1–M10 admin stories |
 | §6 Products, images, prices, variants | S2.3, S2.4 |
-| §6 Categories and subcategories | S2.1 |
+| §6 Categories and subcategories | S2.1, S2.10 |
+| Owner 2026-12-09: English version | S0.13, S2.3, S2.6, S3.1, S7.7, S9.4 |
+| Owner 2026-12-09: categories with brand and price filters (incl. in the box builder) | S2.6, S2.9, S3.4, S4.3, S4.4 |
+| Owner 2026-12-09: single gifts tab; all gift boxes visible | S2.6, S2.8 |
+| Alcohol/tobacco categories (age restriction) | S2.10, S5.6 |
 | §6 Product attributes | S2.2 |
 | §6 Gift boxes and packaging | S4.1, S4.2 |
 | §6 Discovery filters and sequence | S3.4, S3.5 |

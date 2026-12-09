@@ -1,5 +1,7 @@
 # Admin: content, users and roles, audit log, settings
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 ## Content (`/admin/kontent`)
 Tabs: Ana səhifə, Səhifələr, Naviqasiya, Sayt məlumatları.
 - **Ana səhifə (block editor)**: left list of blocks (Hero, Kəşf, Kateqoriyalar, Qutular, Xüsusi qutu, Məhsul rəfi, Faktlar, Redaktə bloku) with show/hide switch, grip + Up/Down, status; right: block form (fields per block: texts, link, image with required alt, collection pickers; character limits shown; hero headline 80 chars). Live preview pane (iframe) on >=1280, "Önbaxış" button below. States: Qaralama / Dərc olunub; "Dərc et" confirms; version restore not required (audit shows prior values).

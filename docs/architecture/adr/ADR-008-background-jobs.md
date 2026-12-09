@@ -1,6 +1,6 @@
 # ADR-008 — pg-boss jobs inside the app process
 
-- Status: Proposed · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept)
+- Status: Accepted (see DECISIONS.md) · Amended by ADR-020 (MG-025, proposed), ADR-021 (MG-027, accepted: purge and alert jobs) · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept)
 
 ## Context
 Needed asynchronous work: transactional emails, stock-reservation expiry, payment reconciliation, sandbox webhook delivery, catalog change events, periodic cleanup. Volumes are tiny. No Redis or broker is wanted (ADR-001).

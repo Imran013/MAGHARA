@@ -1,6 +1,6 @@
 # ADR-013 — Integer qəpik AZN, `az` locale, Azerbaijani text normalisation
 
-- Status: Proposed · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept)
+- Status: Proposed · Amended by ADR-022 (MG-032, proposed: `en` content populated, per-locale normalisation) · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept)
 
 ## Context
 Store currency is AZN (1 manat = 100 qəpik); UI language Azerbaijani only at launch; correct totals, discounts, and searches depend on consistent money and text handling across DB, server, and UI.

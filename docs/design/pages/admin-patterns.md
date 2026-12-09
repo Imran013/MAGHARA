@@ -1,5 +1,7 @@
 # Admin: list/table pattern and editor pattern (used by every admin area)
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 ## List page pattern
 Order top to bottom: H1 + primary action; filter bar (search, 1-3 filters, "Təmizlə"); bulk bar (appears when rows selected: "{n} seçilib", actions, "Seçimi ləğv et"); table; pagination (page size 25/50/100). URL holds search, filters, sort, page.
 - Table: first column = identity (image 40px + name link), numeric columns right aligned tabular, status chips, last column row menu "Əməliyyatlar". Column sort via header buttons. Sticky header; horizontal scroll with visible edge shadow only when overflowing (container is focusable `tabindex=0` with label).

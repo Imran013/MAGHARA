@@ -1,0 +1,429 @@
+name: CI
+
+# Fail-fast pipeline (testing-strategy.md section 5, delivery-pipeline-baseline).
+# Untrusted PR code runs with read-only token permissions and NO deployment secrets.
+# Third-party actions are pinned to full commit SHAs (version in the trailing comment).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '26'
+  # Throwaway credentials for the ephemeral CI database service only (not secrets).
+  CI_PG_SUPERUSER_PASSWORD: ci-throwaway-superuser
+  CI_PG_OWNER_PASSWORD: ci-throwaway-owner
+  CI_PG_APP_PASSWORD: ci-throwaway-app
+  CI_PG_RO_PASSWORD: ci-throwaway-readonly
+
+jobs:
+  static:
+    name: Static (format, lint, types)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # NOTE: gitleaks-action needs a GITLEAKS_LICENSE secret when the repository belongs to a
+      # GitHub organisation (free for personal accounts). Owner decision; see runbook.
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+  test:
+    name: Unit and integration (PGlite)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: ignore
+          retention-days: 14
+
+  test-pg:
+    name: Integration (PostgreSQL 18)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: static
+    services:
+      postgres:
+        image: ${{ vars.CI_POSTGRES_IMAGE || 'postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35' }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-throwaway-superuser # must equal CI_PG_SUPERUSER_PASSWORD (env context is unavailable in services)
+          POSTGRES_DB: maghara_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maghara_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Bootstrap roles (same script as production)
+        env:
+          PGUSER: postgres
+          PGPASSWORD: ${{ env.CI_PG_SUPERUSER_PASSWORD }}
+          POSTGRES_USER: postgres
+          POSTGRES_DB: maghara_test
+          MG_OWNER_PASSWORD: ${{ env.CI_PG_OWNER_PASSWORD }}
+          MG_APP_PASSWORD: ${{ env.CI_PG_APP_PASSWORD }}
+          MG_READONLY_PASSWORD: ${{ env.CI_PG_RO_PASSWORD }}
+        run: bash docker/postgres/init/01-roles.sh
+      - name: Migrate as mg_owner
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgres://mg_owner:${{ env.CI_PG_OWNER_PASSWORD }}@127.0.0.1:5432/maghara_test
+        run: npm run db:migrate
+      - name: Apply grants as mg_owner
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgres://mg_owner:${{ env.CI_PG_OWNER_PASSWORD }}@127.0.0.1:5432/maghara_test
+        run: npm run db:grants
+      - name: Integration tests on PostgreSQL 18
+        env:
+          TEST_DATABASE_URL: postgres://mg_owner:${{ env.CI_PG_OWNER_PASSWORD }}@127.0.0.1:5432/maghara_test
+          TEST_APP_DATABASE_URL: postgres://mg_app:${{ env.CI_PG_APP_PASSWORD }}@127.0.0.1:5432/maghara_test
+        run: npm run test:pg
+
+  contract:
+    name: API contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Becomes a real gate when the backend task implements api:check (oasdiff vs main is added then).
+      - run: npm run api:check
+
+  build:
+    name: Build (next build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: [static, test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - run: npm ci
+      - run: npm run build
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - name: Verify registry signatures and provenance of installed packages
+        run: npm audit signatures
+      - name: Lockfile policy (only the npm registry over HTTPS, integrity hashes present)
+        run: npx --yes lockfile-lint@5.1.1 --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity
+      - name: OSV-Scanner (known vulnerabilities in the lockfile)
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --lockfile=package-lock.json
+
+  e2e:
+    name: E2E and accessibility (Playwright + axe)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: [test-pg, build]
+    services:
+      postgres:
+        image: ${{ vars.CI_POSTGRES_IMAGE || 'postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35' }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-throwaway-superuser # must equal CI_PG_SUPERUSER_PASSWORD (env context is unavailable in services)
+          POSTGRES_DB: maghara_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maghara_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The job is present from day one; its steps run once the QA task adds tests/e2e.
+      - name: Detect e2e suite
+        id: detect
+        run: |
+          if [ -d tests/e2e ] && [ -n "$(find tests/e2e -type f \( -name '*.spec.ts' -o -name '*.spec.mjs' \) -print -quit)" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Playwright specs under tests/e2e yet; e2e steps skipped."
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.detect.outputs.present == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - if: steps.detect.outputs.present == 'true'
+        run: npm ci
+      - name: Install browsers (Chromium on PRs, all engines on main)
+        if: steps.detect.outputs.present == 'true'
+        env:
+          GH_REF: ${{ github.ref }}
+        run: |
+          if [ "$GH_REF" = "refs/heads/main" ]; then
+            npx playwright install --with-deps
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Bootstrap roles, migrate, seed
+        if: steps.detect.outputs.present == 'true'
+        env:
+          PGUSER: postgres
+          PGPASSWORD: ${{ env.CI_PG_SUPERUSER_PASSWORD }}
+          POSTGRES_USER: postgres
+          POSTGRES_DB: maghara_e2e
+          MG_OWNER_PASSWORD: ${{ env.CI_PG_OWNER_PASSWORD }}
+          MG_APP_PASSWORD: ${{ env.CI_PG_APP_PASSWORD }}
+          MG_READONLY_PASSWORD: ${{ env.CI_PG_RO_PASSWORD }}
+          APP_ENV: test
+          DATABASE_URL: postgres://mg_owner:${{ env.CI_PG_OWNER_PASSWORD }}@127.0.0.1:5432/maghara_e2e
+        run: |
+          bash docker/postgres/init/01-roles.sh
+          npm run db:migrate
+          npm run db:grants
+          npm run db:seed
+      - name: Build and start the app
+        if: steps.detect.outputs.present == 'true'
+        env:
+          NODE_ENV: production
+          APP_ENV: test
+          APP_ORIGIN: http://127.0.0.1:3000
+          ADMIN_ORIGIN: http://admin.localhost:3000
+          DATABASE_URL: postgres://mg_app:${{ env.CI_PG_APP_PASSWORD }}@127.0.0.1:5432/maghara_e2e
+          # Throwaway hex values for the ephemeral CI app only (not secrets; APP_ENV=test skips the
+          # placeholder/duplicate checks, but the formats are the production ones).
+          CURSOR_SECRET: 1111111111111111111111111111111111111111111111111111111111111111
+          TOTP_ENC_KEY: 2222222222222222222222222222222222222222222222222222222222222222
+          TOTP_KEY_ID: '1'
+          LOG_HMAC_KEY: 3333333333333333333333333333333333333333333333333333333333333333
+          PAYMENT_PROVIDER: sandbox
+          SANDBOX_WEBHOOK_SECRET: 4444444444444444444444444444444444444444444444444444444444444444
+          MAIL_TRANSPORT: file
+          MAIL_FROM: noreply@example.invalid
+          MEDIA_ROOT: ${{ runner.temp }}/media
+          JOBS_ENABLED: 'false'
+          LOG_LEVEL: warn
+        run: |
+          mkdir -p "$MEDIA_ROOT"
+          npm run build
+          nohup npm start >"$RUNNER_TEMP/app.log" 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/api/health/ready >/dev/null && exit 0; sleep 2; done
+          echo "app did not become ready" >&2; tail -n 50 "$RUNNER_TEMP/app.log" >&2; exit 1
+      - name: Playwright e2e
+        if: steps.detect.outputs.present == 'true'
+        env:
+          BASE_URL: http://127.0.0.1:3000
+          CI: 'true'
+        run: npm run test:e2e
+      - name: Accessibility (axe)
+        if: steps.detect.outputs.present == 'true'
+        env:
+          BASE_URL: http://127.0.0.1:3000
+          CI: 'true'
+        run: npm run test:a11y
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.detect.outputs.present == 'true'
+        with:
+          name: playwright-output
+          path: |
+            playwright-report
+            test-results
+            tests/e2e/output
+          if-no-files-found: ignore
+          retention-days: 14
+
+  docker:
+    name: Docker image (build once, scan, SBOM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: [static, test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build runtime image (not pushed on PRs)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: runtime
+          load: true
+          push: false
+          tags: maghara:${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build migrate image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: migrate
+          load: true
+          push: false
+          tags: maghara-migrate:${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha
+      - name: Build backup image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker/backup
+          load: true
+          push: false
+          tags: maghara-backup:${{ github.sha }}
+      - name: Image invariants (non-root, labels, healthcheck)
+        run: |
+          set -e
+          uid="$(docker run --rm --entrypoint id maghara:${GITHUB_SHA} -u)"
+          [ "$uid" = "10001" ] || { echo "runtime image must run as uid 10001, got $uid" >&2; exit 1; }
+          docker inspect maghara:${GITHUB_SHA} --format '{{json .Config.Healthcheck}}' | grep -q live
+          docker inspect maghara:${GITHUB_SHA} --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' | grep -qx "${GITHUB_SHA}"
+      - name: Scan app image (Trivy; fail on fixable high/critical)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0 # pinned CLI; v0.69.4-v0.69.6 were compromised releases, never use them
+          image-ref: maghara:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          vuln-type: os,library
+      - name: Scan migrate image (Trivy; fail on fixable high/critical)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0 # pinned CLI; v0.69.4-v0.69.6 were compromised releases, never use them
+          image-ref: maghara-migrate:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          vuln-type: os,library
+      - name: Scan backup image (Trivy; fail on fixable high/critical)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0 # pinned CLI; v0.69.4-v0.69.6 were compromised releases, never use them
+          image-ref: maghara-backup:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          vuln-type: os,library
+      - name: SBOM (SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: maghara:${{ github.sha }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom.spdx.json
+          retention-days: 30
+
+  # Single required check for branch protection: depends on every gate above.
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [static, secret-scan, test, test-pg, contract, build, audit, e2e, docker]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Verify all jobs succeeded
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          printf '%s' "$NEEDS_JSON" | tr -d '\n' | grep -Eq '"result": *"(failure|cancelled)"' && { echo "a required job did not pass" >&2; exit 1; }
+          echo "all required jobs passed"

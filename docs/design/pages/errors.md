@@ -1,3 +1,5 @@
+> Visual language superseded by revision 2 — see brand.md and cave-geometry.md.
+
 # Error pages (404, 500, offline/maintenance)
 
 Dark surface, centred (the only centred pages besides single-line empties). Full header and footer retained for 404; 500 uses a minimal header so it works if data fails.
@@ -5,7 +7,7 @@ Dark surface, centred (the only centred pages besides single-line empties). Full
 ## 404
 - Large arch outline (stone-500 line, 3:4, 280px wide desktop / 200px mobile) with a closed-door detail optional; no humour at the buyer's expense.
 - H1 (3xl): "Səhifə tapılmadı". Text: "Axtardığınız ünvan mövcud deyil və ya köçürülüb."
-- Actions: search field, buttons "Ana səhifə" (primary) and "Kataloq" (secondary); links to top categories (data-driven, max 4).
+- Actions: search field, buttons "Ana səhifə" (primary) and "Hədiyyələr" (secondary); links to top categories (data-driven, max 4).
 - Status 404 returned; `noindex`.
 
 ## 500

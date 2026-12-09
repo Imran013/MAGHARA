@@ -3,6 +3,7 @@
 All components consume `tokens.css`. States: default, hover, focus-visible, active, disabled, loading, error, empty where relevant. Focus ring: 3px `--mg-focus`, offset 2px, never removed. Storefront target size 44px; admin 36px (never below 24px). Naming prefix `mg-`. Markup is native-first (button, a, input, dialog, details).
 
 ## Actions
+All surfaces are dark (revision 2): see `brand.md` section 3. Red display text (H1/H2) is never interactive; red action is always a filled rectangle. On `data-surface="ember"` the primary button inverts to bone fill.
 **Button** (variants: primary ember, secondary ink, tertiary text). Height 48px (storefront), 36px (admin, `--sm`). Padding 0 24px, radius 2px, label `base`/600, sentence case, no arrow glyphs.
 - primary: bg action-bg, text action-text; hover action-bg-hover (dark surface: label turns coal); active: translateY(1px); disabled: 40% opacity, `aria-disabled`, no hover; loading: label replaced by spinner (static ring segment, 1s rotation, stops under reduced motion with text "Gözləyin…") width locked, `aria-busy="true"`.
 - secondary: ink fill; tertiary: underlined text, 2px underline offset 3px, hover thickens to 2px.
@@ -18,12 +19,12 @@ Label above, always visible (no placeholder-as-label); help text below in muted;
 Header, mega panel (disclosure button, not hover-only; Esc closes), mobile drawer (dialog, focus trap, close returns focus), breadcrumb (`nav aria-label="Naviqasiya yolu"`), pagination (numbered with Əvvəlki/Növbəti; "Daha çox göstər" button variant for mobile listing; URL reflects page), tabs (APG tabs pattern), stepper (checkout; `ol`, current `aria-current="step"`), skip link ("Əsas məzmuna keç", first focusable, visible on focus), footer.
 
 ## Content display
-**Product card**: arch is NOT used on product cards. Image 4:5 radius 2px; second image on hover/focus-within (desktop only, not the sole way to see it); name (lg 600, max 2 lines), short attribute line (muted, sm), price (tabular numerals; sale: new price plus struck old price plus text "Endirim"), stock chip only when low/out. Whole card is one link (name is the link text, stretched pseudo-element); wishlist/quick-add controls, if present, sit above it with own labels. Loading: skeleton with fixed ratio. No shadow, no card background: hairline on bottom only when in a list.
-**Gift box card**: arch crop 3:4, name, "{n} məhsul" count, price; wider (spans 2 columns on desktop in mixed grids).
-**Category entry** (homepage): arch crop with name overlaid on a coal bar below; variable counts (grid reflows 2/3/4 per row; last row left aligned).
+**Product card** (revision 2): image is a cave window, 4:5, gable pentagon preset `low` (`cave-geometry.md`), no radius. Hover, `:focus-within` and touch "peek" play one reveal chosen per product type: `frames` (pointer x scrubs frames 1-3, ticks, frame 2 on keyboard focus), `open` (wallet cover swings, cards and a note rise) or push-in; gift-box cards use `lid` (lid lifts, contents rise). Reveals are enhancement only: frame 1 is complete, extra images are in the gallery, reduced motion flips state instantly (`interaction-research.md`, `motion.md`). Focus ring is on the card wrapper, not the clipped window. Name (lg 600, max 2 lines), short attribute line (muted, sm), price (tabular numerals; sale: new price plus struck old price plus text "Endirim"), stock chip only when low/out. Whole card is one link (name is the link text, stretched pseudo-element); wishlist/quick-add controls, if present, sit above it with own labels. Loading: skeleton with fixed ratio. No shadow, no card background: hairline on bottom only when in a list.
+**Gift box card**: cave window preset `mid` with echo outlines and lid-lift reveal, name, "{n} məhsul" count, price; wider (spans 2 columns on desktop in mixed grids).
+**Category entry** (homepage): cave window preset `mid` (hover: roof lifts to 28%, echoes spread, push-in) with name and count on a ruled bar below that turns ember on hover; variable counts (grid reflows 2/3/4 per row; last row left aligned).
 **Badge/chip**: 28px high, radius 2px, text sm 500. Variants neutral (outline), ember (Endirim, Yeni only when admin-flagged), status chips (see below) always include text.
 **Status chip** (orders/payment/delivery/stock): text label + 8px square marker in the status colour (not colour-only). Mapping: neutral gray = pending, ink = in progress, success green = completed, warning amber = needs attention, error ember = failed/cancelled.
-**Price**: `49,90 ₼`; ranges "49,90 – 89,90 ₼"; free "Pulsuz".
+**Price** (formats: brand.md section 9): `49,90 ₼`, whole manat `129,00 ₼`; ranges "49,90 – 89,90 ₼"; free "Pulsuz".
 **Gallery**: main image + thumbnails (buttons with `aria-current`), zoom opens a dialog; swipe on touch; no autoplay; each image has alt.
 **Accordion** (`details`/button pattern), **Tooltip** (only supplementary; never essential info; focus and hover triggered, dismissible), **Table** (admin), **Timeline** (order tracking: vertical, `ol`, status text, date), **Empty state** (heading, one sentence, one action; centred only when it is the sole content), **Skeleton**.
 
@@ -52,6 +53,17 @@ Header, mega panel (disclosure button, not hover-only; Esc closes), mobile drawe
 **Permission matrix**: table of checkboxes (rows = areas, columns = actions) with row/column "select all"; role description; changed cells flagged until saved.
 **Diff viewer** (audit): before/after key-value rows, changed values marked with text "dəyişdi".
 **Media manager**: grid with upload, alt text field required before publish, reorder.
+
+## MG-031 additions (mockups: `boxes.html`, `listing.html`, `builder.html`, `styles.css` section 12b)
+**Top nav**: Hədiyyə qutuları (`boxes.html`), Hədiyyələr (single gifts, `listing.html`), Qutunu yarat, Hədiyyə tap. Desktop nav starts at 72rem (was 64rem) so ~30% longer English labels fit; `white-space: nowrap`, gaps `clamp(1rem, 2.2vw, 2rem)`.
+
+**Language switcher** (`.lang`): `AZ | EN` links in a `role="group"` labelled "Dil", `lang`/`hreflang` per link, current = `aria-current="true"` (bold + ember underline), targets 40x44. Header from 72rem; mobile menu row and footer otherwise. Routing is decided by the architect (MG-032). Preview of long English strings: add `?lang=en` to any mockup.
+
+**Filter panel** (`.sheet--rail` on listing, `.sheet--pk` in builder): collapsible groups (`details.fgroup`). Brand = multi-select checkboxes with counts, 0-count disabled, scroll area 15rem, search field shown only when more than 8 brands, "Belə brend tapılmadı." empty line. Price = min/max inputs plus preset buttons (`.preset`, `aria-pressed`, click again clears; typing clears presets). Footer "Təmizlə" + "Nəticələri göstər (N)". Below the rail breakpoint (listing 64rem, builder 80rem) it opens from a "Filtrlər" button as a bottom sheet (under 40rem) or left drawer; count line is `role="status"`. Empty result: message plus "Filtrləri təmizlə" button. Facets other than brand and price are per category and configurable later.
+
+**Category tabs/links**: open, data-driven list (launch: Cüzdanlar, Kəmərlər, Saatlar, Çantalar, İçkilər, Siqarlar, Aksesuarlar, Qulluq). Builder uses APG tabs (age-gated tabs take focus on arrows, open the dialog on Enter/Space/click); listing uses links in `.subcats`. Selecting a category rebuilds the brand list.
+
+**18+ mark and age dialog**: `.age` mark ("18+") on İçkilər/Siqarlar tabs, links and product rows. Before first showing those products a modal `dialog.dlg` asks "Yaş təsdiqi": "Bu kateqoriyadakı məhsullar yalnız 18 yaşı tamam olanlar üçündür. 18 yaşınız tamamdırmı?" with "Xeyr, geri qayıt" (autofocus) and "Bəli, 18 yaşım tamamdır". Esc = No; focus returns to the opener. Confirmed once per session; until then the "Hamısı" tab hides these products. Buttons stack on phones. Copy neutral; legal wording and storage (cookie vs account) are owner/architect decisions; categories sit behind an admin launch flag.
 
 ## Cross-component a11y rules
 - Every interactive state change reachable by keyboard; Tab order follows visual order; no positive tabindex.

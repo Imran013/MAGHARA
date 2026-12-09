@@ -277,6 +277,12 @@ hook('pre-agent', { tool_name: 'Agent', tool_input: { subagent_type: 'frontend-e
 hook('subagent-start', { agent_id: 'fe-2', agent_type: 'frontend-engineer' });
 hook('subagent-start', { agent_id: 'gp-1', agent_type: 'general-purpose' });
 hook('subagent-start', { agent_id: 'be-1', agent_type: 'backend-engineer' }); // never dispatched → no task
+// Resume via SendMessage: same agent_id restarts with no pending dispatch → rebinds its last open task.
+hook('subagent-stop', { agent_id: 'fe-1', agent_type: 'frontend-engineer', stop_hook_active: true });
+const resumed = hook('subagent-start', { agent_id: 'fe-1', agent_type: 'frontend-engineer' });
+expect('resumed agent rebinds its open task', /Bound task\(s\): MG-010/.test(resumed.out?.hookSpecificOutput?.additionalContext || ''), true);
+const typeSwap = hook('subagent-start', { agent_id: 'fe-1x', agent_type: 'backend-engineer' });
+expect('unknown agent id gets no rebind', /Bound task\(s\): none/.test(typeSwap.out?.hookSpecificOutput?.additionalContext || ''), true);
 
 // ---------- pre-edit ----------
 expect('lead writes .env', edit('.env'), 'deny');

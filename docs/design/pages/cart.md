@@ -8,7 +8,7 @@
 - Summary: Ara cəm, Endirim (negative, text "Endirim"), Çatdırılma ("Ödəniş mərhələsində hesablanacaq" or the estimate), Cəmi (lg 700). Primary "Sifarişi rəsmiləşdir"; link "Alış-verişə davam et".
 
 ## States
-- Empty: H1 "Səbətiniz boşdur" + sentence "Hədiyyə seçməyə başlayın." + buttons "Hədiyyə tap" and "Kataloqa keç".
+- Empty: H1 "Səbətiniz boşdur" + sentence "Hədiyyə seçməyə başlayın." + buttons "Hədiyyə tap" and "Hədiyyələrə keç".
 - Line problems (server revalidation): inline alert in the row: price changed ("Qiymət dəyişib: {old} → {new}" with text not arrows only), stock lower ("Yalnız {n} ədəd qalıb", quantity auto-adjusted), unavailable ("Artıq mövcud deyil", row dimmed, excluded from total, "Sil" shown). CTA disabled while unresolved items exist, with reason line.
 - Loading: skeleton rows; quantity change locks the row (`aria-busy`) until the server confirms.
 - Quantity removal to 0 via stepper requires using "Sil" (stepper min 1) to avoid accidental delete; after Sil a toast "Silindi" with "Geri qaytar" for 6s.

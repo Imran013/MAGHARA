@@ -1,6 +1,6 @@
 # ADR-006 — Payment provider interface with a sandbox adapter
 
-- Status: Proposed · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept). **Security-relevant: security-engineer review of webhook verification and state transitions.**
+- Status: Accepted (see DECISIONS.md) · Amended by ADR-017, ADR-019 (MG-025, proposed) · Date: 2026-12-08 · Task: MG-012 · Deciders: software-architect (Team Lead to accept). **Security-relevant: security-engineer review of webhook verification and state transitions.**
 
 ## Context
 The payment provider is not chosen (Q-03). The brief requires online payment integration, a sandbox until merchant credentials exist, and no fabricated successful payments. Azerbaijani gateways typically use a hosted payment page with redirect and a server callback; card data must never touch our servers (keeps PCI DSS scope at SAQ A).

@@ -1,0 +1,17 @@
+.skip {
+  position: absolute;
+  left: var(--mg-gutter);
+  top: -4rem;
+  z-index: var(--mg-z-skip);
+  background: var(--mg-bone-200);
+  color: var(--mg-cave-950);
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+}
+.skip:focus {
+  top: 0.5rem;
+}
+.main {
+  flex: 1;
+  overflow-x: clip;
+}

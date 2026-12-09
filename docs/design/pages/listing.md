@@ -1,4 +1,6 @@
-# Category / catalog listing (`/kataloq`, `/kataloq/{...}`, `/hediyye-qutulari`)
+# Hədiyyələr listing and Hədiyyə qutuları listing (az `/kataloq`, `/kataloq/{...}`, `/hediyye-qutulari`; en `/en/catalog`, `/en/catalog/{...}`, `/en/gift-boxes`)
+
+MG-031: "Hədiyyələr" lists single gifts (category tree + brand and price filters); "Hədiyyə qutuları" lists all boxes with the same filter module. Visual reference: `mockups/listing.html`, `mockups/boxes.html`. The word "Kataloq" is not used in navigation.
 
 Purpose: scan many products fast, narrow by admin-configured filters, with state in the URL.
 

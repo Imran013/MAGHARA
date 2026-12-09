@@ -9,6 +9,7 @@ skills:
   - verification-before-completion
   - test-driven-development
   - responsive-design
+  - nextjs-app-router
 color: green
 ---
 

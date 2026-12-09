@@ -1,5 +1,7 @@
 # Admin: orders, customers, promotions
 
+> Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
+
 ## Orders (`/admin/sifarisler`)
 List columns: № , Tarix, Müştəri, Məbləğ, Ödəniş statusu (chip), Çatdırılma statusu (chip), Çatdırılma tarixi/slot. Filters: ödəniş statusu, çatdırılma statusu, tarix aralığı, çatdırılma tarixi, axtarış (№, ad, telefon, e-poçt). Quick tabs with counts: Hamısı, Yeni, Hazırlanır, Çatdırılmada, Problemli. Default sort: newest. Bulk: change delivery status (valid transitions only), print packing slips (if backend provides).
 Detail (`/admin/sifarisler/{id}`): 2 columns (>=1024). Main: items (box contents expanded, card message highlighted in a bordered block with "Kart mətni" label), totals breakdown, payment block (provider, transaction ref, status, history), delivery block (address, method, slot, courier, tracking no. input). Side: status controls, customer link, notes (internal, timestamped), **timeline** merging status changes and audit entries (who/when).
