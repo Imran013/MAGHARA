@@ -26,10 +26,20 @@
       "Bash(sudo *)",
       "Bash(dangerouslyDisableSandbox:true)"
     ],
-    "ask": [
-      "Bash(git push *)"
-    ],
     "allow": [
+      "Bash(git push)",
+      "Bash(git push origin main)",
+      "Bash(git push origin *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git check-ignore *)",
+      "Bash(git fetch)",
+      "Bash(git fetch origin *)",
+      "Bash(gh run watch *)",
+      "Bash(shasum *)",
+      "Bash(npm audit *)",
+      "Bash(npm view *)",
+      "Bash(npm outdated)",
       "Bash(docker *)",
       "Bash(docker)",
       "Bash(npm run *)",

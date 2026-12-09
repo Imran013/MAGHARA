@@ -131,19 +131,60 @@ for (const c of DENY) expect(`deny: ${c.replace(/\n/g, '\\n')}`, bash(c), 'deny'
 
 // ---------- pre-bash: asks ----------
 const ASK = [
-  'git push origin main', 'rm -rf ./build', 'find . -name "*.tmp" -delete', 'npm publish', 'docker system prune',
+  'rm -rf ./src', 'rm -rf .data', 'rm -rf ./node_modules/../src', 'rm -rf ./build/$X', 'find . -name "*.tmp" -delete', 'npm publish', 'docker system prune',
   'terraform apply', 'kubectl delete pod x', 'git stash drop',
   'echo cm0gLXJmIH4= | base64 -d | sh', 'cat script.txt | bash', 'printf x | python3',
   'echo x > CLAUDE.md', // no open Team Lead task owns CLAUDE.md
-  'find . -name x | xargs rm -rf', 'sudo-free; nohup rm -rf ./dist',
+  'find . -name x | xargs rm -rf', 'sudo-free; nohup rm -rf ./docs',
   'printf x | python3 -u -', 'cat x | bash -s', 'echo "x" | sh -',
   'echo {} > .claude/CLAUDE.md', 'echo x > CLAUDE.local.md', 'cp x .claude/rules/a.md',
   'x'.repeat(8001),
   'git checkout -f main', 'git switch --discard-changes main', 'git worktree remove --force ../wt',
   'rg --glob ".env*" KEY', 'find . -name ".env*" -type f',
-  'FOO="a b" git push origin main', 'CFLAGS="-O2 -g" rm -rf ./dist',
+  'FOO="a b" git stash drop', 'CFLAGS="-O2 -g" rm -rf ./scripts',
 ];
 for (const c of ASK) expect(`ask: ${c}`, bash(c), 'ask');
+
+// ---------- MG-060: owner-approved autonomy ----------
+expect('MG-060r2 env-prefixed push asks', bash('FOO="a b" git push origin main'), 'ask');
+for (const c of ['git push origin 0000000000000000000000000000000000000000:feature-x', 'git push origin 0000000000000000000000000000000000000000:refs/tags/v1',
+  'git push origin ' + '0'.repeat(64) + ':b', 'git push origin ' + 'a1'.repeat(20) + ':main'])
+  expect(`MG-060r3 full-OID push source not allowed: ${c}`, bash(c) !== 'allow', true);
+for (const c of ['git push', 'git push origin main', 'rm -rf ./build', 'rm -rf .next node_modules/.cache coverage', 'rm -rf test-results playwright-report', 'rm -rf dist/*'])
+  expect(`MG-060 allow (lead): ${c}`, bash(c), 'allow');
+for (const c of ['git push origin main', 'git push'])
+  expect(`MG-060 deny (subagent push): ${c}`, bash(c, sub('devops-engineer', 'de-1')), 'deny');
+expect('MG-060 force push still denied', bash('git push --force-with-lease origin main'), 'deny');
+expect('MG-060 rm -rf .git not allowed', bash('rm -rf .git') !== 'allow', true);
+// MG-060 fix round: security-engineer bypass probes must not be allowed (each asked before MG-060)
+for (const c of ['rm -rf node_modules/*/../../src', 'rm -rf build/*/../../.git', 'rm -rf dist/**/../../.git', 'rm -rf build/?/../../src',
+  'rm -rf build/[x]/../../src', 'rm -rf build/{..,x}/src', 'rm -rf node_modules/x/{..,..}/../.data', 'rm -rf out/`echo ..`/src',
+  'rm -rf out/$(echo ..)/src', 'cd .. && rm -rf build', 'cd ~ && rm -rf .cache', 'cd src && rm -rf dist', 'pushd src; rm -rf dist',
+  'rm -rf node_modules/', 'rm -rf ~/build', 'rm -rf build/../src', 'rm -rf ./build/./../src'])
+  expect(`MG-060 rm bypass not allowed: ${c}`, bash(c) !== 'allow', true);
+for (const c of ['git push origin :main', 'git push origin --delete main', 'git push -d origin main', 'git push origin main --prune',
+  'git push origin --all --prune', 'git push origin --receive-pack=x main', 'git push https://example.com/x.git main', 'git push upstream main',
+  'git -c remote.origin.mirror=true push origin', 'git -c remote.origin.push=+refs/heads/*:refs/heads/* push origin',
+  'git config remote.origin.mirror true', 'git config push.default matching', 'git config core.sshCommand x',
+  'git add -f .', 'git add --force -A', 'git add -Af .', 'git add secrets', 'git add .data', 'git add .env',
+  'npm audit fix', 'npm audit --omit=dev fix', 'npm audit fix --force'])
+  expect(`MG-060 not allowed: ${c}`, bash(c) !== 'allow', true);
+// MG-060 fix round 2: whole-command bypasses (brace/substitution/xargs/env/other repo push; same-command retargeting rm; quoted cd)
+for (const c of ['git push origin {x,+main}', 'git push origin main --for{ce,}', 'git push origin {--mirror,}', 'git push origin {--delete,main}',
+  'git push origin $(echo +main)', 'git push origin `echo :main`', 'R=+main; git push origin $R', 'echo --mirror | xargs git push origin',
+  'echo :main | xargs git push origin', 'git -C /tmp/x push origin', 'cd /tmp/x && git push origin main', 'GIT_DIR=/tmp/x git push origin main',
+  'git --git-dir=/tmp/x push origin main', 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=remote.origin.mirror GIT_CONFIG_VALUE_0=true git push origin main',
+  'git push -o origin https://example.invalid/r.git main', 'git push origin main:', 'git push --all origin', 'git push origin main && echo x',
+  'git config include.path /tmp/c', 'git config remote.pushDefault https://x', 'git config branch.main.pushRemote https://x', 'git config core.fsmonitor x',
+  'ln -s .. node_modules/up && rm -rf node_modules/up/src', 'ln -s ../src build/s; rm -rf build/s/*', 'mv src build/s && rm -rf build/s',
+  'cat list | xargs rm -rf build', '<list xargs rm -rf build', 'find . -name src -print0 | xargs -0 rm -rf build',
+  '"cd" .. && rm -rf build', '\\cd .. && rm -rf build', "c''d .. && rm -rf build", "$'cd' .. && rm -rf build", 'rm -rf build > /dev/null',
+  'pnpm audit --fix', 'npm --prefix . audit fix'])
+  expect(`MG-060r2 not allowed: ${c}`, bash(c) !== 'allow', true);
+for (const c of ['git push', 'git push origin main', 'git push -u origin feature/x', 'git push origin main:main'])
+  expect(`MG-060r2 plain push allowed: ${c}`, bash(c), 'allow');
+for (const c of ['git add -A', 'git add src/x.ts', 'git commit -m x', 'npm audit --omit=dev', 'git config --get remote.origin.url', 'rm -rf build/cache', 'rm -rf node_modules/.cache/x'])
+  expect(`MG-060 still allowed: ${c}`, bash(c), 'allow');
 
 // ---------- pre-bash: allows (no false positives) ----------
 const ALLOW = [
@@ -189,7 +230,8 @@ for (const c of ALLOW) expect(`allow: ${c.replace(/\n/g, '\\n')}`, bash(c), 'all
     let out = null; try { out = JSON.parse(r.stdout || 'null'); } catch {}
     return out?.hookSpecificOutput?.permissionDecision || 'allow';
   };
-  expect('project under scratch path: rm -rf ./build asks', run('rm -rf ./build'), 'ask');
+  expect('project under scratch path: rm -rf ./src asks', run('rm -rf ./src'), 'ask');
+  expect('project under scratch path: rm -rf ./build (regenerable, MG-060) allowed', run('rm -rf ./build'), 'allow');
   expect('project under scratch path: rm -rf sibling scratch allowed', run('rm -rf /tmp/claude-501/s/abc/scratchpad/out'), 'allow');
   // L-5: symlink-resolved (/private/tmp) and case variants are still the project
   if (fs.existsSync('/private/tmp')) {
@@ -307,7 +349,7 @@ expect('subagent writes task file', edit('.claude/team/tasks/MG-010.md', FE), 'd
 expect('subagent writes agent def', edit('.claude/agents/qa-engineer.md', FE), 'deny');
 expect('subagent writes scratch', edit('/tmp/claude-501/s/abc/scratchpad/y.md', FE), 'allow');
 expect('non-team subagent writes project file', edit('src/web/d.ts', sub('general-purpose', 'gp-1')), 'deny');
-expect('team subagent without bound task', edit('src/api/y.ts', sub('backend-engineer', 'be-1')), 'ask');
+expect('team subagent without bound task (MG-060: deny, not ask)', edit('src/api/y.ts', sub('backend-engineer', 'be-1')), 'deny');
 expect('file conflict between active agents', edit('src/web/b.ts', sub('frontend-engineer', 'fe-2')), 'deny');
 expect('same agent re-edits its claimed file', edit('src/web/b.ts', FE), 'allow');
 // MG-005 round 2 (security M3): Claude instruction/config files at any depth

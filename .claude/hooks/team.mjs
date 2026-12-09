@@ -42,6 +42,8 @@ function readStdin() { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}
 function log(file, obj) { fs.mkdirSync(P.logs, { recursive: true }); fs.appendFileSync(path.join(P.logs, file), JSON.stringify({ ts: now(), ...obj }) + '\n'); }
 function out(o) { process.stdout.write(JSON.stringify(o)); }
 function decide(decision, reason) {
+  // Every ask reaches the owner: log it (MG-060) so noisy rules can be found and tuned.
+  if (decision === 'ask') { try { log('events.jsonl', { event: 'hook_ask', actor, reason: L.clean(reason, 200) }); } catch {} }
   // Reasons are shown to the owner: strip control chars (terminal escape injection via file names).
   out({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason: L.clean(reason, 500) } });
   process.exit(0);
@@ -290,7 +292,8 @@ function run() {
       const rel = L.relTo(ROOT, abs);
       if (rel.startsWith('..') || path.isAbsolute(rel)) {
         if (L.isScratch(abs, input.scratchpad_dir)) return;
-        decide('ask', `Write outside the project (${L.clean(fp, 120)}). Requires owner approval.`);
+        // MG-060: subagents get a deny (they report it) instead of an owner prompt.
+        decide(isSub ? 'deny' : 'ask', `Write outside the project (${L.clean(fp, 120)}). ${isSub ? 'Report the need to the Team Lead.' : 'Requires owner approval.'}`);
       }
       if (isSecret(rel)) decide('deny', `Protected sensitive file: ${rel}. Secrets must never be written by agents.`);
       if (GUARD.some(re => re.test(rel))) {
@@ -310,7 +313,7 @@ function run() {
         if (!L.TEAM_AGENTS.has(actor)) decide('deny', `Non-team subagent ${actor} may not modify project files. Dispatch a MAĞARA agent with a task.`);
         const a = L.getActive(P, input.agent_id);
         const tasks = (a && a.tasks) || [];
-        if (!tasks.length) decide('ask', `${actor} has no bound task, so owned_paths cannot be checked for ${rel}.`);
+        if (!tasks.length) decide('deny', `${actor} has no bound task, so owned_paths cannot be checked for ${rel}. Report blocked to the Team Lead (it re-dispatches with "Task: MG-NNN").`);
         const owned = tasks.flatMap(id => L.parseList(L.readTask(P.tasks, id)?.fm?.owned_paths));
         if (!L.matchesAny(rel, owned)) decide('deny', `${rel} is outside owned_paths of ${tasks.join(', ')} (${owned.join(', ') || 'read-only task'}). Report blocked to the Team Lead.`);
         const c = L.claimFile(P, rel, input.agent_id, actor);
@@ -713,6 +716,12 @@ function preBash() {
       const args = toks.slice(ri + 1);
       const recursive = args.some(f => /^-[a-zA-Z]*[rR]/.test(f) || abbrev(f, '--recursive'));
       const targets = args.filter(a => !a.startsWith('-'));
+      // MG-060: the regenerable-dir allowance applies only when the WHOLE command is one literal `rm` with
+      // plain flags and targets: no other segments (ln/mv/cd/xargs could retarget it), wrappers, redirections,
+      // quotes, escapes or expansions.
+      const onlyRm = segs.length === 1 && toks === segs[0] && ri === 0 && toks[0] === 'rm' &&
+        !/[;&|<>`$\\{}'"()~*?\[\]\n]/.test(raw.trim().replace(/\/\*$/, '')) &&
+        args.every(a => /^-[rRfv]+$/.test(a) || a === '--recursive' || a === '--force' || !a.startsWith('-'));
       if (recursive) {
         let allScratch = targets.length > 0;
         for (const t0 of targets) {
@@ -728,6 +737,22 @@ function preBash() {
           if (critical(abs) || critical(globBase)) deny('recursive delete of root, a home directory, or the project');
           // Project files are never scratch, even when the project itself lives under a /tmp/claude-* path.
           const inProject = forms(abs).some(p => roots.some(r => p === r || p.startsWith(r + '/')));
+          // MG-060: a recursive delete of regenerable build output / caches / test artifacts inside the project
+          // needs no owner prompt. Only a plain literal word qualifies (no `..`/`.` segments, braces, globs except
+          // one trailing `/*`, substitutions, `~`, trailing `/`), the command must not change directory, the
+          // shell must start in the project root, and no symlink may sit on the path (literal == realpath).
+          // Anything else (sources, untracked work, .data, media, backups, secrets, .git, guardrail paths,
+          // variables, outside the project/scratchpad) still asks.
+          const PLAIN = /^(?:\.\/)?(?:node_modules|\.next|out|coverage|test-results|playwright-report|tests\/e2e\/output|\.turbo|\.cache|\.vitest|dist|build)(?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9._@-]+)*(?:\/\*)?$/;
+          let safeInProject = false;
+          if (onlyRm && PLAIN.test(t0) && !t0.split('/').some(x => x === '..' || (x === '.' && t0.indexOf(x) !== 0)) &&
+              PROJECT_ROOTS.some(r => path.resolve(cwd) === r) ) {
+            const lit = path.resolve(ROOT, t0.replace(/\/\*$/, ''));
+            const relLit = path.relative(ROOT, lit), relReal = path.relative(realish(ROOT), realish(lit));
+            safeInProject = relLit === relReal && !relLit.startsWith('..') && relLit !== '' &&
+              !/(^|\/)\.git(\/|$)/i.test(relLit) && !GUARD.some(re => re.test(relLit)) && !isSecret(relLit);
+          }
+          if (safeInProject) continue;
           if (hasGlob || hasVar || inProject || !L.isScratch(abs + '/', input.scratchpad_dir)) allScratch = false;
         }
         if (!allScratch) ask('Recursive delete — confirm this is authorized.');
@@ -749,7 +774,51 @@ function preBash() {
       const all = rest.some(a => a === '.' || a === ':/' || a === '*' || a === ':/*');
       if (sub === 'push') {
         if (rest.some(a => /^\+/.test(a)) || shortHas('f') || has('--force', '--force-with-lease', '--force-if-includes', '--mirror')) deny('force push');
-        ask('git push — confirm this is authorized.');
+        // Owner decision 2026-12-09 (MG-060): the Team Lead pushes verified, gate-green work without asking;
+        // subagents never push.
+        if (isSub) deny('git push by a subagent — only the Team Lead pushes');
+        // MG-060: the authorization covers only a whole command that is exactly
+        // `git push [-u|--set-upstream|--follow-tags] [origin [ref|src:dst …]]`, run from the project root,
+        // with no wrappers, env vars, expansions, other repositories or extra segments. The effective push
+        // config is then read with `git config` (includes honoured). Everything else asks.
+        const PUSH_FLAGS = new Set(['-u', '--set-upstream', '--follow-tags']);
+        const REF = /^[A-Za-z0-9._\/-]+(:[A-Za-z0-9._\/-]+)?$/;
+        const pargs = toks.slice(2);
+        const firstPos = pargs.findIndex(a => !a.startsWith('-'));
+        const plainPush = segs.length === 1 && toks === segs[0] && toks[0] === 'git' && toks[1] === 'push' && gi === 0 && i === 1 &&
+          !/[{}$`*?\\'"<>|;&()~\n]/.test(raw.trim()) && PROJECT_ROOTS.some(r => path.resolve(cwd) === r) &&
+          pargs.every((a, k) => a.startsWith('-') ? PUSH_FLAGS.has(a) && (firstPos < 0 || k < firstPos) : (k === firstPos ? a === 'origin' : REF.test(a) && !a.startsWith('-') && !/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/i.test(a.split(':')[0])));
+        if (!plainPush) ask('git push — confirm (only a plain `git push [origin <branch>]` from the project root runs without a prompt).');
+        else {
+          let cfg = null;
+          try { cfg = execFileSync('git', ['config', '--includes', '--get-regexp', '^(remote\\.|push\\.|branch\\..*\\.(pushremote|remote)$|include|includeif)'], { cwd: ROOT, timeout: 5000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); }
+          catch (e) { cfg = e && e.status === 1 ? '' : null; } // exit 1 = no matching keys
+          if (cfg === null) ask('cannot read git push config — confirm.');
+          else {
+            for (const line of cfg.split('\n').filter(Boolean)) {
+              const [k, ...v] = line.split(' '); const val = v.join(' ').trim(); const key = k.toLowerCase();
+              if (/^remote\..*\.mirror$/.test(key) && !/^(false|no|off|0)$/i.test(val)) deny('git config makes this a mirror push');
+              if (/^remote\..*\.push$/.test(key) && /^\+/.test(val)) deny('git config makes this a force push');
+              else if (/^remote\..*\.push$/.test(key)) ask(`git push config remote push refspec ${L.clean(val, 60)} is set — confirm.`);
+              if (/^(remote\.pushdefault|branch\..*\.pushremote|branch\..*\.remote)$/.test(key) && val !== 'origin') ask(`git push config points at "${L.clean(val, 60)}" — confirm.`);
+              if (/^remote\..*\.(pushurl|receivepack)$/.test(key) || /^include/.test(key)) ask(`git push config ${L.clean(key, 60)} is set — confirm.`);
+            }
+          }
+        }
+      }
+      // MG-060: config that turns a later plain push into a mirror/force push, or swaps the transport.
+      const cfgKeys = /^(remote\.[^=\s]*\.(mirror|push|pushurl|receivepack|uploadpack|url)|remote\.pushdefault|branch\.[^=\s]*\.(pushremote|remote)|push\.[^=\s]*|core\.(sshcommand|fsmonitor|hookspath)|url\.[^=\s]*\.(insteadof|pushinsteadof)|include\.path|includeif\.[^=\s]*)(=|$)/i;
+      const gopts = toks.slice(gi + 1, i);
+      for (let k = 0; k < gopts.length; k++) if (gopts[k] === '-c' && cfgKeys.test(gopts[k + 1] || '')) deny('git -c override of push/remote config');
+      if (sub === 'config' && rest.some(a => cfgKeys.test(a)) && !has('--get', '--get-all', '--list', '--get-regexp')) deny('git config write to push/remote settings');
+      if (sub === 'remote' && ['add', 'set-url', 'rename'].includes(rest[0])) ask(`git remote ${rest[0]} — confirm.`);
+      // MG-060: force-adding ignored files or adding secret paths, now that commit + push run without a prompt.
+      if (sub === 'add') {
+        if (shortHas('f') || has('--force')) ask('git add --force (ignored files) — confirm.');
+        for (const a of rest.filter(x => !x.startsWith('-'))) {
+          const r = a.replace(/^\.\//, '').replace(/\/$/, '');
+          if (isSecret(r) || isSecret(r + '/x') || /^(\.data|media|backups-local|secrets)(\/|$)/i.test(r)) ask(`git add of a protected path (${L.clean(a, 60)}) — confirm.`);
+        }
       }
       if (sub === 'reset' && has('--hard')) deny('git reset --hard');
       if (sub === 'clean' && (shortHas('f') || has('--force'))) deny('git clean --force');
@@ -768,6 +837,9 @@ function preBash() {
     // other ask rules
     const at = (re, nextRe) => { const k = findCmd(toks, re); return k >= 0 && nextRe.test(toks[k + 1] || '') ? k : -1; };
     if (at(/^(npm|pnpm|yarn|bun)$/, /^publish$/) >= 0) ask('package publish — confirm.');
+    const pm = findCmd(toks, /^(npm|pnpm|yarn|bun)$/);
+    if (pm >= 0 && toks.slice(pm + 1).includes('audit') && toks.slice(pm + 1).some(a => a === 'fix' || abbrev(a, '--fix')))
+      ask('package audit fix changes dependencies — route through security-engineer; confirm.');
     const di = at(/^docker$/, /^(system|volume|image|container|builder|network)$/);
     if (di >= 0 && toks[di + 2] === 'prune') ask('docker prune — confirm.');
     if (at(/^(terraform|tofu|pulumi)$/, /^(apply|destroy|up)$/) >= 0) ask('infrastructure change — confirm.');
