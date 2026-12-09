@@ -114,4 +114,10 @@ Current phase (2026-12-08): Phase 2 architecture accepted; Phase 3 design done (
 - Status: Accepted · Date: 2026-12-09 · Task: MG-032 · Verified: security-engineer (1 Medium + 6 Low + 1 Info fixed, re-checked)
 - Decision: English at launch via next-intl ≥ 4.9.1 `as-needed` (az unprefixed, `/en`), no locale detection, `alternateLinks: false`, absolute URLs from `APP_ORIGIN`; translation side tables (az required, en optional, per-field fallback → noindex + canonical to az); visibility checked before slug redirects (relative `Location`, 404 for hidden). Brand entity; brand/price/attr facets on `GET /products` (builder uses it with `boxEligible`), strict query limits (422), scoped signed cursor bound to filters, base visibility predicate never dropped from counts, 120/min faceted first page. `sold_separately`. Age-restricted categories: hidden and unsellable unless every restricted source AND the global kill switch are on (default off, fail closed); checkout attestation (422), payment retry re-check, delivery ID check; enabling or removing a restriction needs `catalog.publish` + step-up + audit, per-category stop is fast. Amends ADR-007, ADR-010, ADR-013, ADR-014, ADR-015(2). Legal: Q-31 (licence/age verification) open — sales stay off until resolved.
 
+### Owner decision 2026-12-09 — interim business defaults (Q-01..Q-33) are the working baseline
+- Status: Accepted (owner) · Date: 2026-12-09 · Task: — (recorded by Team Lead)
+- Decision: the owner has no business answers yet; build everything with the interim defaults in `docs/product/open-questions.md` as written. Keep them admin-configurable/reversible and `[DEMO]`-marked; do not stop work to ask these questions again.
+- Consequences: Go-live rows (Q-01..06, 09, 12..14, 16, 18, 19, 31) must be re-asked before production; the M11 go-live checklist blocks real orders until answered. Q-20 effectively answered (GitHub + Actions).
+- Revisit when: preparing production (M11) or when the owner supplies any answer.
+
 Convention: ADR files are named `docs/architecture/adr/ADR-NNN-<slug>.md` (Team Lead decision, MG-012).

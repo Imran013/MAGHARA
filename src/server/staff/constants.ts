@@ -28,6 +28,11 @@ export const PARTIAL_ATTEMPT_LIMIT = 5;
 
 export const INVITE_TTL_MS = 72 * 60 * MINUTE;
 
+/** Staff password reset (SEC-29, SEC-41 d): 1 h single-use token; 5 requests/hour per IP and per email. */
+export const RESET_TTL_MS = 60 * MINUTE;
+export const RESET_REQUEST_LIMIT = 5;
+export const RESET_REQUEST_WINDOW_MS = 60 * MINUTE;
+
 /** TOTP (RFC 6238): SHA-1, 6 digits, 30 s, +-1 step (SEC-39). */
 export const TOTP_PERIOD_S = 30;
 export const TOTP_DIGITS = 6;

@@ -52,13 +52,13 @@ export interface AuthRequest extends AuditRequestMeta, SessionClient {
   readonly now: Date;
 }
 
-const lockKeys = (email: string) => {
+export const lockKeys = (email: string) => {
   const id = emailLockId(email);
   return { fail: `login-fail:staff:${id}`, lock: `login-lock:staff:${id}` };
 };
 
 /** Security buckets fail closed: a database fault becomes 503, never "allowed" (ADR-019). */
-async function failClosed<T>(work: () => Promise<T>): Promise<T> {
+export async function failClosed<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
@@ -68,7 +68,11 @@ async function failClosed<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /** 5 requests/min/IP across login, TOTP, enrolment, step-up and recovery (api-contracts section 3). */
-async function limitIp(db: Db, req: AuthRequest, scope: 'auth' | 'invite'): Promise<void> {
+export async function limitIp(
+  db: Db,
+  req: AuthRequest,
+  scope: 'auth' | 'invite' | 'reset',
+): Promise<void> {
   const count = await failClosed(() =>
     hit(db, `staff-${scope}-ip:${req.ip ?? 'unknown'}`, IP_WINDOW_MS, req.now),
   );
@@ -80,7 +84,7 @@ async function limitIp(db: Db, req: AuthRequest, scope: 'auth' | 'invite'): Prom
 }
 
 /** Over-limit is rejected before any hash or code check runs. */
-async function assertNotLocked(db: Db, email: string, now: Date): Promise<void> {
+export async function assertNotLocked(db: Db, email: string, now: Date): Promise<void> {
   const remaining = await failClosed(() =>
     lockRemainingMs(db, lockKeys(email).lock, LOCK_DURATION_MS, now),
   );
@@ -95,7 +99,7 @@ async function assertNotLocked(db: Db, email: string, now: Date): Promise<void> 
  * Counts one failure for the email; the fifth in 15 minutes starts a 15-minute lock and audits it.
  * Runs in the caller's transaction so counter, lock and audit rows commit together.
  */
-async function recordFailure(
+export async function recordFailure(
   tx: Db,
   cfg: StaffAuthConfig,
   req: AuthRequest,

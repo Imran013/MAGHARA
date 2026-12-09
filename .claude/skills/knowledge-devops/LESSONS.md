@@ -47,3 +47,16 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: none automated; manual `docker compose run --rm migrate` against a dev DB (see MG-054 Log)
 - Files: `Dockerfile`, `compose.yaml`, `docs/architecture/deployment-strategy.md`, `docs/architecture/adr/ADR-018-staff-account-lifecycle.md`
 - Verified by: security-engineer
+
+### LES-016 — Pin and test scanner config against the exact CI scanner version
+- Date: 2026-12-09
+- Task: MG-058
+- Component: `.gitleaks.toml`, gitleaks step in `.github/workflows/ci.yml`
+- Bug: The CI secret-scan job stayed red after an allowlist was added to `.gitleaks.toml`, although the config passed a local scan.
+- Root cause: gitleaks-action v3 silently defaults to gitleaks 8.24.3 when `GITLEAKS_VERSION` is unset. That version ignores the `[[allowlists]]` table; it only honours `[allowlist]`. The config was tested only with a newer local binary (8.30.1).
+- Incorrect approach: Validating the config with whatever gitleaks version was installed locally, and treating one passing scan as proof that the allowlist was both effective and narrow.
+- Verified solution: Use `[allowlist]` (understood by both versions), pin `GITLEAKS_VERSION` (8.30.1) in the CI step, and run the CI-mode scan with the exact CI version (also 8.24.3, by image digest). Prove scope with a defaults-only control scan that flags exactly the one expected finding and with a planted fake key that does not contain `EXAMPLE`, which must still be caught.
+- Prevention: Pin the version of every scanner/linter in CI and test its config with that exact version (by digest), never the local one. After adding an allowlist, run a negative control (a realistic planted secret must still fail) so the allowlist is proven narrow. Do not rely on a key containing `EXAMPLE` as the control, because default rules skip it.
+- Regression test: CI `gitleaks` job (pinned version) plus the negative-control scan recorded in the MG-058 Log
+- Files: `.gitleaks.toml`, `.github/workflows/ci.yml`
+- Verified by: security-engineer

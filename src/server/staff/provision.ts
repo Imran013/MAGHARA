@@ -4,8 +4,15 @@ import { authTokens, staffRecoveryCodes, staffRoles, staffSessions, staffUsers }
 import { writeAudit } from '../audit';
 import type { Db } from '../context';
 import { clear } from '../ratelimit';
-import { INVITE_TTL_MS } from './constants';
-import { emailLockId, generateToken, normalizeEmail, sha256 } from './tokens';
+import { INVITE_TTL_MS, RESET_TTL_MS } from './constants';
+import { INVITE_PAGE, RESET_PAGE } from './mail';
+import {
+  emailLockId,
+  generateOperatorResetToken,
+  generateToken,
+  normalizeEmail,
+  sha256,
+} from './tokens';
 
 /** Raised for operator mistakes; the CLI prints `message` (it never contains secrets). */
 export class ProvisionError extends Error {
@@ -24,7 +31,7 @@ export interface BootstrapResult {
 }
 
 /** Path of the invite page; the token travels in the fragment (ADR-019 AR-8). */
-export const INVITE_PAGE_PATH = '/admin/davet';
+export const INVITE_PAGE_PATH = INVITE_PAGE;
 
 /**
  * `staff:bootstrap` (ADR-018): creates the first Owner as `invited` with a 72 h invite token.
@@ -115,24 +122,32 @@ export interface RecoverResult {
   staffUserId: string;
   sessionsRevoked: number;
   recoveryCodesDeleted: number;
+  /** Set only with `issueResetLink`: printed to the terminal by the CLI only; never logged. */
+  resetLink?: { url: string; expiresAt: Date };
 }
 
 /**
  * `staff:recover` (ADR-018): break-glass for one staff user. Clears TOTP and recovery codes,
  * revokes every session and removes the email lock; the next login forces TOTP enrolment.
- * Audited as `system` with `via: 'cli'`. It does not touch the password.
+ * Audited as `system` with `via: 'cli'`. It does not touch the password. With `issueResetLink`
+ * (an active account only) it also creates a one-time operator reset link (1 h, `OP-` token, the
+ * only reset token that works without a second factor; earlier unused reset tokens stop working),
+ * for the lost password + lost 2FA case, including the sole Owner.
  */
 export async function recoverStaff(
   db: Db,
-  input: { email: string; now: Date },
+  input: { email: string; now: Date; issueResetLink?: { adminOrigin: string } },
 ): Promise<RecoverResult> {
   const email = normalizeEmail(input.email);
   return db.transaction(async (tx) => {
     const [user] = await tx
-      .select({ id: staffUsers.id })
+      .select({ id: staffUsers.id, status: staffUsers.status })
       .from(staffUsers)
       .where(eq(staffUsers.email, email));
     if (!user) throw new ProvisionError('No staff user has this email address.');
+    if (input.issueResetLink && user.status !== 'active') {
+      throw new ProvisionError('A reset link can only be issued for an active account.');
+    }
 
     await tx
       .update(staffUsers)
@@ -155,17 +170,48 @@ export async function recoverStaff(
     const id = emailLockId(email);
     await clear(tx, `login-lock:staff:${id}`);
     await clear(tx, `login-fail:staff:${id}`);
+    let resetLink: RecoverResult['resetLink'];
+    if (input.issueResetLink) {
+      const token = generateOperatorResetToken();
+      const expiresAt = new Date(input.now.getTime() + RESET_TTL_MS);
+      await tx
+        .update(authTokens)
+        .set({ usedAt: input.now })
+        .where(
+          and(
+            eq(authTokens.staffUserId, user.id),
+            eq(authTokens.purpose, 'password_reset'),
+            isNull(authTokens.usedAt),
+          ),
+        );
+      await tx.insert(authTokens).values({
+        purpose: 'password_reset',
+        tokenHash: sha256(token),
+        staffUserId: user.id,
+        createdAt: input.now,
+        expiresAt,
+      });
+      resetLink = {
+        url: `${input.issueResetLink.adminOrigin.replace(/\/+$/, '')}${RESET_PAGE}#t=${token}`,
+        expiresAt,
+      };
+    }
     await writeAudit(tx, {
       actor: { type: 'system' },
       action: 'auth.staff.recover',
       entityType: 'staff_user',
       entityId: user.id,
-      metadata: { via: 'cli', reset: ['totp', 'recovery_codes', 'sessions', 'lock'] },
+      metadata: {
+        via: 'cli',
+        reset: ['totp', 'recovery_codes', 'sessions', 'lock'],
+        ...(resetLink ? { resetLinkIssued: true } : {}),
+      },
     });
     return {
       staffUserId: user.id,
       sessionsRevoked: revoked.length,
       recoveryCodesDeleted: codes.length,
+      ...(resetLink ? { resetLink } : {}),
     };
   });
 }

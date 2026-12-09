@@ -29,3 +29,35 @@ export {
 } from './service';
 export type { CreatedSession } from './sessions';
 export { decryptTotpSecret, totpCodeAt, type TotpKey } from './totp';
+export { INVITE_PAGE, RESET_PAGE } from './mail';
+export {
+  confirmPasswordReset,
+  requestPasswordReset,
+  type ResetDeps,
+  type ResetResult,
+} from './password-reset';
+export {
+  assertWithinActor,
+  createRole,
+  deleteRole,
+  getRole,
+  listPermissions,
+  listRoles,
+  updateRole,
+} from './roles';
+export {
+  disableStaff,
+  enableStaff,
+  getStaff,
+  inviteStaff,
+  listStaff,
+  patchStaff,
+  resendInvite,
+  resetTwoFactor,
+  revokeInvite,
+  revokeStaffSessions,
+  unlockStaff,
+  type Delivery,
+  type InviteOutcome,
+  type ManageDeps,
+} from './users';

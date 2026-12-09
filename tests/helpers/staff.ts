@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm';
 import type { DbHandle } from '@/db/driver';
 import { staffRolePermissions, staffRoles, staffUsers } from '@/db/schema';
-import { createAdminAuthRoutes } from '@/server/admin-api';
+import { createAdminAuthRoutes, createAdminStaffRoutes } from '@/server/admin-api';
+import type { MailMessage, Mailer } from '@/server/mail';
 import { defineRoute, json, type RouteDeps } from '@/server/http';
 import { hashPassword, totpCodeAt, type StaffAuthConfig } from '@/server/staff';
 import { decryptTotpSecret } from '@/server/staff';
@@ -20,11 +21,45 @@ export interface Clock {
   advance(ms: number): void;
 }
 
+export const CURSOR_KEY = Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + 3) & 255);
+
+/** In-memory mailer: tests read what would have been sent. `failNext` makes the next send throw. */
+export function captureMailer(): { mailer: Mailer; sent: MailMessage[]; failNext(): void } {
+  const sent: MailMessage[] = [];
+  let fail = false;
+  return {
+    sent,
+    failNext: () => {
+      fail = true;
+    },
+    mailer: {
+      send(message) {
+        if (fail) {
+          fail = false;
+          return Promise.reject(new Error('smtp down'));
+        }
+        sent.push(message);
+        return Promise.resolve();
+      },
+    },
+  };
+}
+
+/** The one-time token from the `#t=` fragment of the link in a mail. */
+export function tokenFromMail(message: MailMessage): string {
+  const m = /#t=([A-Z2-7]+)/.exec(message.text);
+  if (!m?.[1]) throw new Error('no token link in mail');
+  return m[1];
+}
+
 export interface StaffEnv {
   handle: DbHandle;
   clock: Clock;
   deps: RouteDeps;
   routes: ReturnType<typeof createAdminAuthRoutes>;
+  /** Staff-management routes (roles, staff, invitations, audit viewer). */
+  admin: ReturnType<typeof createAdminStaffRoutes>;
+  mail: ReturnType<typeof captureMailer>;
   /** A route that needs `staff.manage` + step-up, for guard tests. */
   guarded: (request: Request) => Promise<Response>;
   /** A route that needs only `orders.read`. */
@@ -51,7 +86,14 @@ export async function createStaffEnv(
     // The test client has no socket: X-Forwarded-For is honoured from the loopback range.
     trustedProxyCidrs: ['127.0.0.1/32'],
   });
-  const routes = createAdminAuthRoutes({ deps: made.deps, auth: AUTH_CFG });
+  const mail = captureMailer();
+  const routes = createAdminAuthRoutes({ deps: made.deps, auth: AUTH_CFG, mailer: mail.mailer });
+  const admin = createAdminStaffRoutes({
+    deps: made.deps,
+    mailer: mail.mailer,
+    cursorKey: CURSOR_KEY,
+    hmacKey: AUTH_CFG.hmacKey,
+  });
   const guarded = defineRoute({
     route: '/api/v1/admin/test/guarded',
     auth: 'staff',
@@ -72,6 +114,8 @@ export async function createStaffEnv(
     clock,
     deps: made.deps,
     routes,
+    admin,
+    mail,
     guarded,
     readOnly,
     lines: made.lines,
@@ -81,7 +125,8 @@ export async function createStaffEnv(
 
 export interface CreateStaffInput {
   email: string;
-  role?: 'Owner' | 'Manager' | 'Support' | 'Order operator' | 'Catalog editor';
+  /** A seeded role name or a custom role created with `createRole`. */
+  role?: string;
   status?: 'active' | 'invited' | 'disabled';
   password?: string | null;
 }
@@ -117,6 +162,34 @@ export async function createStaff(
   return { id: row.id, email, password };
 }
 
+/** Inserts a custom role with the given permissions (tests only). Returns its id. */
+export async function createRole(
+  env: StaffEnv,
+  name: string,
+  permissions: readonly string[],
+): Promise<string> {
+  const [row] = await env.handle.db
+    .insert(staffRoles)
+    .values({ name })
+    .returning({ id: staffRoles.id });
+  if (!row) throw new Error('role insert failed');
+  if (permissions.length > 0) {
+    await env.handle.db
+      .insert(staffRolePermissions)
+      .values(permissions.map((permissionCode) => ({ roleId: row.id, permissionCode })));
+  }
+  return row.id;
+}
+
+export async function roleIdOf(env: StaffEnv, name: string): Promise<string> {
+  const [row] = await env.handle.db
+    .select({ id: staffRoles.id })
+    .from(staffRoles)
+    .where(eq(staffRoles.name, name));
+  if (!row) throw new Error(`role ${name} missing`);
+  return row.id;
+}
+
 export async function grantPermission(env: StaffEnv, roleName: string, code: string) {
   const [role] = await env.handle.db
     .select({ id: staffRoles.id })
@@ -136,7 +209,7 @@ export const freshIp = () => `10.${(++ipCounter >> 8) & 255}.${ipCounter & 255}.
 export function adminRequest(
   path: string,
   init: {
-    method?: 'GET' | 'POST';
+    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
     body?: unknown;
     cookie?: string;
     ip?: string;
@@ -148,7 +221,7 @@ export function adminRequest(
     host: new URL(ADMIN_ORIGIN).host,
     'x-forwarded-for': init.ip ?? freshIp(),
     'user-agent': 'vitest',
-    ...(method === 'POST'
+    ...(method !== 'GET'
       ? {
           origin: ADMIN_ORIGIN,
           'sec-fetch-site': 'same-origin',
@@ -161,7 +234,7 @@ export function adminRequest(
   return new Request(`${ADMIN_ORIGIN}${path}`, {
     method,
     headers,
-    ...(method === 'POST' && init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+    ...(method !== 'GET' && init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
   });
 }
 
@@ -234,4 +307,40 @@ export async function fullLogin(
   );
   if (totp.status !== 200) throw new Error(`totp failed: ${totp.status}`);
   return { cookie: cookieOf(totp) ?? '' };
+}
+
+/** Route context as Next passes it to a dynamic route. */
+export const withId = (id: string) => ({ params: Promise.resolve({ id }) });
+
+let adminCounter = 0;
+/**
+ * A signed-in staff member of `role` (a custom role is created on first use). The session is
+ * freshly verified, so step-up routes work until the clock advances past 10 minutes.
+ */
+export async function signedIn(
+  env: StaffEnv,
+  role: string,
+  permissions?: readonly string[],
+): Promise<{ id: string; email: string; password: string; cookie: string }> {
+  if (permissions) {
+    await createRole(env, role, permissions).catch(() => undefined);
+  }
+  const user = await createStaff(env, { role, email: uniqueEmail(`adm${++adminCounter}`) });
+  const { cookie } = await fullLogin(env, user);
+  return { ...user, cookie };
+}
+
+/** Moves the clock past the step-up window and refreshes it with a TOTP code. */
+export async function refreshStepUp(
+  env: StaffEnv,
+  user: { id: string; cookie: string },
+): Promise<void> {
+  env.clock.advance(30_000);
+  const res = await env.routes.stepUp(
+    adminRequest('/api/v1/admin/auth/step-up', {
+      body: { totpCode: await currentCode(env, user.id) },
+      cookie: user.cookie,
+    }),
+  );
+  if (res.status !== 200) throw new Error(`step-up failed: ${res.status}`);
 }

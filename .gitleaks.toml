@@ -1,0 +1,11 @@
+title = "MAGARA gitleaks config"
+
+[extend]
+useDefault = true
+
+# MG-058 (follows MG-055): src/server/shared/common-passwords.json is a bundled list of public
+# common passwords (SecLists, provenance in THIRD_PARTY_NOTICES.md). One entry matches the
+# generic-api-key rule; it is not a secret. Scope: this single file only, no rule is disabled.
+[allowlist]
+description = "Public common-password list (SecLists), MG-055 / MG-058"
+paths = ['''^src/server/shared/common-passwords\.json$''']

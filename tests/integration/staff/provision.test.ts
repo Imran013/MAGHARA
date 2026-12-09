@@ -8,6 +8,7 @@ import {
   staffSessions,
   staffUsers,
 } from '@/db/schema';
+import { sha256 } from '@/server/staff/tokens';
 import { runBootstrap, runRecover, type CliIo } from '../../../scripts/staff/cli';
 import { parseStaffCliEnv } from '../../../scripts/staff/env';
 import { ADMIN_ORIGIN } from '../../helpers/http';
@@ -287,6 +288,101 @@ describe('staff:recover', () => {
     expect(mine[0]?.actorType).toBe('system');
     expect(mine[0]?.metadata).toMatchObject({ via: 'cli' });
     void rateLimits;
+  });
+
+  describe('--issue-reset-link (lost password and lost 2FA)', () => {
+    const NEW_PASSWORD = 'operator issued unique passphrase 9137';
+    const confirm = (body: Record<string, unknown>) =>
+      env.routes.passwordResetConfirm(
+        adminRequest('/api/v1/admin/auth/password-reset/confirm', { body }),
+      );
+    const issue = async (email: string) => {
+      const c = capture();
+      const code = await run(
+        runRecover,
+        ['--email', email, '--confirm', email, '--issue-reset-link'],
+        c.io,
+      );
+      return { c, code, token: c.out[0]?.split('#t=')[1] ?? '' };
+    };
+
+    it('prints a one-time link to stdout only, resets 2FA, and the link resets the password with no second factor', async () => {
+      const owner = await createStaff(env, { role: 'Owner' });
+      const { cookie } = await fullLogin(env, owner);
+      const { c, code, token } = await issue(owner.email);
+      expect(code).toBe(0);
+      expect(c.out).toHaveLength(1);
+      expect(c.out[0]).toMatch(
+        new RegExp(`^${ADMIN_ORIGIN}/admin/sifre-berpasi#t=OP-[A-Z2-7]{52}$`),
+      );
+      expect(c.err.join('\n')).not.toContain(token);
+      const rows = await env.handle.db
+        .select()
+        .from(authTokens)
+        .where(eq(authTokens.staffUserId, owner.id));
+      expect(JSON.stringify(rows)).not.toContain(token);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.expiresAt.getTime() - rows[0]!.createdAt.getTime()).toBe(3600_000);
+
+      const res = await confirm({ token, newPassword: NEW_PASSWORD });
+      expect(res.status).toBe(200);
+      // Single use.
+      expect((await confirm({ token, newPassword: NEW_PASSWORD })).status).toBe(422);
+      // Old session dead, new password works (forced enrolment next).
+      const me = await env.routes.me(
+        adminRequest('/api/v1/admin/auth/me', { method: 'GET', cookie }),
+      );
+      expect(me.status).toBe(401);
+      const login = await env.routes.login(
+        adminRequest('/api/v1/admin/auth/login', {
+          body: { email: owner.email, password: NEW_PASSWORD },
+        }),
+      );
+      expect(login.status).toBe(200);
+      const audit = await env.handle.db
+        .select()
+        .from(auditLog)
+        .where(eq(auditLog.action, 'auth.staff.password_reset.completed'));
+      expect(audit.find((a) => a.entityId === owner.id)?.metadata).toMatchObject({ via: 'cli' });
+    });
+
+    it('the link expires after 1 hour', async () => {
+      const user = await createStaff(env, { role: 'Support' });
+      const { token } = await issue(user.email);
+      env.clock.advance(61 * 60_000);
+      expect((await confirm({ token, newPassword: NEW_PASSWORD })).status).toBe(422);
+    });
+
+    it('is bound to its purpose: the operator prefix cannot be added to a mailed token, and the link is no invite token', async () => {
+      const user = await createStaff(env, { role: 'Support' });
+      // A self-service style token (no TOTP: planted) is refused, and "OP-" + it is simply unknown.
+      const mailed = 'C'.repeat(52);
+      await env.handle.db.insert(authTokens).values({
+        purpose: 'password_reset',
+        tokenHash: sha256(mailed),
+        staffUserId: user.id,
+        createdAt: env.clock.now,
+        expiresAt: new Date(env.clock.now.getTime() + 3600_000),
+      });
+      expect((await confirm({ token: mailed, newPassword: NEW_PASSWORD })).status).toBe(422);
+      expect((await confirm({ token: `OP-${mailed}`, newPassword: NEW_PASSWORD })).status).toBe(
+        422,
+      );
+      const { token } = await issue(user.email);
+      const accept = await env.routes.inviteAccept(
+        adminRequest('/api/v1/admin/auth/invite/accept', {
+          body: { token, newPassword: NEW_PASSWORD },
+        }),
+      );
+      expect(accept.status).toBe(422);
+    });
+
+    it('refuses accounts that are not active and prints nothing', async () => {
+      const disabled = await createStaff(env, { role: 'Support', status: 'disabled' });
+      const { c, code } = await issue(disabled.email);
+      expect(code).toBe(1);
+      expect(c.out).toEqual([]);
+    });
   });
 
   it('reports an unknown email without leaking anything else', async () => {

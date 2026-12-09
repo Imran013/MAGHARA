@@ -41,4 +41,4 @@
 | Q-33 | Brand list per category, and are some products sold **only inside boxes** (not as single gifts)? | Brands entered in admin (Q-02 demo seed includes `[DEMO]` brands); every standard product is sold separately unless admin unticks `soldSeparately` (box-only items must be box-eligible) | Admin → Catalog → Brands / Products | No |
 
 ## Answered
-_None yet._
+- **2026-12-09 — owner decision on all of Q-01..Q-33:** the owner has no answers yet and instructed the team to build with the interim defaults above, exactly as listed ("sən özün bildiyin kimi düzəlt hamsın hələ ki, gələcəkdə fix edərik proddan əvvəl"). The defaults are therefore the **accepted working baseline** until go-live. Rules that still apply: every default stays admin-configurable (or config/content) and reversible; `[DEMO]` placeholders stay visibly marked; no paid service, deployment or legal text is treated as final. **Before production** the Team Lead re-asks every row marked Go-live (Q-01..06, 09, 12..14, 16, 18, 19, 31) and the go-live checklist (M11) blocks real orders until they are answered. Q-20 is effectively answered: GitHub private repository + GitHub Actions are in use.

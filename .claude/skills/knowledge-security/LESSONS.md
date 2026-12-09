@@ -95,3 +95,6 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: tests/integration/http/route-platform.test.ts::host gate reads the Host header, not request.url (Next 16 listen host)
 - Files: `src/` route platform host gate and CSRF code; `tests/integration/http/route-platform.test.ts`
 - Verified by: security-engineer (MG-029)
+
+### LES-016 (pointer) — Pin and test scanner config against the exact CI scanner version
+Full entry: `knowledge-devops/LESSONS.md`. A secret-scan allowlist must be proven narrow with a defaults-only control scan and a planted non-`EXAMPLE` key, run with the exact CI scanner version.

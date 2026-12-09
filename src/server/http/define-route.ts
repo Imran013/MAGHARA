@@ -5,7 +5,7 @@ import type { PermissionCode } from '@/db/seed/catalog';
 import { ConfigError, decodeSecretKey, getConfig } from '../config';
 import { ANONYMOUS, type Ctx, type Db } from '../context';
 import { authenticateStaff, type StaffAccess } from '../staff';
-import { AppError, systemClock, type Clock } from '../shared';
+import { AppError, pgViolation, systemClock, type Clock } from '../shared';
 import { isJsonContentType, readJsonBody } from './body';
 import { assertCsrf, isUnsafeMethod } from './csrf';
 import { resolveClientIp } from './client-ip';
@@ -169,18 +169,6 @@ function configFailure(error: unknown, requestId: string): Response {
   return problemResponse({ origin: null, slug: 'internal', requestId });
 }
 
-/** Walks `cause` chains (Drizzle wraps driver errors) looking for a SQLSTATE and message. */
-function pgViolation(error: unknown): { code: string; message: string } | undefined {
-  for (let e: unknown = error, i = 0; e && typeof e === 'object' && i < 5; i++) {
-    const { code, message, cause } = e as { code?: unknown; message?: unknown; cause?: unknown };
-    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) {
-      return { code, message: typeof message === 'string' ? message : '' };
-    }
-    e = cause;
-  }
-  return undefined;
-}
-
 /**
  * The deferred last-Owner trigger raises 23514 at COMMIT (MG-049 note): a client-safe conflict,
  * not a 500. Nothing from the database message is forwarded.
@@ -198,6 +186,8 @@ const WEBHOOK_PREFIX = '/api/v1/payments/webhooks/';
 export const PUBLIC_ADMIN_ROUTES: ReadonlySet<string> = new Set([
   '/api/v1/admin/auth/login',
   '/api/v1/admin/auth/invite/accept',
+  '/api/v1/admin/auth/password-reset',
+  '/api/v1/admin/auth/password-reset/confirm',
 ]);
 
 /** Thin route adapter: CSRF -> guards -> Zod input -> handler -> RFC 9457 errors, request id, log. */

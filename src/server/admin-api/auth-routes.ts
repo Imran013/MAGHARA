@@ -1,5 +1,9 @@
 import 'server-only';
 import {
+  staffPasswordResetConfirmBody,
+  staffPasswordResetRequestBody,
+} from '@/contracts/staff-admin';
+import {
   staffEnrollBody,
   staffInviteAcceptBody,
   staffLoginBody,
@@ -8,21 +12,24 @@ import {
   staffTotpBody,
   type StaffMe,
 } from '@/contracts/staff-auth';
-import type { Ctx, StaffPrincipal } from '../context';
 import { defineRoute, json, type RouteDeps } from '../http';
+import { getConfig } from '../config';
+import { getMailer, type Mailer } from '../mail';
 import { AppError } from '../shared';
+import { requestMeta, staffOf } from './common';
 import {
   acceptInvite,
   clearStaffCookie,
   confirmEnrollment,
+  confirmPasswordReset,
   getStaffAuthConfig,
   loginWithPassword,
   logout,
   readStaffCookie,
+  requestPasswordReset,
   staffCookie,
   startEnrollment,
   verifySecondFactor,
-  type AuthRequest,
   type CreatedSession,
   type StaffAuthConfig,
 } from '../staff';
@@ -32,27 +39,15 @@ export interface AdminAuthRouteOptions {
   readonly deps?: RouteDeps;
   /** Test seam: TOTP key material. Production reads `TOTP_ENC_KEY` lazily. */
   readonly auth?: StaffAuthConfig;
+  /** Test seam: outbound mail. Production uses the transport from validated config. */
+  readonly mailer?: Mailer;
 }
 
 const REJECTED = () => new AppError('unauthenticated', 'The credentials or code are not valid.');
 
-function requestMeta(ctx: Ctx, request: Request, ip: string | undefined): AuthRequest {
-  return {
-    now: ctx.now(),
-    requestId: ctx.requestId,
-    ip,
-    userAgent: request.headers.get('user-agent') ?? undefined,
-  };
-}
-
 const withSession = (session: CreatedSession): HeadersInit => ({
   'set-cookie': staffCookie(session.token, session.maxAgeSeconds),
 });
-
-function staffOf(ctx: Ctx): StaffPrincipal {
-  if (!ctx.staff) throw new AppError('unauthenticated', 'Authentication required.');
-  return ctx.staff;
-}
 
 /**
  * HTTP adapters for `/api/v1/admin/auth/**` (api-contracts.md section 5.3). Thin: parse, call the
@@ -61,6 +56,8 @@ function staffOf(ctx: Ctx): StaffPrincipal {
 export function createAdminAuthRoutes(options: AdminAuthRouteOptions = {}) {
   const deps = options.deps ? { deps: options.deps } : {};
   const cfg = (): StaffAuthConfig => options.auth ?? getStaffAuthConfig();
+  const mailer = (): Mailer => options.mailer ?? getMailer();
+  const adminOrigin = (): string => options.deps?.adminOrigin ?? getConfig().ADMIN_ORIGIN;
 
   const login = defineRoute({
     route: '/api/v1/admin/auth/login',
@@ -216,5 +213,75 @@ export function createAdminAuthRoutes(options: AdminAuthRouteOptions = {}) {
     },
   });
 
-  return { login, totp, enroll, recovery, stepUp, logout: logoutRoute, me, inviteAccept };
+  const passwordReset = defineRoute({
+    route: '/api/v1/admin/auth/password-reset',
+    auth: 'public',
+    input: { body: staffPasswordResetRequestBody },
+    ...deps,
+    handler: async ({ ctx, request, body, clientIp }) => {
+      await requestPasswordReset(
+        ctx.db,
+        cfg(),
+        requestMeta(ctx, request, clientIp),
+        {
+          mailer: mailer(),
+          adminOrigin: adminOrigin(),
+          onMailError: (errorType) =>
+            ctx.logger.error({ event: 'staff.reset_mail_failed', errorType }, 'reset mail failed'),
+        },
+        body,
+      );
+      // Always the same answer (SEC-29): the caller learns nothing about the address.
+      return json({ state: 'accepted' }, { status: 202 });
+    },
+  });
+
+  const passwordResetConfirm = defineRoute({
+    route: '/api/v1/admin/auth/password-reset/confirm',
+    auth: 'public',
+    input: { body: staffPasswordResetConfirmBody },
+    ...deps,
+    handler: async ({ ctx, request, body, clientIp }) => {
+      const result = await confirmPasswordReset(
+        ctx.db,
+        cfg(),
+        requestMeta(ctx, request, clientIp),
+        {
+          mailer: mailer(),
+          adminOrigin: adminOrigin(),
+          onMailError: (errorType) =>
+            ctx.logger.error({ event: 'staff.reset_mail_failed', errorType }, 'reset mail failed'),
+        },
+        body,
+      );
+      if (!result.ok) {
+        if (result.reason === 'invalid_code') throw REJECTED();
+        const pointer =
+          result.reason === 'invalid_token'
+            ? '/body/token'
+            : result.reason === 'second_factor_required'
+              ? '/body/totpCode'
+              : '/body/newPassword';
+        const code = result.reason === 'second_factor_required' ? 'required' : result.reason;
+        throw new AppError('validation', 'Request validation failed.', [
+          { pointer, code, message: 'Dəyər düzgün deyil.' },
+        ]);
+      }
+      // Not signed in automatically; every session was revoked.
+      return json({ state: 'password-reset' });
+    },
+  });
+
+  return {
+    login,
+    totp,
+    enroll,
+    recovery,
+    stepUp,
+    logout: logoutRoute,
+    me,
+    inviteAccept,
+    passwordReset,
+    passwordResetConfirm,
+  };
 }

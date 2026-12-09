@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-015**
+**Next ID: LES-017**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs.
 
@@ -23,3 +23,4 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-013 | Red CI: base-image user collision, exit-1 stubs, unformatted YAML, transitive dev advisory override | devops | MG-050 | knowledge-devops/LESSONS.md | 2026-12-09 | active |
 | LES-014 | Deferred last-row guard trigger must refuse REPEATABLE READ | database | MG-049 | knowledge-database/LESSONS.md | 2026-12-09 | active |
 | LES-015 | Removing a tool from an image breaks its callers in compose, scripts and docs | devops | MG-054 | knowledge-devops/LESSONS.md | 2026-12-09 | active |
+| LES-016 | Pin and test scanner config against the exact CI scanner version | devops, security | MG-058 | knowledge-devops/LESSONS.md (pointer: knowledge-security) | 2026-12-09 | active |
