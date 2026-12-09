@@ -10,6 +10,10 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    ignore:
+      # Major upgrades change the stack fixed in ADR-001..014: an architect-reviewed task, not an automatic PR (MG-048).
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies, ci]
 
   - package-ecosystem: npm
@@ -19,6 +23,10 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    ignore:
+      # Major upgrades change the stack fixed in ADR-001..014: an architect-reviewed task, not an automatic PR (MG-048).
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies]
 
   # Dockerfile base images (node) and the backup image's base (postgres).
@@ -31,6 +39,10 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    ignore:
+      # Major upgrades change the stack fixed in ADR-001..014: an architect-reviewed task, not an automatic PR (MG-048).
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies, docker]
 
   # Image references in compose.yaml (postgres, caddy).
@@ -41,4 +53,8 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    ignore:
+      # Major upgrades change the stack fixed in ADR-001..014: an architect-reviewed task, not an automatic PR (MG-048).
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies, docker]
