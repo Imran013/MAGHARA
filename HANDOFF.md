@@ -1,7 +1,7 @@
 # MAĞARA — Session Handoff
 
 > **Every new session reads this file first.** It is the single source of truth for project state. The Team Lead updates it after every milestone, at safe checkpoints, and before ending a session.
-> Last updated: 2026-12-09 (session #3) · by Team Lead · checkpoint: M0 foundation committed and pushed (owner approved commit + push 2026-12-09). MG-020, MG-042..045 done. Next: lesson for MG-020, M0 QA close-out, follow-ups in §17.
+> Last updated: 2026-12-09 (end of session #3) · by Team Lead · checkpoint: M0 closed and pushed (853e1e3, efa9951, fc2415e). No agents running. M1 task MG-049 (DBA migration 0003) is `todo` — agent was stopped before writing files; dispatch fresh.
 
 ## 1. Objective and scope
 Production-ready Azerbaijani-language (AZN) e-commerce site for men's gifts and gift boxes: storefront, catalog, guided gift discovery, custom gift box builder, search, cart, checkout with sandbox online payment, delivery, customer accounts, orders and tracking, promotions, legal pages, and a full RBAC admin panel with audit log and real analytics.
@@ -113,13 +113,13 @@ LES-001..012 recorded (LES-012 Next 16.5.1 not-found shell endless prefetch; LES
 - Team status: `node .claude/team/bin/team-status.mjs` · Hook tests: `node .claude/hooks/test/hooks.test.mjs`
 - Keep-awake: `caffeinate -ims` (display may sleep, system must not) — restart it in a new session while the team works.
 
-## 17. Exact next steps (session #3, 2026-12-09)
-1. Restart keep-awake: `caffeinate -ims` (background). Read this file; `node .claude/team/bin/team-status.mjs`.
-2. DONE in session #3: MG-020 (verified security-engineer; stopgap prefetch={false} in the not-found tree, root cause in Next 16.5.1), MG-042 (DECISIONS clarifications ADR-020/021), MG-043 (schema docs), MG-044 (az formats, brand.md §9, NFR-09), MG-045 (formatDateShort/formatDateTime/formatDateTimeShort).
-3. DONE: MG-046 LES-012 recorded (knowledge-frontend).
-4. MG-020 follow-ups (LOW): the browser regression test is skipped in CI (the test job runs before build) → run it after build or move it to Playwright `tests/e2e/**` (devops/qa); debugPort reuse + fetch timeout in not-found-prefetch.test.ts; next.config.ts:15 comment still mentions HSTS; consider `agentRules: false` (next dev writes AGENTS.md); devops runbook note on loopback HOSTNAME 307 loop (finding 3).
-5. M0 close-out (MG-047, qa-engineer RUNNING): all gates (lint, typecheck, `npm test`, `npm run test:pg`, build, `npm run i18n:check`, test-failure.sh). Commit fixes locally; push needs owner approval each time.
-6. MG-043 minors for the M-analytics migration task: verify-restore consent_record trigger check, CI EXECUTE test scope (non-extension, mg_owner-owned), ALTER DEFAULT PRIVILEGES in public.
-7. Small follow-ups: backend LOW lint gaps from MG-029 (eslint.config.mjs is free now that MG-020 is closed); runbook note: reverse proxy must forward the original Host; seo-engineer confirms en route segments + empty-body 404 HTML; optional PG_SHARED_DB_FILES guard; MG-022 final security confirmation; vitest `server.deps.inline: ['next-intl']` lesson candidate.
-8. Then M1 (identity, staff 2FA, RBAC, audit) per backlog.
-9. Owner/legal open: Q-31 alcohol/tobacco licensing + age verification; legal review for ADR-021 and audit_log IP; Q-32 English content; Q-33 brands/box-only items.
+## 17. Exact next steps (end of session #3, 2026-12-09 — no agents running)
+1. Restart keep-awake `caffeinate -ims` if not running. Read this file; `node .claude/team/bin/team-status.mjs`.
+2. DONE in session #3: MG-020 (LES-012), MG-042, MG-043, MG-044, MG-045, MG-046, MG-047 (M0 all gates green: lint, typecheck, npm test 433/0, test:pg 446/0, build, i18n:check, backup test-failure, not-found browser test), MG-048 (Dependabot PRs #1–#3 closed, semver-major ignored). Pushed to origin/main with owner approval (repo is private).
+3. Check the first GitHub CI runs on main (`gh run list --branch main --workflow CI`): 853e1e3 and fc2415e were still running at handoff. If red → devops-engineer task (e.g. gitleaks needs `GITLEAKS_LICENSE`; the not-found browser test is skipped in CI because the test job runs before build).
+4. M1 plan (prompt-engineer output in session #3): A **MG-049** DBA migration 0003 (task file ready, dispatch fresh "Task: MG-049") → B backend staff auth S1.1–S1.4 + `staff:bootstrap`/`staff:recover` CLIs (verifier security-engineer) → C backend customer auth S1.6–S1.9 (decide the local breached-password list source with security-engineer) → D frontend admin shell S1.5 + staff/customer login pages. Email = ADR-014. Verifiers get only changed hunks (owner rule, §10).
+5. M0 gaps (LOW): `docker compose up` health (S0.8); axe/e2e not set up (`test:a11y`, `test:e2e` stubs — S0.10); clean `npm ci`.
+6. MG-020 follow-ups (LOW): run the browser test after build in CI or move it to Playwright; debugPort reuse + fetch timeout in not-found-prefetch.test.ts; next.config.ts:15 HSTS comment; `agentRules: false`; runbook note on loopback HOSTNAME 307 loop.
+7. MG-043 minors for the M-analytics migration: verify-restore consent_record trigger check; CI EXECUTE test scope; ALTER DEFAULT PRIVILEGES in public.
+8. Small follow-ups: backend LOW lint gaps (MG-029); runbook: reverse proxy forwards original Host; seo-engineer confirms en route segments + empty-body 404 HTML; PG_SHARED_DB_FILES guard; MG-022 final security confirmation; vitest `server.deps.inline: ['next-intl']` lesson candidate.
+9. Owner/legal open: Q-31 alcohol/tobacco licensing + age verification; legal review for ADR-021 and audit_log IP; Q-32 English content; Q-33 brands/box-only items. Untracked on purpose: `hdr.json`, `Learning.code-workspace`.
