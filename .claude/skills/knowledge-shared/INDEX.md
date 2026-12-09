@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-012**
+**Next ID: LES-013**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs.
 
@@ -19,3 +19,4 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-009 | Pooled connection session settings leak into the migrator and abort the advisory-lock wait | database | MG-028 | knowledge-database/LESSONS.md | 2026-12-09 | active |
 | LES-010 | Parallel test files on one shared real-PG database collide on concurrent GRANTs | database | MG-036 | knowledge-database/LESSONS.md | 2026-12-09 | active |
 | LES-011 | Verify scripted edits actually applied before reporting them | process | MG-039 | knowledge-shared/LESSONS.md | 2026-12-09 | active |
+| LES-012 | Next 16.5.1 not-found shell endlessly prefetches rewritten links | frontend | MG-020 | knowledge-frontend/LESSONS.md | 2026-12-09 | active |

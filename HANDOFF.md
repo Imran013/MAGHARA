@@ -102,7 +102,7 @@ M0 migrations 0000–0002 (platform schema) with a custom migrator (advisory loc
 - Browser: headless Chromium works now (sandbox off); Playwright 1.65.2 in scratchpad was used for mockup screenshots. Project e2e not set up yet (MG-020+).
 
 ## 14. Skill updates
-LES-001..011 recorded (LES-010 concurrent GRANTs on shared test DB; LES-011 verify scripted edits; LES-007 bash set -e; LES-008 Next 16 request.url = listen host → gate on Host header; LES-009 pool session settings leak into migrator). Next LES-012. Candidate after ADR-021 implementation: pino redaction has no prefix wildcards. Curate via skills-engineer, then mark drafts processed in `.claude/team/state/lesson-drafts.json`.
+LES-001..012 recorded (LES-012 Next 16.5.1 not-found shell endless prefetch; LES-010 concurrent GRANTs on shared test DB; LES-011 verify scripted edits; LES-007 bash set -e; LES-008 Next 16 request.url = listen host → gate on Host header; LES-009 pool session settings leak into migrator). Next LES-013. Candidate after ADR-021 implementation: pino redaction has no prefix wildcards. Curate via skills-engineer, then mark drafts processed in `.claude/team/state/lesson-drafts.json`.
 
 ## 15. Recent changes and commits
 - `d38f685` team setup · `eab47b3` Phases 1–3 docs · next commit: M0 foundation (code + docs through MG-045), pushed to origin/main with owner approval 2026-12-09. Not committed on purpose: `hdr.json` (debug artifact) and `Learning.code-workspace` (owner's personal workspace).
@@ -116,9 +116,9 @@ LES-001..011 recorded (LES-010 concurrent GRANTs on shared test DB; LES-011 veri
 ## 17. Exact next steps (session #3, 2026-12-09)
 1. Restart keep-awake: `caffeinate -ims` (background). Read this file; `node .claude/team/bin/team-status.mjs`.
 2. DONE in session #3: MG-020 (verified security-engineer; stopgap prefetch={false} in the not-found tree, root cause in Next 16.5.1), MG-042 (DECISIONS clarifications ADR-020/021), MG-043 (schema docs), MG-044 (az formats, brand.md §9, NFR-09), MG-045 (formatDateShort/formatDateTime/formatDateTimeShort).
-3. skills-engineer: record LES-012 from MG-020 (draft in the security-engineer report, summarised in the MG-020 log): Next 16.5.1 not-found shell re-prefetches rewritten links; every 404/error page needs a browser request-count check that runs after build.
+3. DONE: MG-046 LES-012 recorded (knowledge-frontend).
 4. MG-020 follow-ups (LOW): the browser regression test is skipped in CI (the test job runs before build) → run it after build or move it to Playwright `tests/e2e/**` (devops/qa); debugPort reuse + fetch timeout in not-found-prefetch.test.ts; next.config.ts:15 comment still mentions HSTS; consider `agentRules: false` (next dev writes AGENTS.md); devops runbook note on loopback HOSTNAME 307 loop (finding 3).
-5. M0 close-out: qa-engineer runs all gates (lint, typecheck, `npm test`, `npm run test:pg`, build, `npm run i18n:check`, test-failure.sh). Commit fixes locally; push needs owner approval each time.
+5. M0 close-out (MG-047, qa-engineer RUNNING): all gates (lint, typecheck, `npm test`, `npm run test:pg`, build, `npm run i18n:check`, test-failure.sh). Commit fixes locally; push needs owner approval each time.
 6. MG-043 minors for the M-analytics migration task: verify-restore consent_record trigger check, CI EXECUTE test scope (non-extension, mg_owner-owned), ALTER DEFAULT PRIVILEGES in public.
 7. Small follow-ups: backend LOW lint gaps from MG-029 (eslint.config.mjs is free now that MG-020 is closed); runbook note: reverse proxy must forward the original Host; seo-engineer confirms en route segments + empty-body 404 HTML; optional PG_SHARED_DB_FILES guard; MG-022 final security confirmation; vitest `server.deps.inline: ['next-intl']` lesson candidate.
 8. Then M1 (identity, staff 2FA, RBAC, audit) per backlog.
