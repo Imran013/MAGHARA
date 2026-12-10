@@ -252,12 +252,39 @@ describe('email verification', () => {
     expect(ok.status).toBe(200);
     expect(ok.headers.get('set-cookie')).toBeNull();
     expect((await rowOf(email))?.emailVerifiedAt).toEqual(env.clock.now);
+    expect(await ok.json()).toEqual({ state: 'email-verified', alreadyVerified: false });
+    // The used link of an account that is verified now answers neutrally instead of failing.
     const replay = await verify(token);
-    expect(replay.status).toBe(422);
-    expect((await problemOf(replay)).errors?.[0]).toMatchObject({
-      pointer: '/body/token',
-      code: 'invalid_token',
-    });
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toEqual({ state: 'email-verified', alreadyVerified: true });
+  });
+
+  it('an expired link of an already verified account is neutral; of an unverified one it fails', async () => {
+    const email = customerEmail();
+    await register(registerBodyFor(email));
+    const token = await mailToken(env, email);
+    env.clock.advance(25 * 3600_000);
+    expect((await verify(token)).status).toBe(422);
+    await env.handle.db
+      .update(customers)
+      .set({ emailVerifiedAt: env.clock.now })
+      .where(eq(customers.email, email));
+    const res = await verify(token);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ state: 'email-verified', alreadyVerified: true });
+  });
+
+  it('mails the verification link under the stored locale prefix (en under /en, az unprefixed)', async () => {
+    const enEmail = customerEmail();
+    await register({ ...registerBodyFor(enEmail), locale: 'en' });
+    await settle();
+    expect(sentTo(enEmail).at(-1)?.text).toContain('/en/hesab/tesdiq#t=');
+    const azEmail = customerEmail();
+    await register(registerBodyFor(azEmail));
+    await settle();
+    const azText = sentTo(azEmail).at(-1)?.text ?? '';
+    expect(azText).toContain('/hesab/tesdiq#t=');
+    expect(azText).not.toContain('/en/');
   });
 
   it('rejects an expired token', async () => {
@@ -290,7 +317,12 @@ describe('email verification', () => {
     await register(registerBodyFor(email));
     const token = await mailToken(env, email);
     const results = await Promise.all([verify(token), verify(token)]);
-    expect(results.map((r) => r.status).sort()).toEqual([200, 422]);
+    // Exactly one request consumes the token; the loser sees the neutral already-verified state.
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    const flags = (await Promise.all(results.map((r) => r.json()))).map(
+      (b) => (b as { alreadyVerified: boolean }).alreadyVerified,
+    );
+    expect(flags.sort()).toEqual([false, true]);
   });
 
   it('resend: needs a session, voids the old token, mails a new one, 1/min per account', async () => {

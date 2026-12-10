@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog } from '@/db/schema';
+import { auditLog, customers } from '@/db/schema';
 import {
   adminRequest,
   createStaffEnv,
@@ -113,6 +113,59 @@ describe('audit viewer output', () => {
     const none = await page(auditor.cookie, `?actorId=${A1}&action=staff.user.disabled`);
     expect(none.items).toHaveLength(0);
     expect(none.nextCursor).toBeNull();
+  });
+});
+
+describe('audit viewer actor search', () => {
+  it('matches the actor name or email case-insensitively and treats wildcards literally', async () => {
+    const mine = await page(auditor.cookie, `?actorId=${reader.id}&limit=200`);
+    expect(mine.items.length).toBeGreaterThan(0);
+    const byEmail = await page(
+      auditor.cookie,
+      `?actorQ=${encodeURIComponent(reader.email.toUpperCase())}&limit=200`,
+    );
+    expect(byEmail.items.length).toBe(mine.items.length);
+    expect(byEmail.items.every((i) => i.actorId === reader.id)).toBe(true);
+    expect((await page(auditor.cookie, '?actorQ=%25')).items).toHaveLength(0);
+    expect((await page(auditor.cookie, '?actorQ=_')).items).toHaveLength(0);
+    expect((await list(auditor.cookie, '?actorQ=')).status).toBe(422);
+    expect((await list(auditor.cookie, `?actorQ=${'a'.repeat(101)}`)).status).toBe(422);
+  });
+
+  it('resolves customer actors only for a principal with customers.read', async () => {
+    const [cust] = await env.handle.db
+      .insert(customers)
+      .values({
+        email: 'audit-cust@example.test',
+        fullName: 'Audit Customer',
+        passwordHash: 'not-a-real-hash',
+        termsAcceptedAt: env.clock.now,
+      })
+      .returning({ id: customers.id });
+    await env.handle.db.insert(auditLog).values({
+      actorType: 'customer',
+      actorId: cust!.id,
+      action: 'auth.customer.login',
+      entityType: 'customer',
+      entityId: cust!.id,
+    });
+    const both = await signedIn(env, 'Audit and customers', ['audit.read', 'customers.read']);
+    const q = `?actorQ=${encodeURIComponent('AUDIT-CUST@EXAMPLE')}&limit=200`;
+    expect((await page(auditor.cookie, q)).items).toHaveLength(0);
+    const withRead = await page(both.cookie, q);
+    expect(withRead.items.length).toBeGreaterThan(0);
+    expect(withRead.items.every((i) => i.actorId === cust!.id)).toBe(true);
+  });
+
+  it('a cursor issued under one actorQ is rejected under another', async () => {
+    const q = encodeURIComponent(reader.email);
+    const first = await page(auditor.cookie, `?actorQ=${q}&limit=1`);
+    if (first.nextCursor === null) return;
+    const res = await list(
+      auditor.cookie,
+      `?actorQ=${encodeURIComponent(auditor.email)}&limit=1&cursor=${encodeURIComponent(first.nextCursor)}`,
+    );
+    expect(res.status).toBe(422);
   });
 });
 

@@ -173,9 +173,9 @@ export function createCustomerAuthRoutes(options: CustomerAuthRouteOptions = {})
     input: { body: verifyEmailBody },
     ...deps,
     handler: async ({ ctx, request, body, clientIp }) => {
-      const ok = await confirmEmailVerification(ctx.db, meta(ctx, request, clientIp), body);
-      if (!ok) throw validation('/body/token', 'invalid_token');
-      return json({ state: 'email-verified' });
+      const result = await confirmEmailVerification(ctx.db, meta(ctx, request, clientIp), body);
+      if (result === 'invalid') throw validation('/body/token', 'invalid_token');
+      return json({ state: 'email-verified', alreadyVerified: result === 'already_verified' });
     },
   });
 

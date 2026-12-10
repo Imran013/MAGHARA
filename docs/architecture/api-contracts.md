@@ -102,7 +102,7 @@ Seeded roles (Q-10 defaults, editable): **Owner** (all permissions, resolved in 
 | POST `/auth/register` | public | register; generic response | S1.6 |
 | POST `/auth/login` · POST `/auth/logout` | public / customer | session | S1.7 |
 | POST `/auth/password-reset` · POST `/auth/password-reset/confirm` | public | reset flow (token from the link fragment, sent in the body) | S1.8 |
-| POST `/auth/verify-email` · POST `/auth/verify-email/resend` | public / customer | verification | S1.9 |
+| POST `/auth/verify-email` · POST `/auth/verify-email/resend` | public / customer | verification. Verify answers `200 {state:'email-verified', alreadyVerified}`: a used or expired link of an already verified account is neutral (`alreadyVerified: true`), any other bad link is 422. Resend always answers 202 (verified account: no mail), limited per IP, email and account; mail links honour the stored locale (`/en` prefix for English) | S1.9 |
 | GET/PATCH `/account` | customer | profile (incl. `preferredLocale` `az`\|`en`, ADR-022), marketing consent (email is not patchable here) | S7.1 |
 | POST `/account/email-change` · POST `/auth/email-change/confirm` | customer (current password) / public (token) | start email change (token mailed to the new address, notice to the old); confirm applies it | S7.1 |
 | POST `/account/password` | customer | change password | S7.1 |
@@ -125,9 +125,9 @@ Host CLIs (no HTTP surface, ADR-018): `npm run staff:bootstrap -- --email <e>` (
 ### 5.4 Admin (all `staff:<permission>`; every mutation audited)
 | Resource | Endpoints | Permission (read / write) | Stories |
 |---|---|---|---|
-| Staff users | `/admin/staff` CRUD, `/admin/staff/{id}/disable`, `/admin/staff/{id}/unlock`, `/admin/staff/{id}/reset-2fa`, `/admin/staff/{id}/sessions/revoke`, POST `/admin/staff/invitations` | `staff.read` / `staff.manage`; invite, disable, unlock, reset-2fa, role assignment **step-up** | S1.3 |
+| Staff users | `/admin/staff` CRUD (list filters: `status`, `roleId`, `q` = name/email substring, case-insensitive, 1-100 chars), `/admin/staff/{id}/disable`, `/admin/staff/{id}/unlock`, `/admin/staff/{id}/reset-2fa`, `/admin/staff/{id}/sessions/revoke`, POST `/admin/staff/invitations` | `staff.read` / `staff.manage`; invite, disable, unlock, reset-2fa, role assignment **step-up** | S1.3 |
 | Roles | `/admin/roles` CRUD, GET `/admin/permissions` | `staff.read` / `staff.manage`; create/edit **step-up**; Owner role read-only | S1.2 |
-| Audit log | GET `/admin/audit-log` (filters actor, entity, action, date) | `audit.read` | S1.4 |
+| Audit log | GET `/admin/audit-log` (filters `actorId`, `actorQ` = actor name/email substring, entity, action, date) | `audit.read` | S1.4 |
 | Categories | `/admin/categories` CRUD, PUT `/admin/categories/order`; fields `ageRestricted` (set true: `catalog.write`; any write that makes an effectively restricted category not restricted — clearing the flag, reparenting out of a restricted subtree — `catalog.publish` + **step-up**, else 401 `two-factor-required`, audited with before/after effective restriction) and `restrictedSalesEnabled` (turning on: `catalog.publish` + **step-up**; turning off: `catalog.write`, fast stop) (ADR-022 §4) | `catalog.read` / `catalog.write` | S2.1, S2.10 |
 | Brands | `/admin/brands` CRUD (delete blocked while referenced) (ADR-022) | `catalog.read` / `catalog.write` | S2.9 |
 | Attributes | `/admin/attributes` CRUD, `/admin/attributes/{id}/options` CRUD + order | `catalog.read` / `catalog.write` | S2.2 |

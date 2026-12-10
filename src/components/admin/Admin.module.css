@@ -252,3 +252,35 @@
   padding: 0;
   list-style: none;
 }
+
+/* Dashboard shortcut cards (admin home). */
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--mg-space-3);
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+.card {
+  display: grid;
+  gap: var(--mg-space-1);
+  min-height: var(--mg-target-admin);
+  padding: var(--mg-space-3) var(--mg-space-4);
+  border: 1px solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+.card:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.cardHint {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.sectionTitle {
+  font-size: var(--mg-text-md);
+  margin: 0 0 var(--mg-space-3);
+}

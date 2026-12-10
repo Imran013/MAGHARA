@@ -1,5 +1,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { SessionGuard } from '@/components/admin/SessionGuard';
+import { StepUpProvider } from '@/components/admin/StepUp';
 import { isSignedOutError } from '@/components/admin/session-gate';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { getConfig } from '@/server/config';
@@ -36,7 +38,10 @@ export default async function AdminShellLayout({ children }: { children: ReactNo
       permissions={[...principal.permissions].sort()}
       showEnvBadge={getConfig().APP_ENV !== 'production'}
     >
-      {children}
+      <StepUpProvider>
+        <SessionGuard />
+        {children}
+      </StepUpProvider>
     </AdminShell>
   );
 }

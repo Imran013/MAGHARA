@@ -3,9 +3,11 @@ import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import type { AuditEntryDto, Page } from '@/contracts/staff-admin';
+import { auditActionLabel, KNOWN_AUDIT_ACTIONS } from './audit-labels';
 import {
   buildSearch,
   auditDiff,
+  cleanSearch,
   isRangeInverted,
   isUuid,
   localToIso,
@@ -19,16 +21,18 @@ import { ErrorState, LoadingRows } from './admin-states';
 import { useAdminQuery } from './use-admin-query';
 import styles from './Admin.module.css';
 
-const FILTER_KEYS = ['actor', 'action', 'entityType', 'entityId', 'from', 'to'] as const;
+const FILTER_KEYS = ['actor', 'actorQ', 'action', 'entityType', 'entityId', 'from', 'to'] as const;
 type FilterKey = (typeof FILTER_KEYS)[number];
 const API_KEY: Record<FilterKey, string> = {
   actor: 'actorId',
+  actorQ: 'actorQ',
   action: 'action',
   entityType: 'entityType',
   entityId: 'entityId',
   from: 'from',
   to: 'to',
 };
+const ACTION_LIST_ID = 'audit-action-codes';
 
 /** Read-only audit viewer: URL-held filters and cursor paging; the drawer shows metadata and diff. */
 export function AuditLog() {
@@ -38,6 +42,7 @@ export function AuditLog() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const label = (code: string) => auditActionLabel(code, (key) => t(`actionLabels.${key}`));
 
   const filters = Object.fromEntries(
     FILTER_KEYS.map((key) => [key, params.get(key) ?? '']),
@@ -47,7 +52,12 @@ export function AuditLog() {
 
   const query = new URLSearchParams();
   for (const key of FILTER_KEYS) {
-    const value = key === 'from' || key === 'to' ? localToIso(filters[key]) : filters[key];
+    const value =
+      key === 'from' || key === 'to'
+        ? localToIso(filters[key])
+        : key === 'actorQ'
+          ? cleanSearch(filters[key])
+          : filters[key];
     if (value) query.set(API_KEY[key], value);
   }
   if (cursor) query.set('cursor', cursor);
@@ -78,7 +88,10 @@ export function AuditLog() {
     }
     setDraftError(null);
     const updates: Record<string, string | null> = { cursor: null, trail: null };
-    for (const key of FILTER_KEYS) updates[key] = draft[key] === '' ? null : draft[key];
+    for (const key of FILTER_KEYS) {
+      const value = key === 'actorQ' ? cleanSearch(draft[key]) : draft[key];
+      updates[key] = value === '' ? null : value;
+    }
     go(updates);
   }
 
@@ -114,11 +127,24 @@ export function AuditLog() {
           onChange={(value) => setDraft({ ...draft, actor: value })}
         />
         <FilterInput
+          id="audit-actor-q"
+          label={t('filterActorQ')}
+          value={draft.actorQ}
+          maxLength={100}
+          onChange={(value) => setDraft({ ...draft, actorQ: value })}
+        />
+        <FilterInput
           id="audit-action"
           label={t('filterAction')}
           value={draft.action}
+          list={ACTION_LIST_ID}
           onChange={(value) => setDraft({ ...draft, action: value })}
         />
+        <datalist id={ACTION_LIST_ID}>
+          {KNOWN_AUDIT_ACTIONS.map((code) => (
+            <option key={code} value={code} label={label(code)} />
+          ))}
+        </datalist>
         <FilterInput
           id="audit-type"
           label={t('filterEntityType')}
@@ -189,7 +215,10 @@ export function AuditLog() {
                         ? t('system')
                         : entry.actorId}
                     </td>
-                    <td>{entry.action}</td>
+                    <td>
+                      {label(entry.action)}
+                      <div className={styles.mono}>{entry.action}</div>
+                    </td>
                     <td className={styles.mono}>
                       {entry.entityType ?? '—'}
                       {entry.entityId ? ` · ${entry.entityId}` : ''}
@@ -258,12 +287,16 @@ function FilterInput({
   value,
   onChange,
   type = 'text',
+  maxLength,
+  list,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   type?: 'text' | 'datetime-local';
+  maxLength?: number;
+  list?: string;
 }) {
   return (
     <div className={styles.field}>
@@ -276,6 +309,8 @@ function FilterInput({
         type={type}
         value={value}
         autoComplete="off"
+        maxLength={maxLength}
+        list={list}
         onChange={(e) => onChange(e.target.value)}
       />
     </div>
@@ -298,7 +333,10 @@ function EntryDetail({
         <dt>{t('colAt')}</dt>
         <dd>{formatDate(entry.at)}</dd>
         <dt>{t('colAction')}</dt>
-        <dd className={styles.mono}>{entry.action}</dd>
+        <dd>
+          {auditActionLabel(entry.action, (key) => t(`actionLabels.${key}`))}
+          <div className={styles.mono}>{entry.action}</div>
+        </dd>
         <dt>{t('colActor')}</dt>
         <dd className={styles.mono}>{entry.actorId ?? t('system')}</dd>
         <dt>{t('colObject')}</dt>

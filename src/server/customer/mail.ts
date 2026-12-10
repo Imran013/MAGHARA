@@ -14,8 +14,9 @@ const greet = (name: string | null, locale: MailLocale) => {
   return name === null ? `${word},` : `${word} ${name},`;
 };
 
-const link = (origin: string, path: string, token?: string) =>
-  `${origin.replace(/\/+$/, '')}${path}${token === undefined ? '' : `#t=${token}`}`;
+/** ADR-022: az is unprefixed, en lives under `/en`; the link must land on the recipient's language. */
+const link = (origin: string, locale: MailLocale, path: string, token?: string) =>
+  `${origin.replace(/\/+$/, '')}${locale === 'en' ? '/en' : ''}${path}${token === undefined ? '' : `#t=${token}`}`;
 
 interface Who {
   to: string;
@@ -28,7 +29,7 @@ interface Who {
 export function verifyMail(
   input: Omit<Who, 'fullName'> & { appOrigin: string; token: string },
 ): MailMessage {
-  const url = link(input.appOrigin, VERIFY_PAGE, input.token);
+  const url = link(input.appOrigin, input.locale, VERIFY_PAGE, input.token);
   return input.locale === 'en'
     ? {
         to: input.to,
@@ -58,8 +59,8 @@ export function verifyMail(
 
 /** Sent to an existing account when someone registers with its address (SEC-25). */
 export function accountExistsMail(input: Who & { appOrigin: string }): MailMessage {
-  const login = link(input.appOrigin, LOGIN_PAGE);
-  const reset = link(input.appOrigin, RESET_PAGE);
+  const login = link(input.appOrigin, input.locale, LOGIN_PAGE);
+  const reset = link(input.appOrigin, input.locale, RESET_PAGE);
   return input.locale === 'en'
     ? {
         to: input.to,
@@ -90,7 +91,7 @@ export function accountExistsMail(input: Who & { appOrigin: string }): MailMessa
 }
 
 export function resetMail(input: Who & { appOrigin: string; token: string }): MailMessage {
-  const url = link(input.appOrigin, RESET_PAGE, input.token);
+  const url = link(input.appOrigin, input.locale, RESET_PAGE, input.token);
   return input.locale === 'en'
     ? {
         to: input.to,

@@ -53,7 +53,6 @@
     "navUsers": "İstifadəçilər",
     "navRoles": "Rollar",
     "navAudit": "Audit jurnalı",
-    "placeholder": "İdarəetmə paneli tezliklə hazır olacaq.",
     "signIn": {
       "heading": "İdarəetmə paneli",
       "email": "E-poçt",
@@ -204,7 +203,8 @@
       "nameLong": "Ad və soyad 120 simvoldan çox ola bilməz.",
       "emailExists": "Bu e-poçt ünvanı artıq istifadə olunur.",
       "rolesUnavailable": "Rollar yüklənmədi. Səhifəni yeniləyin.",
-      "twoFactorLink": "Yenidən doğrulama üçün daxil olun."
+      "twoFactorLink": "Yenidən doğrulama üçün daxil olun.",
+      "searchLabel": "Ad və ya e-poçt ilə axtar"
     },
     "roles": {
       "title": "Rollar",
@@ -295,7 +295,78 @@
       "unchanged": "dəyişməyib",
       "noDiff": "Dəyişiklik göstərilmir.",
       "noMetadata": "Metadata yoxdur.",
-      "system": "Sistem"
+      "system": "Sistem",
+      "filterActorQ": "İstifadəçi adı və ya e-poçt",
+      "actionLabels": {
+        "auth_customer_email_verified": "E-poçt təsdiqləndi (müştəri)",
+        "auth_customer_login_failed": "Müştəri girişi uğursuz oldu",
+        "auth_customer_login_locked": "Müştəri hesabı kilidləndi",
+        "auth_customer_login_ok": "Müştəri girişi",
+        "auth_customer_logout": "Müştəri çıxışı",
+        "auth_customer_logout_all": "Müştəri bütün sessiyalardan çıxdı",
+        "auth_customer_password_reset_completed": "Müştəri şifrəsi bərpa edildi",
+        "auth_customer_password_reset_requested": "Müştəri şifrə bərpası sorğusu",
+        "auth_customer_registered": "Müştəri qeydiyyatı",
+        "auth_customer_verification_resent": "Təsdiq e-poçtu yenidən göndərildi",
+        "auth_staff_bootstrap": "Heyət hesabının ilkin quraşdırılması",
+        "auth_staff_invite_accepted": "Heyət dəvəti qəbul edildi",
+        "auth_staff_login_failed": "Heyət girişi uğursuz oldu",
+        "auth_staff_login_locked": "Heyət hesabı kilidləndi",
+        "auth_staff_login_ok": "Heyət girişi",
+        "auth_staff_login_password_ok": "Heyət şifrəsi təsdiqləndi",
+        "auth_staff_logout": "Heyət çıxışı",
+        "auth_staff_password_reset_completed": "Heyət şifrəsi bərpa edildi",
+        "auth_staff_password_reset_requested": "Heyət şifrə bərpası sorğusu",
+        "auth_staff_recover": "Heyət hesabının bərpası",
+        "auth_staff_recovery_code_failed": "Bərpa kodu uğursuz oldu",
+        "auth_staff_recovery_code_used": "Bərpa kodu istifadə edildi",
+        "auth_staff_recovery_codes_generated": "Bərpa kodları yaradıldı",
+        "auth_staff_step_up_ok": "İki addımlı təsdiq (step-up)",
+        "auth_staff_totp_enrol_started": "2FA quraşdırması başladıldı",
+        "auth_staff_totp_enrolled": "2FA quraşdırıldı",
+        "auth_staff_totp_failed": "2FA kodu uğursuz oldu",
+        "customer_background_failed": "Fon işi uğursuz oldu",
+        "staff_invite_mail_failed": "Dəvət e-poçtu göndərilmədi",
+        "staff_last_owner_guard": "Son Sahibin qorunması",
+        "staff_reset_mail_failed": "Bərpa e-poçtu göndərilmədi",
+        "staff_role_created": "Rol yaradıldı",
+        "staff_role_deleted": "Rol silindi",
+        "staff_role_updated": "Rol yeniləndi",
+        "staff_user_disabled": "İstifadəçi deaktiv edildi",
+        "staff_user_enabled": "İstifadəçi aktivləşdirildi",
+        "staff_user_invite_resent": "Dəvət yenidən göndərildi",
+        "staff_user_invite_revoked": "Dəvət ləğv edildi",
+        "staff_user_invited": "İstifadəçi dəvət edildi",
+        "staff_user_role_changed": "İstifadəçinin rolu dəyişdirildi",
+        "staff_user_sessions_revoked": "İstifadəçinin sessiyaları bağlandı",
+        "staff_user_unlocked": "İstifadəçinin kilidi açıldı",
+        "staff_user_updated": "İstifadəçi məlumatı yeniləndi"
+      }
+    },
+    "dashboard": {
+      "name": "Ad",
+      "role": "Rol",
+      "shortcuts": "Bölmələr",
+      "noSections": "Bu bölmələrə giriş icazəniz yoxdur.",
+      "cards": {
+        "users": "Heyət hesabları, dəvətlər və sessiyalar",
+        "roles": "Rollar və icazə matrisi",
+        "audit": "Əməliyyat və təhlükəsizlik qeydləri"
+      }
+    },
+    "stepUp": {
+      "title": "İki addımlı doğrulama",
+      "body": "Bu əməliyyat üçün doğrulama tətbiqinizdəki 6 rəqəmli kodu daxil edin.",
+      "codeLabel": "Doğrulama kodu",
+      "submit": "Təsdiq et",
+      "invalidCode": "Kod 6 rəqəmdən ibarət olmalıdır.",
+      "rejected": "Kod düzgün deyil və ya vaxtı bitib. Yenidən cəhd edin."
+    },
+    "session": {
+      "title": "Sessiyanın müddəti bitir",
+      "body": "Təhlükəsizlik üçün sessiyanız təxminən {minutes} dəqiqə sonra bağlanacaq.",
+      "stay": "Sessiyanı uzat",
+      "signOut": "Çıxış"
     }
   },
   "forms": {

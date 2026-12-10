@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 import { authTokens, consentRecord, customers } from '@/db/schema';
 import type { LoginBody, PasswordResetConfirmBody, RegisterBody } from '@/contracts/customer-auth';
 import { writeAudit, type AuditRequestMeta } from '../audit';
@@ -330,15 +330,19 @@ export async function registerCustomer(
   return { ok: true };
 }
 
+export type VerifyEmailResult = 'verified' | 'already_verified' | 'invalid';
+
 /**
  * `POST /auth/verify-email`: consumes the token (single use, 24 h) and marks the address verified.
- * Does not sign in. Returns false for an unknown, used, expired or other-purpose token.
+ * Does not sign in. A used or expired token of an account that is already verified answers
+ * `already_verified` (neutral success; the caller holds the secret token, so nothing new leaks).
+ * Unknown, other-purpose, superseded-while-unverified or inactive-account tokens are `invalid`.
  */
 export async function confirmEmailVerification(
   db: Db,
   req: CustomerRequest,
   input: { token: string },
-): Promise<boolean> {
+): Promise<VerifyEmailResult> {
   await limitIp(db, req, 'verify');
   return db.transaction(async (tx) => {
     const [claimed] = await tx
@@ -353,7 +357,21 @@ export async function confirmEmailVerification(
         ),
       )
       .returning({ customerId: authTokens.customerId });
-    if (!claimed?.customerId) return false;
+    if (!claimed?.customerId) {
+      const [stale] = await tx
+        .select({ id: customers.id })
+        .from(authTokens)
+        .innerJoin(customers, eq(customers.id, authTokens.customerId))
+        .where(
+          and(
+            eq(authTokens.tokenHash, sha256(input.token)),
+            eq(authTokens.purpose, 'email_verify'),
+            eq(customers.status, 'active'),
+            isNotNull(customers.emailVerifiedAt),
+          ),
+        );
+      return stale ? 'already_verified' : 'invalid';
+    }
     const updated = await tx
       .update(customers)
       .set({ emailVerifiedAt: req.now, updatedAt: req.now })
@@ -371,7 +389,7 @@ export async function confirmEmailVerification(
         .select({ status: customers.status })
         .from(customers)
         .where(eq(customers.id, claimed.customerId));
-      if (account?.status !== 'active') return false;
+      if (account?.status !== 'active') return 'invalid';
     }
     await writeAudit(tx, {
       actor: { type: 'customer', id: claimed.customerId },
@@ -381,7 +399,7 @@ export async function confirmEmailVerification(
       metadata: { alreadyVerified: updated.length === 0 },
       request: req,
     });
-    return true;
+    return updated.length === 0 ? 'already_verified' : 'verified';
   });
 }
 

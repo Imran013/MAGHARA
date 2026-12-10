@@ -97,3 +97,8 @@ export function sanitizeText(text: string, options: { multiline?: boolean } = {}
   }
   return nfc.replace(CONTROL_AND_BIDI, '');
 }
+
+/** Escapes `\`, `%` and `_` so user text is matched literally inside a LIKE/ILIKE pattern. */
+export function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, '\\$&');
+}

@@ -40,6 +40,14 @@ export function buildSearch(
   return text.length > 0 ? `?${text}` : '';
 }
 
+/** Search text as the API accepts it: control and format characters removed, trimmed, at most 100 characters. */
+export function cleanSearch(raw: string): string {
+  return Array.from(raw.replace(/[\p{Cc}\p{Cf}]/gu, ''))
+    .slice(0, 100)
+    .join('')
+    .trim();
+}
+
 /** `datetime-local` value (local wall time) -> ISO instant, or undefined when empty or invalid. */
 export function localToIso(value: string): string | undefined {
   if (value.trim() === '') return undefined;

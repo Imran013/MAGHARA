@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import type { RoleDto } from '@/contracts/staff-admin';
 import { adminFetch, failureKind, type AdminFailure, type AdminResult } from './admin-api';
+import { useStepUp } from './StepUp';
 import { buildSearch } from './admin-query';
 import { AdminDialog } from './AdminDialog';
 import { ErrorState, FailureText, LoadingRows } from './admin-states';
@@ -172,6 +173,8 @@ function RoleEditor({
     setConfirmOpen(true);
   }
 
+  const stepUp = useStepUp();
+
   async function save() {
     setBusy(true);
     setFailure(null);
@@ -180,13 +183,15 @@ function RoleEditor({
     const permissions = [...selected].sort();
     let result: AdminResult<RoleDto>;
     if (role === null) {
-      result = await adminFetch<RoleDto>('POST', '/api/v1/admin/roles', {
-        body: {
-          name: trimmed,
-          permissions,
-          ...(trimmedDescription === '' ? {} : { description: trimmedDescription }),
-        },
-      });
+      result = await stepUp(() =>
+        adminFetch<RoleDto>('POST', '/api/v1/admin/roles', {
+          body: {
+            name: trimmed,
+            permissions,
+            ...(trimmedDescription === '' ? {} : { description: trimmedDescription }),
+          },
+        }),
+      );
     } else {
       const body: Record<string, unknown> = {};
       if (!nameLocked && trimmed !== role.name) body.name = trimmed;
@@ -194,10 +199,10 @@ function RoleEditor({
         body.description = trimmedDescription === '' ? null : trimmedDescription;
       }
       if (permissionsChanged) body.permissions = permissions;
-      result = await adminFetch<RoleDto>('PATCH', `/api/v1/admin/roles/${role.id}`, {
-        body,
-        ifMatch: role.version,
-      });
+      const target = `/api/v1/admin/roles/${role.id}`;
+      result = await stepUp(() =>
+        adminFetch<RoleDto>('PATCH', target, { body, ifMatch: role.version }),
+      );
     }
     setBusy(false);
     setConfirmOpen(false);

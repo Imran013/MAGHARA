@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import type { StaffUserDto } from '@/contracts/staff-admin';
 import { adminFetch, failureKind, type AdminFailure } from './admin-api';
 import { AdminDialog } from './AdminDialog';
+import { useStepUp } from './StepUp';
 import { FailureText } from './admin-states';
 import styles from './Admin.module.css';
 
@@ -63,6 +64,8 @@ function InviteForm({
     return found;
   }
 
+  const stepUp = useStepUp();
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -71,13 +74,15 @@ function InviteForm({
     setFailure(null);
     if (Object.keys(found).length > 0) return;
     setBusy(true);
-    const result = await adminFetch<{ user: StaffUserDto; delivery: string }>(
-      'POST',
-      '/api/v1/admin/staff/invitations',
-      {
-        body: { email: email.trim(), fullName: fullName.trim(), roleId },
-        idempotencyKey,
-      },
+    const result = await stepUp(() =>
+      adminFetch<{ user: StaffUserDto; delivery: string }>(
+        'POST',
+        '/api/v1/admin/staff/invitations',
+        {
+          body: { email: email.trim(), fullName: fullName.trim(), roleId },
+          idempotencyKey,
+        },
+      ),
     );
     setBusy(false);
     if (result.ok) {

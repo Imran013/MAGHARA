@@ -84,8 +84,12 @@ describe.skipIf(!url)('customer auth on PostgreSQL 18 as mg_app', () => {
     const verify = () =>
       env.routes.verifyEmail(customerRequest('/api/v1/auth/verify-email', { body: { token } }));
     const results = await Promise.all(Array.from({ length: 5 }, verify));
-    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
-    expect(results.filter((r) => r.status === 422)).toHaveLength(4);
+    // One request consumes the token; the others see the neutral already-verified state.
+    expect(results.filter((r) => r.status === 200)).toHaveLength(5);
+    const bodies = (await Promise.all(results.map((r) => r.json()))) as {
+      alreadyVerified: boolean;
+    }[];
+    expect(bodies.filter((b) => !b.alreadyVerified)).toHaveLength(1);
   });
 
   it('concurrent password-reset confirmations consume the token exactly once', async () => {

@@ -14,6 +14,7 @@ import { fieldMessageKey } from '@/components/forms/messages';
 import { TextField } from '@/components/forms/TextField';
 import { useFormErrors } from '@/components/forms/useFormErrors';
 import { validateWith } from '@/components/forms/validate';
+import { safeNextPath } from './session-timing';
 import styles from './SignIn.module.css';
 import { TotpEnrollment } from './TotpEnrollment';
 
@@ -23,7 +24,7 @@ type Step = 'password' | 'totp' | 'recovery' | 'enroll';
  * Staff sign-in: password, then the second factor (TOTP or recovery code). Every failure from the
  * API is generic (no account enumeration); the server answer decides the step, never the client.
  */
-export function SignInForm() {
+export function SignInForm({ next }: { next?: string | undefined }) {
   const router = useRouter();
   const t = useTranslations('admin.signIn');
   const tf = useTranslations('forms');
@@ -78,7 +79,7 @@ export function SignInForm() {
   }
 
   function finish() {
-    router.replace('/admin');
+    router.replace(safeNextPath(next));
     router.refresh();
   }
 

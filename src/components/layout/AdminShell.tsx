@@ -4,11 +4,12 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { hasPermission } from '@/components/admin/access';
+import { ADMIN_SECTIONS, type AdminSection } from '@/components/admin/sections';
 import { UserMenu } from '@/components/admin/UserMenu';
 import { CaveA, WORDMARK_TEXT } from './Wordmark';
 import styles from './AdminShell.module.css';
 
-type NavLabel = 'home' | 'navUsers' | 'navRoles' | 'navAudit';
+type NavLabel = 'home' | AdminSection['label'];
 
 interface NavItem {
   href: string;
@@ -20,9 +21,11 @@ interface NavItem {
 /** Navigation grows with the admin areas (IA §3). */
 const NAV: readonly NavItem[] = [
   { href: '/admin', label: 'home' },
-  { href: '/admin/istifadeciler', label: 'navUsers', permission: 'staff.read' },
-  { href: '/admin/rollar', label: 'navRoles', permission: 'staff.read' },
-  { href: '/admin/audit', label: 'navAudit', permission: 'audit.read' },
+  ...ADMIN_SECTIONS.map((section) => ({
+    href: section.href,
+    label: section.label,
+    permission: section.permission,
+  })),
 ];
 
 export interface AdminShellProps {
@@ -61,7 +64,14 @@ export function AdminShell({ user, permissions, showEnvBadge, children }: AdminS
         }}
       >
         <span className={styles.brand}>
-          {collapsed ? <CaveA className={styles.glyph} /> : WORDMARK_TEXT}
+          {collapsed ? (
+            <CaveA className={styles.glyph} />
+          ) : (
+            <>
+              {WORDMARK_TEXT}
+              <CaveA className={styles.glyph} />
+            </>
+          )}
         </span>
         <nav aria-label={t('navLabel')}>
           <ul className={styles.list}>

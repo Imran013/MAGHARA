@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   auditDiff,
   buildSearch,
+  cleanSearch,
   isRangeInverted,
   isUuid,
   localToIso,
@@ -82,5 +83,13 @@ describe('metadataRows', () => {
       { key: 'reason', value: 'x' },
     ]);
     expect(metadataRows(null)).toEqual([]);
+  });
+});
+
+describe('cleanSearch', () => {
+  it('trims, strips control and format characters and bounds the length', () => {
+    expect(cleanSearch('  Əli\u0007 \u202e ')).toBe('Əli');
+    expect(cleanSearch('a'.repeat(150))).toHaveLength(100);
+    expect(cleanSearch('   ')).toBe('');
   });
 });

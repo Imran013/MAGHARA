@@ -68,9 +68,18 @@ export const rolePatchBody = z
 
 export const STAFF_STATUSES = ['invited', 'active', 'disabled'] as const;
 
+/** Free-text search term: trimmed, 1-100 characters, no control characters. */
+export const searchTerm = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .refine((v) => !/[\p{Cc}\p{Cf}]/u.test(v), { message: 'invalid_characters' });
+
 export const staffListQuery = z.strictObject({
   limit,
   cursor,
+  q: searchTerm.optional(),
   status: z.enum(STAFF_STATUSES).optional(),
   roleId: z.uuid().optional(),
 });
@@ -97,6 +106,8 @@ export const auditListQuery = z
     limit,
     cursor,
     actorId: z.uuid().optional(),
+    /** Matches the actor's name or email (staff or customer), case-insensitive substring. */
+    actorQ: searchTerm.optional(),
     action: z
       .string()
       .min(1)

@@ -53,7 +53,6 @@
     "navUsers": "Users",
     "navRoles": "Roles",
     "navAudit": "Audit log",
-    "placeholder": "The admin panel is coming soon.",
     "signIn": {
       "heading": "Admin panel",
       "email": "Email",
@@ -204,7 +203,8 @@
       "nameLong": "The full name can be at most 120 characters.",
       "emailExists": "This email address is already in use.",
       "rolesUnavailable": "Roles could not be loaded. Reload the page.",
-      "twoFactorLink": "Sign in again to verify."
+      "twoFactorLink": "Sign in again to verify.",
+      "searchLabel": "Search by name or email"
     },
     "roles": {
       "title": "Roles",
@@ -295,7 +295,78 @@
       "unchanged": "unchanged",
       "noDiff": "No changes are shown.",
       "noMetadata": "No metadata.",
-      "system": "System"
+      "system": "System",
+      "filterActorQ": "User name or email",
+      "actionLabels": {
+        "auth_customer_email_verified": "Email verified (customer)",
+        "auth_customer_login_failed": "Customer sign-in failed",
+        "auth_customer_login_locked": "Customer account locked",
+        "auth_customer_login_ok": "Customer sign-in",
+        "auth_customer_logout": "Customer sign-out",
+        "auth_customer_logout_all": "Customer signed out everywhere",
+        "auth_customer_password_reset_completed": "Customer password reset completed",
+        "auth_customer_password_reset_requested": "Customer password reset requested",
+        "auth_customer_registered": "Customer registered",
+        "auth_customer_verification_resent": "Verification email resent",
+        "auth_staff_bootstrap": "Staff account bootstrap",
+        "auth_staff_invite_accepted": "Staff invitation accepted",
+        "auth_staff_login_failed": "Staff sign-in failed",
+        "auth_staff_login_locked": "Staff account locked",
+        "auth_staff_login_ok": "Staff sign-in",
+        "auth_staff_login_password_ok": "Staff password verified",
+        "auth_staff_logout": "Staff sign-out",
+        "auth_staff_password_reset_completed": "Staff password reset completed",
+        "auth_staff_password_reset_requested": "Staff password reset requested",
+        "auth_staff_recover": "Staff account recovery",
+        "auth_staff_recovery_code_failed": "Recovery code failed",
+        "auth_staff_recovery_code_used": "Recovery code used",
+        "auth_staff_recovery_codes_generated": "Recovery codes generated",
+        "auth_staff_step_up_ok": "Two-factor step-up confirmed",
+        "auth_staff_totp_enrol_started": "2FA enrolment started",
+        "auth_staff_totp_enrolled": "2FA enrolled",
+        "auth_staff_totp_failed": "2FA code failed",
+        "customer_background_failed": "Background job failed",
+        "staff_invite_mail_failed": "Invitation email not delivered",
+        "staff_last_owner_guard": "Last Owner guard",
+        "staff_reset_mail_failed": "Reset email not delivered",
+        "staff_role_created": "Role created",
+        "staff_role_deleted": "Role deleted",
+        "staff_role_updated": "Role updated",
+        "staff_user_disabled": "User deactivated",
+        "staff_user_enabled": "User activated",
+        "staff_user_invite_resent": "Invitation resent",
+        "staff_user_invite_revoked": "Invitation revoked",
+        "staff_user_invited": "User invited",
+        "staff_user_role_changed": "User role changed",
+        "staff_user_sessions_revoked": "User sessions revoked",
+        "staff_user_unlocked": "User unlocked",
+        "staff_user_updated": "User updated"
+      }
+    },
+    "dashboard": {
+      "name": "Name",
+      "role": "Role",
+      "shortcuts": "Sections",
+      "noSections": "You do not have access to any section.",
+      "cards": {
+        "users": "Staff accounts, invitations and sessions",
+        "roles": "Roles and the permission matrix",
+        "audit": "Audit log of actions and security events"
+      }
+    },
+    "stepUp": {
+      "title": "Two-factor confirmation",
+      "body": "Enter the 6-digit code from your authenticator app to continue.",
+      "codeLabel": "Verification code",
+      "submit": "Confirm",
+      "invalidCode": "The code must be 6 digits.",
+      "rejected": "The code is incorrect or has expired. Try again."
+    },
+    "session": {
+      "title": "Your session is about to expire",
+      "body": "For your security, your session will end in about {minutes} minute(s).",
+      "stay": "Stay signed in",
+      "signOut": "Sign out"
     }
   },
   "forms": {

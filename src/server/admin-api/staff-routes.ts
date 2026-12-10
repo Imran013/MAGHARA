@@ -335,7 +335,12 @@ export function createAdminStaffRoutes(options: AdminStaffRouteOptions = {}) {
     permission: 'audit.read',
     input: { query: auditListQuery },
     ...deps,
-    handler: async ({ ctx, query }) => json(await listAudit(ctx.db, cursorKey(), query)),
+    handler: async ({ ctx, query }) =>
+      json(
+        await listAudit(ctx.db, cursorKey(), query, {
+          includeCustomers: staffOf(ctx).permissions.has('customers.read'),
+        }),
+      ),
   });
 
   return {

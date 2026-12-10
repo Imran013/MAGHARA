@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   STAFF_STATUSES,
   type Page,
@@ -10,10 +10,18 @@ import {
   type StaffUserDto,
 } from '@/contracts/staff-admin';
 import { adminFetch, failureKind, type AdminFailure } from './admin-api';
-import { buildSearch, parseTrail, stepBack, trailForNext, isUuid } from './admin-query';
+import {
+  buildSearch,
+  cleanSearch,
+  parseTrail,
+  stepBack,
+  trailForNext,
+  isUuid,
+} from './admin-query';
 import { AdminDialog } from './AdminDialog';
 import { ErrorState, FailureText, LoadingRows } from './admin-states';
 import { InviteStaffDialog } from './InviteStaffDialog';
+import { useStepUp } from './StepUp';
 import { useAdminQuery } from './use-admin-query';
 import styles from './Admin.module.css';
 
@@ -68,12 +76,14 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
 
   const status = params.get('status') ?? '';
   const roleId = params.get('role') ?? '';
+  const q = cleanSearch(params.get('q') ?? '');
   const cursor = params.get('cursor');
   const trail = parseTrail(params.get('trail'));
 
   const apiQuery = new URLSearchParams();
   if (isStatus(status)) apiQuery.set('status', status);
   if (isUuid(roleId)) apiQuery.set('roleId', roleId);
+  if (q !== '') apiQuery.set('q', q);
   if (cursor) apiQuery.set('cursor', cursor);
   const listPath = `/api/v1/admin/staff?${apiQuery.toString()}`;
 
@@ -85,6 +95,16 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
   const [actionFailure, setActionFailure] = useState<AdminFailure | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [search, setSearch] = useState(q);
+  const searchTimer = useRef<number | null>(null);
+  const stepUp = useStepUp();
+
+  useEffect(
+    () => () => {
+      if (searchTimer.current !== null) window.clearTimeout(searchTimer.current);
+    },
+    [],
+  );
 
   function go(updates: Record<string, string | null | undefined>) {
     router.push(`${pathname}${buildSearch(new URLSearchParams(params.toString()), updates)}`, {
@@ -92,15 +112,29 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
     });
   }
 
+  /** Applies the search term to the URL; reads the live query so other filters are kept. */
+  function applySearch(value: string) {
+    if (searchTimer.current !== null) window.clearTimeout(searchTimer.current);
+    searchTimer.current = null;
+    const live = new URLSearchParams(window.location.search);
+    router.push(
+      `${pathname}${buildSearch(live, { q: cleanSearch(value), cursor: null, trail: null })}`,
+      { scroll: false },
+    );
+  }
+
+  function onSearchChange(value: string) {
+    setSearch(value);
+    if (searchTimer.current !== null) window.clearTimeout(searchTimer.current);
+    searchTimer.current = window.setTimeout(() => applySearch(value), 300);
+  }
+
   async function runAction() {
     if (pending === null) return;
     setActionBusy(true);
     setActionFailure(null);
-    const result = await adminFetch(
-      'POST',
-      `/api/v1/admin/staff/${pending.user.id}/${ACTION_PATH[pending.action]}`,
-      { body: {} },
-    );
+    const target = `/api/v1/admin/staff/${pending.user.id}/${ACTION_PATH[pending.action]}`;
+    const result = await stepUp(() => adminFetch('POST', target, { body: {} }));
     setActionBusy(false);
     if (result.ok) {
       setPending(null);
@@ -112,7 +146,7 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
   }
 
   const roleOptions = roles.result?.ok ? roles.result.data.items : [];
-  const filtered = status !== '' || roleId !== '';
+  const filtered = status !== '' || roleId !== '' || q !== '';
   const page = list.result?.ok ? list.result.data : null;
 
   return (
@@ -139,6 +173,27 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
       )}
 
       <div className={styles.toolbar}>
+        <form
+          role="search"
+          className={styles.field}
+          onSubmit={(event) => {
+            event.preventDefault();
+            applySearch(search);
+          }}
+        >
+          <label className={styles.label} htmlFor="staff-search">
+            {t('searchLabel')}
+          </label>
+          <input
+            id="staff-search"
+            type="search"
+            className={styles.input}
+            value={search}
+            maxLength={100}
+            autoComplete="off"
+            onChange={(event) => onSearchChange(event.target.value)}
+          />
+        </form>
         <label className={styles.field}>
           <span className={styles.label}>{t('filterStatus')}</span>
           <select
@@ -173,7 +228,10 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
           <button
             type="button"
             className={styles.button}
-            onClick={() => go({ status: null, role: null, cursor: null, trail: null })}
+            onClick={() => {
+              setSearch('');
+              go({ status: null, role: null, q: null, cursor: null, trail: null });
+            }}
           >
             {t('clearFilters')}
           </button>

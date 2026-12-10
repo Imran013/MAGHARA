@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { authTokens, staffRecoveryCodes, staffRoles, staffUsers } from '@/db/schema';
 import {
   DEFAULT_ADMIN_PAGE,
@@ -14,7 +14,7 @@ import type { Db, StaffPrincipal } from '../context';
 import { runIdempotent } from '../idempotency';
 import type { Mailer } from '../mail';
 import { clear } from '../ratelimit';
-import { AppError, isUniqueViolation, signCursor, verifyCursor } from '../shared';
+import { AppError, escapeLike, isUniqueViolation, signCursor, verifyCursor } from '../shared';
 import { INVITE_TTL_MS } from './constants';
 import { inviteMail } from './mail';
 import { assertWithinActor, loadRoleFacts } from './roles';
@@ -84,8 +84,13 @@ export async function listStaff(
   query: StaffListQuery,
 ): Promise<Page<StaffUserDto>> {
   const limit = query.limit ?? DEFAULT_ADMIN_PAGE;
-  const scope = `staff-list:${query.status ?? ''}:${query.roleId ?? ''}`;
+  const scope = `staff-list:${query.status ?? ''}:${query.roleId ?? ''}:${JSON.stringify(query.q ?? null)}`;
   const conds: ReturnType<typeof sql>[] = [];
+  if (query.q) {
+    const pattern = `%${escapeLike(query.q)}%`;
+    const match = or(ilike(staffUsers.fullName, pattern), ilike(staffUsers.email, pattern));
+    if (match) conds.push(match);
+  }
   if (query.status) conds.push(eq(staffUsers.status, query.status));
   if (query.roleId) conds.push(eq(staffUsers.roleId, query.roleId));
   if (query.cursor !== undefined) {

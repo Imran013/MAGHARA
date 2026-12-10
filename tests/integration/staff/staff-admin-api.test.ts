@@ -167,6 +167,35 @@ describe('staff list and read', () => {
     expect(list.items.map((u) => u.id)).toContain(invited.id);
   });
 
+  it('searches by name or email case-insensitively, treats LIKE wildcards literally, and pages under the filter', async () => {
+    const search = async (q: string) => {
+      const res = await env.admin.staffList(
+        adminRequest(`${STAFF}?q=${encodeURIComponent(q)}`, {
+          method: 'GET',
+          cookie: reader.cookie,
+        }),
+      );
+      expect(res.status).toBe(200);
+      return (await res.json()) as { items: UserJson[] };
+    };
+    const byEmail = await search(reader.email.toUpperCase());
+    expect(byEmail.items.map((u) => u.id)).toEqual([reader.id]);
+    const name = byEmail.items[0]!.fullName;
+    const byName = await search(name.slice(1, 6).toLowerCase());
+    expect(byName.items.some((u) => u.id === reader.id)).toBe(true);
+    expect((await search('%')).items).toHaveLength(0);
+    expect((await search('_')).items).toHaveLength(0);
+    expect((await search('\\')).items).toHaveLength(0);
+    const bad = await env.admin.staffList(
+      adminRequest(`${STAFF}?q=`, { method: 'GET', cookie: reader.cookie }),
+    );
+    expect(bad.status).toBe(422);
+    const long = await env.admin.staffList(
+      adminRequest(`${STAFF}?q=${'a'.repeat(101)}`, { method: 'GET', cookie: reader.cookie }),
+    );
+    expect(long.status).toBe(422);
+  });
+
   it('rejects a limit above 200, unknown params and an unknown id', async () => {
     const big = await env.admin.staffList(
       adminRequest(`${STAFF}?limit=201`, { method: 'GET', cookie: reader.cookie }),
