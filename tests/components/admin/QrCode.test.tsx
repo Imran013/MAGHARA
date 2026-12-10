@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { renderAz } from '../../../tests/helpers/components';
-import { QrCode } from './QrCode';
+import { renderAz } from '../../helpers/components';
+import { QrCode } from '@/components/admin/QrCode';
 
 const OTP_URI =
   'otpauth://totp/MAGHARA:staff@magara.example?secret=JBSWY3DPEHPK3PXP&issuer=MAGHARA';

@@ -1,8 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { navigation } from '../../../tests/helpers/next-navigation';
-import { flushPromises, renderAz, stubFetch } from '../../../tests/helpers/components';
-import { StaffDirectory } from './StaffDirectory';
+import { navigation } from '../../helpers/next-navigation';
+import { flushPromises, renderAz, stubFetch } from '../../helpers/components';
+import { StaffDirectory } from '@/components/admin/StaffDirectory';
 
 const SEARCH_LABEL = 'Ad və ya e-poçt ilə axtar';
 

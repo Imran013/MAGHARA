@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { flushPromises, renderAz, stubFetch } from '../../../tests/helpers/components';
-import { AuditLog } from './AuditLog';
+import { flushPromises, renderAz, stubFetch } from '../../helpers/components';
+import { AuditLog } from '@/components/admin/AuditLog';
 
 function entry(id: string, action: string) {
   return {

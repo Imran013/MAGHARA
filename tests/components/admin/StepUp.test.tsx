@@ -2,10 +2,10 @@ import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { flushPromises, problem, renderAz, stubFetch } from '../../../tests/helpers/components';
-import type { AdminResult } from './admin-api';
-import { adminFetch } from './admin-api';
-import { StepUpProvider, useStepUp } from './StepUp';
+import { flushPromises, problem, renderAz, stubFetch } from '../../helpers/components';
+import type { AdminResult } from '@/components/admin/admin-api';
+import { adminFetch } from '@/components/admin/admin-api';
+import { StepUpProvider, useStepUp } from '@/components/admin/StepUp';
 
 const MUTATION = '/api/v1/admin/staff/u1/disable';
 const STEP_UP = '/api/v1/admin/auth/step-up';

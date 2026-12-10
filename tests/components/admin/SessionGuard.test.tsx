@@ -1,8 +1,8 @@
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { navigation } from '../../../tests/helpers/next-navigation';
-import { flushPromises, renderAz, stubFetch } from '../../../tests/helpers/components';
-import { SessionGuard } from './SessionGuard';
+import { navigation } from '../../helpers/next-navigation';
+import { flushPromises, renderAz, stubFetch } from '../../helpers/components';
+import { SessionGuard } from '@/components/admin/SessionGuard';
 
 const START = new Date('2026-12-10T10:00:00.000Z');
 const MINUTE = 60_000;
