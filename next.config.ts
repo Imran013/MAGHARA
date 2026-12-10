@@ -6,6 +6,8 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  // PGlite (local/test database) loads WASM and extension bundles by file path; bundling breaks that.
+  serverExternalPackages: ['@electric-sql/pglite'],
   reactStrictMode: true,
   // ADR-016: the admin host used with `next dev -H 127.0.0.1` (ignored outside development).
   allowedDevOrigins: ['admin.localhost'],
