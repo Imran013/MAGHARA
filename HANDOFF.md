@@ -7,28 +7,27 @@
 Azerbaijani-language e-commerce site for men's gifts and gift boxes (owner brief: `docs/product/owner-brief.md`). Modular monolith: Next.js 16 App Router + TypeScript 6 + PostgreSQL 18 + Drizzle (PGlite in tests), own DB sessions/argon2id/staff TOTP/RBAC, Vitest + Playwright + axe, Docker Compose + GitHub Actions. AI search/RAG is out of scope until the owner authorizes it. Architecture: `docs/architecture/overview.md`; backlog M0..M11: `docs/product/backlog.md`.
 
 ## 2. Current milestone
-**Website work is PAUSED by owner order (2026-12-10).** Priority now is team cost reduction (MG-078). Website state when paused: M1 (identity and admin shell): DB 0003, staff auth, staff API, customer auth + pages done; **D2 admin shell + staff auth pages** is the next product item (see `docs/design/pages/admin-shell.md`). CI was green on `1a234b0`.
+**Website work is PAUSED by owner order (2026-12-10).** Team cost reduction (MG-078) is DONE and pushed (`1cfeaf7`); resume the website only when the owner says so. Website state when paused: M1 (identity and admin shell): DB 0003, staff auth, staff API, customer auth + pages done; **D2 admin shell + staff auth pages** is the next product item (see `docs/design/pages/admin-shell.md`). CI was green on `1a234b0`.
 
 ## 3. Active tasks
-- **MG-078 (team-lead, in_progress):** cost-efficient multi-agent architecture. Done: `model-policy.json` + hook allowlist/escalation/loop cap/model-mismatch log; session-start safety; lesson classes; usage report (`team-status.mjs`); `checkpoint.mjs`; agent frontmatter (model/effort/maxTurns, slim preload); settings `model: sonnet`, `effortLevel: medium`; hook tests 618/0. Remaining: see §7.
-- **MG-077 (backend-engineer, in_progress):** flaky forged-cursor test fix; uncommitted edits in `src/server/shared/cursor.ts`, `tests/integration/staff/*`. Needs verifier (security-engineer, small diff). Website-adjacent: finish only if cheap, else leave.
-- **MG-022 (team-lead, in_progress):** long-lived guard-path owner task for `.claude/settings.json` / hooks; keep open so Team Lead hook edits do not prompt the owner.
+- **MG-078 done** (verified_by security-engineer; 3 LOW findings fixed). MG-079 smoke test done (QA ran on Haiku, `effective_model: haiku`).
+- **MG-077 (backend-engineer, in_progress, paused):** flaky forged-cursor test fix; uncommitted edits in `src/server/shared/cursor.ts`, `tests/integration/staff/*`. Needs a verifier (security-engineer, small diff) before commit.
+- **MG-022 (team-lead, in_progress):** long-lived guard-path owner task for settings/hooks edits; keep open.
 
 ## 4. Working state
-Branch `main`; uncommitted: MG-078 files (`.claude/**`, `CLAUDE.md`, `docs/team/**`, `HANDOFF.md`, `docs/archive/**`), MG-077 files, `next-env.d.ts` (flips dev/build, never commit), `hdr.json` and `Learning.code-workspace` (not ours). Nothing pushed for MG-078 yet.
+Branch `main` at `1cfeaf7` (pushed; CI not yet checked). Uncommitted: MG-077 files, `next-env.d.ts` (never commit), `hdr.json` and `Learning.code-workspace` (not ours). 1 lesson draft queued (MG-077); classify with `lesson_class`, batch-curate at >= 5.
 
-## 5. Model and routing policy (authoritative: `.claude/hooks/model-policy.json`; routing: `maghara-team-protocol` §Routing)
+## 5. Model and routing policy (authoritative: `.claude/hooks/model-policy.json`; routing: Team Lead skill `maghara-model-routing`)
 Team Lead Sonnet/medium. Defaults: Sonnet — architect, security, backend, AI (max Opus); DBA, DevOps, code-reviewer (fixed Sonnet). Haiku — frontend, UI/UX, QA, SEO (max Sonnet); skills, prompt, docs (fixed Haiku). Escalation = task front matter (`model_agent`, `model_to`, `escalation_reason`; Opus also `complexity: critical` + `opus_justification`). Hook enforces; max 5 dispatches per task+agent.
 
 ## 6. Verification and CI status
-`node .claude/hooks/test/hooks.test.mjs` 618/0. Website suites last green at session #7 (npm test 798, test:pg 835, E2E 78/78). CI after MG-078 not yet run. Security review of MG-078 hook/settings diff pending (security-engineer, Sonnet, diff hunks only).
+`node .claude/hooks/test/hooks.test.mjs` 618/0. Smoke: project settings give Sonnet main model (global `opus` overridden); QA dispatch ran on Haiku. Website suites last green at session #7 (npm test 798, test:pg 835, E2E 78/78). Check CI for `1cfeaf7`: `gh run list --branch main --workflow CI --limit 3`.
 
 ## 7. Exact next actions
-1. Finish MG-078: skill routing section in `maghara-team-protocol`, compact `REGISTRY.md` + `docs/team/agent-skill-matrix.md` (trigger table), `maghara-lessons-protocol` + `TEMPLATE.md` (lesson classes, new fields), `CLAUDE.md` (routing, model policy, lessons, checkpoints), `docs/team/*` model policy + benchmark, statusline model warning.
-2. Smoke tests: effective model of project settings; one cheap Haiku dispatch and check `agents.jsonl` `effective_model`.
-3. Dispatch security-engineer (Sonnet) with the hunks of `team.mjs`, `lib.mjs`, `settings.json`; fix findings; then set MG-078 `verified` (verified_by security-engineer), commit and push (`git push origin main`, plain).
-4. Classify queued lesson drafts (2 now; MG-077 draft is `new` or `none`); batch-curate with skills-engineer only at >= 5 or critical.
-5. Before a fresh session: `node .claude/team/bin/checkpoint.mjs` must print READY.
+1. Check CI on `1cfeaf7`; fix anything red.
+2. Run comparable tasks, then `node .claude/team/bin/team-status.mjs --since 2026-12-10` to measure cost (baseline in `docs/team/operations.md`); no savings claimed before that.
+3. When the owner resumes the website: finish MG-077 (verify, commit), then M1 D2 admin shell + staff auth pages.
+4. Before any fresh session: `node .claude/team/bin/checkpoint.mjs` must print READY.
 
 ## 8. Unresolved decisions / blockers
 - Owner: confirm resuming website work after MG-078. Business questions Q-01..Q-33 stay on interim defaults (`docs/product/open-questions.md`); re-ask Go-live rows before M11.
