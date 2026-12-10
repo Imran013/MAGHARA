@@ -98,3 +98,29 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 
 ### LES-016 (pointer) — Pin and test scanner config against the exact CI scanner version
 Full entry: `knowledge-devops/LESSONS.md`. A secret-scan allowlist must be proven narrow with a defaults-only control scan and a planted non-`EXAMPLE` key, run with the exact CI scanner version.
+
+### LES-017 — A self-service password reset must never complete on an emailed token alone
+- Date: 2026-12-09
+- Task: MG-057
+- Component: staff password reset (`src/server/staff/**`), `staff:recover --issue-reset-link` CLI, SEC-41(d)
+- Bug: Reset completed with only the emailed token when the account had no enrolled TOTP, so mailbox access alone took over an account (invite, reset-2FA and recovery windows).
+- Root cause: The second-factor check was conditional on "TOTP enrolled", so a factorless account silently degraded to single-factor; a test even asserted that behaviour.
+- Incorrect approach: Treating "no factor enrolled" as "no factor required"; checking enrolment only at request time.
+- Verified solution: Refuse issuance (request returns the same silent 202) and refuse confirmation (`invalid_token`, token left unused) for accounts without an enrolled second factor, reading enrolment at confirm time. Factorless recovery goes only through an operator-issued token (`staff:recover --issue-reset-link`, stdout-only, 1 h, single use, audited) whose `OP-` marker lives inside the hashed secret (base32 tokens never contain `-`); a distinct DB purpose is the cleaner follow-up for the next identity migration.
+- Prevention: Any reset or recovery flow must fail closed when the second factor is absent, and must re-check enrolment at completion, not only at issuance. Emergency paths need an operator-held channel, not a weaker self-service one. Keep the marker inside the hashed secret, never in a client-controlled field.
+- Regression test: tests/integration/staff/password-reset.test.ts::an account without enrolled TOTP gets no self-service token and no mail, and a token for it never resets (SEC-41 d); tests/integration/staff/provision.test.ts::--issue-reset-link (lost password and lost 2FA)
+- Files: `src/server/staff/**` (password reset), staff recover CLI, `tests/integration/staff/password-reset.test.ts`, `tests/integration/staff/provision.test.ts`
+- Verified by: security-engineer (MG-057)
+
+### LES-018 — A hook allow rule that overrides an owner prompt must validate the entire command
+- Date: 2026-12-10
+- Task: MG-060
+- Component: PreToolUse Bash hook (`.claude/hooks/team.mjs`) allowlists for `rm` and `git push`
+- Bug: Three review rounds found commands that passed the allowlist but did something else: `rm` retargeted outside the allowed path, and `git push` that deleted remote refs or force-mirrored.
+- Root cause: The allowlist checked the part of the command it recognised, not the whole string. The shell then expanded or reordered the rest: braces, `$(...)`, backticks and globs plus `..` resolve to other paths; `xargs` appends input as arguments; earlier segments (`ln`, `mv`, `cd`) retarget later ones; quotes and escapes hid `cd`. For `git push`, a full-length hex source (null OID) deletes a remote ref just like `:dst`, and push behaviour also comes from config (mirror, `remote.*.push` refspecs, pushRemote, pushDefault, include.path) that the command text does not show.
+- Incorrect approach: Matching a dangerous pattern per segment (deny-list); checking config only in the root repo; checking only `+` refspecs; trusting a path that was not compared to its realpath.
+- Verified solution: Allow only when the whole command is ONE segment whose word 0 is the literal command (`rm`, or `git push [-u|--set-upstream|--follow-tags] [origin [ref|src:dst]]`), with no env prefix, wrappers, xargs, redirections, quotes, escapes or expansion characters (braces, `$`, backticks, globs), cwd equal to the project root, and literal path equal to realpath. For push, reject full 40/64-hex sources and read the effective config with `git config --includes --get-regexp`: deny mirror or `+` push; ask on any `remote.*.push`, pushRemote, pushDefault, non-origin remote, pushurl, receivepack or include. Anything else falls back to ask.
+- Prevention: An allow that replaces an owner prompt is a positive allowlist over the whole command, never a deny-list over fragments. Fail to ask on anything not matched exactly. For git, include effective config in the decision, not only argv. Each bypass found gets a regression case before the fix.
+- Regression test: `.claude/hooks/test/hooks.test.mjs` cases `MG-060`, `MG-060r2`, `MG-060r3` (run `node .claude/hooks/test/hooks.test.mjs`, 518/0 at verification)
+- Files: `.claude/hooks/team.mjs`, `.claude/hooks/test/hooks.test.mjs`
+- Verified by: security-engineer (MG-060, round 3, including a real-git check against a bare remote with no refs deleted). Open LOW follow-up: `env -C <dir> rm` is not seen by `findCmd`.

@@ -67,8 +67,8 @@ describe('migration 0003 apply paths', () => {
         db,
         "UPDATE store_settings SET value = '77'::jsonb WHERE key = 'cart.max_lines'",
       );
-      const second = await runMigrations(db); // real journal: only 0003 is pending
-      expect(second.applied).toEqual([full[3]?.tag]);
+      const second = await runMigrations(db); // real journal: 0003 and every later migration are pending
+      expect(second.applied).toEqual(full.slice(3).map((e) => e.tag));
       expect(second.alreadyApplied).toBe(3);
       const [kept] = await sqlRows(
         db,

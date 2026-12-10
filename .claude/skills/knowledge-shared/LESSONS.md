@@ -82,3 +82,6 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: not applicable (process lesson); evidence: `src/**/money.test.ts` en formatMoney tests, `text.test.ts` normalizeEn property
 - Files: not applicable
 - Verified by: code-reviewer (MG-039)
+
+### LES-018 (pointer) — A hook allow rule that overrides an owner prompt must validate the entire command
+Full entry: `knowledge-security/LESSONS.md`. Allow only a single literal segment with no expansion, wrappers or retargeting; for `git push` also read effective config and reject full-hex (null-OID) sources. Affects security and devops.

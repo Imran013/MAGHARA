@@ -29,6 +29,13 @@
       "when": 1796821944527,
       "tag": "0003_identity_create_tables_triggers_seed",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796843487035,
+      "tag": "0004_consent_create_table_terms_purpose",
+      "breakpoints": true
     }
   ]
 }

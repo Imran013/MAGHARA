@@ -279,4 +279,96 @@ describe.skipIf(!url)('identity guards (real PostgreSQL)', () => {
       expect(await sqlState(app, 'TRUNCATE staff_roles')).toBe('42501');
     },
   );
+
+  it.skipIf(!appUrl)(
+    'mg_app: consent_record INSERT+SELECT work; UPDATE/DELETE/TRUNCATE give 42501 (grants, before the guard)',
+    async () => {
+      const app = appHandle!;
+      const v = '0197a000-0000-7000-8000-0000000000aa';
+      expect(
+        await sqlState(
+          app,
+          `INSERT INTO consent_record (visitor_id, purpose, granted, notice_version, source)
+           VALUES ('${v}', 'analytics', true, 'v1', 'banner')`,
+        ),
+      ).toBeNull();
+      expect(
+        (await sqlRows(app, `SELECT id FROM consent_record WHERE visitor_id = '${v}'`)).length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(
+        await sqlState(app, `UPDATE consent_record SET granted = false WHERE visitor_id = '${v}'`),
+      ).toBe('42501');
+      expect(await sqlState(app, `DELETE FROM consent_record WHERE visitor_id = '${v}'`)).toBe(
+        '42501',
+      );
+      expect(await sqlState(app, 'TRUNCATE consent_record')).toBe('42501');
+    },
+  );
+
+  it('consent_record guard on real PG: owner UPDATE and unflagged DELETE give 55000; flagged owner DELETE works', async () => {
+    const v = '0197a000-0000-7000-8000-0000000000bb';
+    await sqlRows(
+      h,
+      `INSERT INTO consent_record (visitor_id, purpose, granted, notice_version, source)
+       VALUES ('${v}', 'analytics', true, 'v1', 'banner')`,
+    );
+    expect(
+      await sqlState(h, `UPDATE consent_record SET granted = false WHERE visitor_id = '${v}'`),
+    ).toBe('55000');
+    expect(await sqlState(h, `DELETE FROM consent_record WHERE visitor_id = '${v}'`)).toBe('55000');
+    expect(await sqlState(h, 'TRUNCATE consent_record')).toBe('55000');
+    const c = await h.runner();
+    try {
+      await c.run('BEGIN');
+      await c.run("SELECT set_config('mg.purge_ctx', 'consent_retention', true)");
+      await c.run(`DELETE FROM consent_record WHERE visitor_id = '${v}'`);
+      await c.run('COMMIT');
+    } finally {
+      await c.release();
+    }
+    expect(await sqlRows(h, `SELECT 1 FROM consent_record WHERE visitor_id = '${v}'`)).toHaveLength(
+      0,
+    );
+  });
+
+  // mg_owner has no CREATEROLE and cannot SET ROLE to another login, so the non-owner is the real mg_app login.
+  // DELETE is granted to it only for the duration of the test (committed, because a second connection cannot see an
+  // uncommitted GRANT) and revoked in `finally`; the pg-shared-db project runs these files serially.
+  it.skipIf(!appUrl)(
+    'consent_record guard on real PG: a non-owner holding DELETE with the purge flag set still gets 55000 (MG-065)',
+    async () => {
+      const v = '0197a000-0000-7000-8000-0000000000cc';
+      await sqlRows(
+        h,
+        `INSERT INTO consent_record (visitor_id, purpose, granted, notice_version, source)
+         VALUES ('${v}', 'analytics', true, 'v1', 'banner')`,
+      );
+      await sqlRows(h, 'GRANT DELETE ON consent_record TO mg_app');
+      let state: string | undefined;
+      const c = await appHandle!.runner();
+      try {
+        await c.run('BEGIN');
+        await c.run("SELECT set_config('mg.purge_ctx', 'consent_retention', true)");
+        try {
+          await c.run(`DELETE FROM consent_record WHERE visitor_id = '${v}'`);
+        } catch (e) {
+          state = (e as { code?: string }).code;
+        }
+      } finally {
+        await c.run('ROLLBACK').catch(() => undefined);
+        await c.release();
+        await sqlRows(h, 'REVOKE DELETE ON consent_record FROM mg_app');
+      }
+      expect(state).toBe('55000');
+      expect(
+        await sqlRows(h, `SELECT 1 FROM consent_record WHERE visitor_id = '${v}'`),
+      ).toHaveLength(1);
+      expect(
+        await sqlRows(
+          h,
+          "SELECT 1 WHERE has_table_privilege('mg_app', 'public.consent_record', 'DELETE')",
+        ),
+      ).toHaveLength(0);
+    },
+  );
 });

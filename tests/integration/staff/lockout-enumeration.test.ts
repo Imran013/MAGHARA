@@ -1,5 +1,6 @@
 import { and, eq, like } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as argon2 from '@node-rs/argon2';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { auditLog, rateLimits, staffSessions, staffUsers } from '@/db/schema';
 import { emailLockId } from '@/server/staff/tokens';
 import {
@@ -14,6 +15,11 @@ import {
   type StaffEnv,
 } from '../../helpers/staff';
 
+vi.mock('@node-rs/argon2', async (importOriginal) => {
+  const actual = await importOriginal<typeof argon2>();
+  return { ...actual, verify: vi.fn(actual.verify) };
+});
+
 let env: StaffEnv;
 beforeAll(async () => {
   env = await createStaffEnv();
@@ -26,8 +32,6 @@ const login = (email: string, password: string, ip?: string) =>
   env.routes.login(
     adminRequest('/api/v1/admin/auth/login', { body: { email, password }, ...(ip ? { ip } : {}) }),
   );
-
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 
 describe('email-keyed lockout: 5 failures in 15 minutes lock for 15 minutes', () => {
   it('locks an existing account, rejects even the correct password, then unlocks on time', async () => {
@@ -164,23 +168,34 @@ describe('enumeration safety (SEC-25, SEC-38)', () => {
     expect(responses[0]?.cookie).toBeNull();
   });
 
-  it('median response time differs by at most 60 ms between unknown and known accounts', async () => {
-    const trials = 12;
-    const users = [];
-    for (let i = 0; i < trials; i++) users.push(await createStaff(env, { role: 'Manager' }));
-    await login(uniqueEmail('warm'), 'warm up the dummy hash'); // dummy hash is computed once
-    const known: number[] = [];
-    const unknown: number[] = [];
-    for (let i = 0; i < trials; i++) {
-      let t = performance.now();
-      await login(users[i]!.email, 'some password value');
-      known.push(performance.now() - t);
-      t = performance.now();
-      await login(uniqueEmail('nobody'), 'some password value');
-      unknown.push(performance.now() - t);
-    }
-    expect(Math.abs(median(known) - median(unknown))).toBeLessThan(60);
+  it('hashes exactly once for an unknown and for a known account (401 each)', async () => {
+    const user = await createStaff(env, { role: 'Manager' });
+    const spy = vi.mocked(argon2.verify);
+    const once = async (email: string) => {
+      spy.mockClear();
+      expect((await login(email, 'some password value')).status).toBe(401);
+      return spy.mock.calls.length;
+    };
+    expect(await once(uniqueEmail('nobody'))).toBe(1);
+    expect(await once(user.email)).toBe(1);
   });
+
+  it('counts failures across accounts and writes one failure-spike event past 50 per minute', async () => {
+    const spikes = () =>
+      env.handle.db
+        .select()
+        .from(auditLog)
+        .where(eq(auditLog.action, 'auth.staff.login.failure_spike'));
+    env.clock.advance(120_000);
+    const before = (await spikes()).length;
+    for (let i = 0; i < 50; i++) {
+      expect((await login(uniqueEmail('stuff'), 'not a password')).status).toBe(401);
+    }
+    expect(await spikes()).toHaveLength(before);
+    await login(uniqueEmail('stuff'), 'not a password');
+    await login(uniqueEmail('stuff'), 'not a password');
+    expect(await spikes()).toHaveLength(before + 1);
+  }, 60_000);
 
   it('the lock itself reveals nothing: audit rows hold a keyed reference, not the email', async () => {
     const user = await createStaff(env, { role: 'Manager' });

@@ -87,7 +87,6 @@ describe.skipIf(!url)('role grants (real PostgreSQL)', () => {
   it.todo('inventory_movements append-only grants (M2 catalog)');
   it.todo('order_status_events append-only grants (M5 checkout)');
   it.todo('order_notes append-only grants (M7 order operations)');
-  it.todo('consent_record append-only grants (M10 analytics)');
 
   it('mg_app cannot UPDATE/DELETE/TRUNCATE append-only tables that exist', async () => {
     const all = [
@@ -135,6 +134,40 @@ describe.skipIf(!url)('role grants (real PostgreSQL)', () => {
         expect(await tablePriv('mg_app', t, p), `${t} ${p}`).toBe(true);
       expect(await tablePriv('mg_app', t, 'TRUNCATE'), `${t} TRUNCATE`).toBe(false);
     }
+  });
+
+  it('consent_record (MG-063) is INSERT+SELECT for mg_app and its guard function is not executable by PUBLIC', async () => {
+    expect(await tablePriv('mg_app', 'consent_record', 'SELECT')).toBe(true);
+    expect(await tablePriv('mg_app', 'consent_record', 'INSERT')).toBe(true);
+    for (const p of ['UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'])
+      expect(await tablePriv('mg_app', 'consent_record', p), p).toBe(false);
+    expect(await tablePriv('mg_readonly', 'consent_record', 'SELECT')).toBe(true);
+    expect(
+      await one(
+        "SELECT has_function_privilege('public', 'public.consent_record_guard()', 'EXECUTE')",
+      ),
+    ).toBe(false);
+    expect(
+      await one(
+        "SELECT has_function_privilege('mg_app', 'public.consent_record_guard()', 'EXECUTE')",
+      ),
+    ).toBe(false);
+    expect(await one("SELECT prosecdef FROM pg_proc WHERE proname = 'consent_record_guard'")).toBe(
+      false,
+    );
+  });
+
+  it('no trigger function in public is executable by PUBLIC or mg_app (MG-065)', async () => {
+    const rows = await sqlRows(
+      h,
+      `SELECT p.oid::regprocedure::text AS f,
+              has_function_privilege('public', p.oid, 'EXECUTE') AS pub,
+              has_function_privilege('mg_app', p.oid, 'EXECUTE') AS app
+       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = 'public' AND p.prorettype = 'trigger'::regtype ORDER BY 1`,
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(10);
+    expect(rows.filter((r) => r.pub || r.app).map((r) => r.f)).toEqual([]);
   });
 
   it('mg_readonly is read-only everywhere', async () => {

@@ -8,3 +8,4 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 ## Lessons
 
 - LES-008 — Next 16 route handlers: `request.url` carries the server listen host, not the client Host; gate on the `Host` header (full entry: knowledge-security)
+- LES-017 — A self-service password reset must never complete on an emailed token alone; refuse without an enrolled second factor and re-check at confirm time (full entry: knowledge-security)

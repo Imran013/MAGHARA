@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { AppError } from '@/server/shared';
+import { AppError, verifyPassword as verifyPasswordIn } from '@/server/shared';
 import {
   ARGON2_PARAMS,
   checkNewPassword,
@@ -136,6 +136,14 @@ describe('passwords', () => {
     }
     // The slots are released afterwards.
     expect(await verifyPassword(phc, 'x')).toBe(false);
+  });
+  it('hash slots are per realm: saturated customer hashing does not 503 staff', async () => {
+    const phc = await dummyHash();
+    const flood = Promise.allSettled(
+      Array.from({ length: 8 }, () => verifyPasswordIn(phc, 'x', 'customer')),
+    );
+    expect(await verifyPassword(phc, 'x')).toBe(false); // staff slot pool is untouched
+    expect((await flood).some((r) => r.status === 'rejected')).toBe(true);
   });
   it('policy: 12-128 code points after NFKC, context words refused, no composition rules', () => {
     const ctx = { email: 'jane.doe@example.invalid', fullName: 'Jane Doe' };

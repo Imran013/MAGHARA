@@ -3,7 +3,15 @@ import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { authTokens, staffRecoveryCodes, staffRoles, staffUsers } from '@/db/schema';
 import { writeAudit, type AuditRequestMeta } from '../audit';
 import type { Db, StaffPrincipal } from '../context';
-import { clear, hit, lockRemainingMs, setLock, windowRetryAfter } from '../ratelimit';
+import {
+  clear,
+  failClosed,
+  hit,
+  lockRemainingMs,
+  recordFailureSpike,
+  setLock,
+  windowRetryAfter,
+} from '../ratelimit';
 import { AppError } from '../shared';
 import {
   IP_LIMIT,
@@ -57,15 +65,7 @@ export const lockKeys = (email: string) => {
   return { fail: `login-fail:staff:${id}`, lock: `login-lock:staff:${id}` };
 };
 
-/** Security buckets fail closed: a database fault becomes 503, never "allowed" (ADR-019). */
-export async function failClosed<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work();
-  } catch (error) {
-    if (error instanceof AppError) throw error;
-    throw new AppError('service-unavailable', 'The service is temporarily unavailable.');
-  }
-}
+export { failClosed };
 
 /** 5 requests/min/IP across login, TOTP, enrolment, step-up and recovery (api-contracts section 3). */
 export async function limitIp(
@@ -112,6 +112,7 @@ export async function recordFailure(
 ): Promise<void> {
   const keys = lockKeys(input.email);
   const count = await hit(tx, keys.fail, LOCK_WINDOW_MS, req.now);
+  await recordFailureSpike(tx, 'staff', req.now, req);
   const ref = emailPseudonym(input.email, cfg.hmacKey);
   const metadata = ref ? { emailRef: ref } : {};
   await writeAudit(tx, {

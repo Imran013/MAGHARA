@@ -60,3 +60,6 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: CI `gitleaks` job (pinned version) plus the negative-control scan recorded in the MG-058 Log
 - Files: `.gitleaks.toml`, `.github/workflows/ci.yml`
 - Verified by: security-engineer
+
+### LES-018 (pointer) — A hook allow rule that overrides an owner prompt must validate the entire command
+Full entry: `knowledge-security/LESSONS.md`. Applies to `git push` and `rm` auto-allow in the hook: whole-command validation and effective git config.

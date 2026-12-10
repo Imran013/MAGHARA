@@ -2,6 +2,8 @@ import 'server-only';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { rateLimits } from '@/db/schema';
 import type { Db } from '../context';
+import { writeAudit, type AuditRequestMeta } from '../audit';
+import { AppError } from '../shared';
 
 /**
  * PostgreSQL-backed counters for security buckets (ADR-019 AR-11, api-contracts section 3).
@@ -67,4 +69,44 @@ export async function lockRemainingMs(
 /** Deletes every row of a key (unlock, successful login, 2FA reset). */
 export async function clear(db: Db, key: string): Promise<void> {
   await db.delete(rateLimits).where(eq(rateLimits.key, key));
+}
+
+/** Security buckets fail closed: a database fault becomes 503, never "allowed" (ADR-019). */
+export async function failClosed<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError('service-unavailable', 'The service is temporarily unavailable.');
+  }
+}
+
+/** SEC-26: more than this many login failures per minute across all accounts is a spike. */
+export const FAILURE_SPIKE_THRESHOLD = 50;
+export const FAILURE_SPIKE_WINDOW_MS = 60_000;
+
+/**
+ * Counts one login failure for the whole realm and, on the failure that crosses the threshold,
+ * writes one `auth.<realm>.login.failure_spike` audit event per window (credential-stuffing
+ * signal). The event carries only the threshold and window: no email, IP or account data.
+ * Runs in the caller's transaction so it commits with the failure it counts.
+ */
+export async function recordFailureSpike(
+  tx: Db,
+  realm: 'customer' | 'staff',
+  now: Date,
+  request?: AuditRequestMeta,
+): Promise<boolean> {
+  const count = await hit(tx, `login-fail-all:${realm}`, FAILURE_SPIKE_WINDOW_MS, now);
+  if (count !== FAILURE_SPIKE_THRESHOLD + 1) return false;
+  await writeAudit(tx, {
+    actor: { type: 'system' },
+    action: `auth.${realm}.login.failure_spike`,
+    metadata: {
+      threshold: FAILURE_SPIKE_THRESHOLD,
+      windowSeconds: FAILURE_SPIKE_WINDOW_MS / 1000,
+    },
+    ...(request?.requestId ? { request: { requestId: request.requestId } } : {}),
+  });
+  return true;
 }

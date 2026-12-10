@@ -25,6 +25,20 @@ export interface StaffPrincipal {
   readonly totpEnabled: boolean;
 }
 
+/** Authenticated customer session, resolved per request from the database. */
+export interface CustomerPrincipal {
+  readonly customerId: string;
+  readonly sessionId: string;
+  readonly email: string;
+  readonly fullName: string;
+  readonly phone: string | null;
+  readonly emailVerified: boolean;
+  readonly marketingConsent: boolean;
+  readonly preferredLocale: string;
+  readonly expiresAt: Date;
+  readonly absoluteExpiresAt: Date;
+}
+
 /**
  * Per-unit-of-work context (request, job, test). `defineRoute` and the job runner always set `db`;
  * a route that declares `db: false` (health probes) gets a stub that throws on use.
@@ -37,6 +51,8 @@ export interface Ctx {
   readonly db: Db;
   /** Set by `defineRoute` on `auth: 'staff'` routes after authentication and the permission check. */
   readonly staff?: StaffPrincipal;
+  /** Set by `defineRoute` on `auth: 'customer'` routes after the session check. */
+  readonly customer?: CustomerPrincipal;
 }
 
 export const ANONYMOUS: Actor = { kind: 'anonymous' };

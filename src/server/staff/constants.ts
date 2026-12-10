@@ -39,6 +39,3 @@ export const TOTP_DIGITS = 6;
 export const TOTP_SKEW_STEPS = 1;
 export const TOTP_ISSUER = 'MAGHARA';
 export const RECOVERY_CODE_COUNT = 10;
-
-/** Concurrent argon2 operations (SEC-24); more get 503 with Retry-After. */
-export const MAX_CONCURRENT_HASHES = 4;

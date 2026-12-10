@@ -38,6 +38,8 @@ export const customers = pgTable(
     marketingConsent: boolean('marketing_consent').notNull().default(false),
     marketingConsentAt: tstz('marketing_consent_at'),
     termsAcceptedAt: tstz('terms_accepted_at').notNull(),
+    // Version of the terms text accepted at registration (MG-063); NULL for rows created before 0004.
+    termsVersion: text('terms_version'),
     preferredLocale: text('preferred_locale').notNull().default('az'),
     status: text().notNull().default('active'),
     lastLoginAt: tstz('last_login_at'),
@@ -55,6 +57,7 @@ export const customers = pgTable(
       foreignColumns: [locales.code],
     }).onDelete('restrict'),
     check('customers_email_ck', sql`char_length(${t.email}) <= 254`),
+    check('customers_terms_version_ck', sql`char_length(${t.termsVersion}) BETWEEN 1 AND 40`),
     check('customers_full_name_ck', sql`char_length(${t.fullName}) BETWEEN 1 AND 120`),
     check('customers_phone_ck', sql`${t.phone} ~ '^\\+[1-9][0-9]{7,14}$'`),
     check(
@@ -353,7 +356,7 @@ export const authTokens = pgTable(
     }).onDelete('cascade'),
     check(
       'auth_tokens_purpose_ck',
-      sql`${t.purpose} IN ('email_verify','password_reset','staff_invite','email_change')`,
+      sql`${t.purpose} IN ('email_verify','password_reset','staff_invite','email_change','operator_password_reset')`,
     ),
     check('auth_tokens_token_hash_ck', sql`octet_length(${t.tokenHash}) = 32`),
     check('auth_tokens_subject_ck', sql`num_nonnulls(${t.customerId}, ${t.staffUserId}) = 1`),
@@ -363,7 +366,7 @@ export const authTokens = pgTable(
     ),
     check(
       'auth_tokens_staff_invite_ck',
-      sql`${t.purpose} NOT IN ('staff_invite') OR ${t.staffUserId} IS NOT NULL`,
+      sql`${t.purpose} NOT IN ('staff_invite','operator_password_reset') OR ${t.staffUserId} IS NOT NULL`,
     ),
     check(
       'auth_tokens_customer_purpose_ck',
@@ -422,5 +425,51 @@ export const auditLog = pgTable(
       .where(sql`${t.actorId} IS NOT NULL`),
     index('audit_log_entity_idx').on(t.entityType, t.entityId, sql`${t.at} DESC`),
     index('audit_log_action_idx').on(t.action, sql`${t.at} DESC`),
+  ],
+);
+
+/**
+ * Consent ledger (ADR-021, MG-063): append-only, own guard trigger consent_record_guard() + forbid_truncate()
+ * (migration 0004). Personal data (pseudonymous ids): customer_id, visitor_id. Owner: customers.
+ */
+export const consentRecord = pgTable(
+  'consent_record',
+  {
+    id: id(),
+    customerId: uuid('customer_id'),
+    visitorId: uuid('visitor_id'),
+    purpose: text().notNull(),
+    granted: boolean().notNull(),
+    noticeVersion: text('notice_version').notNull(),
+    source: text().notNull(),
+    recordedAt: tstz('recorded_at').notNull().defaultNow(),
+    requestId: text('request_id'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'consent_record_customer_id_fk',
+      columns: [t.customerId],
+      foreignColumns: [customers.id],
+    }).onDelete('restrict'),
+    check('consent_record_subject_ck', sql`num_nonnulls(${t.customerId}, ${t.visitorId}) >= 1`),
+    check('consent_record_purpose_ck', sql`${t.purpose} IN ('analytics','marketing_email')`),
+    check(
+      'consent_record_marketing_customer_ck',
+      sql`${t.purpose} <> 'marketing_email' OR ${t.customerId} IS NOT NULL`,
+    ),
+    check(
+      'consent_record_notice_version_ck',
+      sql`char_length(${t.noticeVersion}) BETWEEN 1 AND 40`,
+    ),
+    check(
+      'consent_record_source_ck',
+      sql`${t.source} IN ('banner','account_settings','checkout','admin_on_request')`,
+    ),
+    index('consent_record_customer_idx')
+      .on(t.customerId, t.purpose, sql`${t.recordedAt} DESC`, sql`${t.id} DESC`)
+      .where(sql`${t.customerId} IS NOT NULL`),
+    index('consent_record_visitor_idx')
+      .on(t.visitorId, t.purpose, sql`${t.recordedAt} DESC`, sql`${t.id} DESC`)
+      .where(sql`${t.visitorId} IS NOT NULL`),
   ],
 );

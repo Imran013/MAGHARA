@@ -1,0 +1,34 @@
+import 'server-only';
+
+/** SEC-33: `__Host-` cookie, SameSite=Lax (the storefront is entered from other sites). */
+export const CUSTOMER_COOKIE = '__Host-mg_session';
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+/** SEC-34: idle 30 d sliding (renewed once less than 15 d remain), absolute 90 d. */
+export const CUSTOMER_IDLE_MS = 30 * DAY;
+export const CUSTOMER_RENEW_BELOW_MS = 15 * DAY;
+export const CUSTOMER_ABSOLUTE_MS = 90 * DAY;
+/** `last_seen_at` is written at most once per minute (SEC-34). */
+export const TOUCH_INTERVAL_MS = MINUTE;
+
+/** SEC-26: 5 failures per normalised email in 15 minutes lock that email for 15 minutes. */
+export const LOCK_THRESHOLD = 5;
+export const LOCK_WINDOW_MS = 15 * MINUTE;
+export const LOCK_DURATION_MS = 15 * MINUTE;
+/** SEC-26: login 10/min per IP (confirm endpoints share the same per-minute IP budget). */
+export const IP_LIMIT = 10;
+export const IP_WINDOW_MS = MINUTE;
+
+/** api-contracts section 3: register, reset request, verify resend: 5/hour per IP and per email. */
+export const HOURLY_LIMIT = 5;
+export const HOURLY_WINDOW_MS = 60 * MINUTE;
+/** Verification resend is also limited to 1/min per account. */
+export const RESEND_ACCOUNT_WINDOW_MS = MINUTE;
+
+/** SEC-30 / SEC-29: verification token 24 h, reset token 1 h, both single use. */
+export const VERIFY_TTL_MS = 24 * 60 * MINUTE;
+export const RESET_TTL_MS = 60 * MINUTE;
+
+/** SEC-23: customer passwords are 10-128 code points. */
+export const CUSTOMER_PASSWORD_MIN = 10;

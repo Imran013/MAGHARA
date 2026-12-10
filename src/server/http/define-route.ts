@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import type { PermissionCode } from '@/db/seed/catalog';
 import { ConfigError, decodeSecretKey, getConfig } from '../config';
 import { ANONYMOUS, type Ctx, type Db } from '../context';
+import { authenticateCustomer } from '../customer';
 import { authenticateStaff, type StaffAccess } from '../staff';
 import { AppError, pgViolation, systemClock, type Clock } from '../shared';
 import { isJsonContentType, readJsonBody } from './body';
@@ -57,9 +58,10 @@ export interface RouteDefinition<I extends RouteInput> {
   route: string;
   /**
    * `public`: no session. `staff`: `__Host-mg_staff` session + 2FA + `permission` (SEC-43, no
-   * default: it must be declared). Customer groups arrive with the customer module.
+   * default: it must be declared). `customer`: a live `__Host-mg_session` (401 otherwise); the
+   * handler still checks object-level ownership.
    */
-  auth: 'public' | 'staff';
+  auth: 'public' | 'staff' | 'customer';
   /** Required when `auth: 'staff'`; `'authenticated'` = any fully verified staff session. */
   permission?: PermissionCode | 'authenticated';
   /** Needs a TOTP verification <= 10 min old, else 401 `two-factor-required` (SEC-42). */
@@ -95,7 +97,7 @@ export interface RouteDefinition<I extends RouteInput> {
 /** Declared access of a route, readable by tests that enumerate routes (SEC-43). */
 export interface RouteMeta {
   readonly route: string;
-  readonly auth: 'public' | 'staff';
+  readonly auth: 'public' | 'staff' | 'customer';
   readonly permission: PermissionCode | 'authenticated' | null;
   readonly stepUp: boolean;
 }
@@ -198,7 +200,7 @@ export function defineRoute<I extends RouteInput = RouteInput>(def: RouteDefinit
   if (def.auth === 'staff' && def.permission === undefined) {
     throw new Error(`${def.route}: auth 'staff' must declare a permission (SEC-43)`);
   }
-  if (def.auth === 'public') {
+  if (def.auth !== 'staff') {
     if (def.permission !== undefined || def.stepUp === true || def.session !== undefined) {
       throw new Error(`${def.route}: permission/stepUp/session need auth 'staff'`);
     }
@@ -281,6 +283,10 @@ export function defineRoute<I extends RouteInput = RouteInput>(def: RouteDefinit
           }
           throw error;
         }
+      }
+      if (def.auth === 'customer') {
+        const customer = await authenticateCustomer(db, request.headers.get('cookie'), deps.now());
+        ctx = { ...ctx, actor: { kind: 'customer', id: customer.customerId }, customer };
       }
       // Guards; any throw denies the request.
       for (const guard of def.guards ?? []) await guard({ ctx, request, clientIp });
