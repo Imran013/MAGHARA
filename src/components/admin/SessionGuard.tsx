@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { StaffMe } from '@/contracts/staff-auth';
 import { adminFetch } from './admin-api';
 import { AdminDialog } from './AdminDialog';
@@ -14,6 +14,8 @@ const TICK_MS = 5_000;
  * Keeps track of the staff session deadline reported by `/admin/auth/me`. Shows a warning dialog in the
  * last two minutes; "Stay signed in" re-reads `/me` (the server slides the idle window on that call).
  * At the deadline, or when the server reports no session, it sends the user to sign-in with `next`.
+ * `/me` is read on mount and on "Stay signed in" only. It is never re-read before the warning: that read
+ * slides the idle window on the server, so an idle tab would never reach the warning or the deadline.
  */
 /** One read of `/admin/auth/me`. `deadline` null with `signedOut` false means "keep the current value". */
 async function readSession(): Promise<{ signedOut: boolean; deadline: number | null }> {
@@ -33,7 +35,6 @@ export function SessionGuard() {
   const [now, setNow] = useState(() => Date.now());
   const [dismissedFor, setDismissedFor] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const checkedFor = useRef<number | null>(null);
 
   const toSignIn = useCallback(() => {
     const next = `${window.location.pathname}${window.location.search}`;
@@ -59,16 +60,6 @@ export function SessionGuard() {
   }, []);
 
   const phase = deadline === null ? 'ok' : sessionPhase(now, deadline);
-
-  // Before warning, re-read the session once per deadline: other requests may have slid it already.
-  useEffect(() => {
-    if (phase !== 'warning' || deadline === null || checkedFor.current === deadline) return;
-    checkedFor.current = deadline;
-    void readSession().then((reading) => {
-      if (reading.signedOut) toSignIn();
-      else if (reading.deadline !== null) setDeadline(reading.deadline);
-    });
-  }, [phase, deadline, toSignIn]);
 
   useEffect(() => {
     if (phase === 'expired') toSignIn();

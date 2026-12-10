@@ -35,6 +35,16 @@ export default defineConfig({
         },
       },
       {
+        // Component tests: React Testing Library in jsdom. Network is always mocked (see helpers).
+        extends: true,
+        test: {
+          name: 'components',
+          environment: 'jsdom',
+          include: ['src/**/*.test.tsx', 'tests/components/**/*.test.tsx'],
+          setupFiles: [src('./tests/helpers/components-setup.ts')],
+        },
+      },
+      {
         // Files that mutate the ONE shared real-PostgreSQL database (migrator catalog GRANTs vs
         // grants.sql, advisory lock) must not overlap: concurrent GRANTs on the same catalog row fail
         // with "tuple concurrently updated" (MG-036). Without TEST_DATABASE_URL they are skipped.
