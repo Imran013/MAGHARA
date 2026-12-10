@@ -180,6 +180,23 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(m)) {
         HANDLERS[name] = [method, () => (env.admin as never)[name]];
       }
+      const catalog: Record<string, string> = {
+        categoriesList: 'GET',
+        categoryCreate: 'POST',
+        categoryGet: 'GET',
+        categoryPatch: 'PATCH',
+        categoryDelete: 'DELETE',
+        categoriesOrder: 'PUT',
+        brandsList: 'GET',
+        brandCreate: 'POST',
+        brandGet: 'GET',
+        brandPatch: 'PATCH',
+        brandDelete: 'DELETE',
+      };
+      expect(Object.keys(env.catalog).sort()).toEqual(Object.keys(catalog).sort());
+      for (const [name, method] of Object.entries(catalog)) {
+        HANDLERS[`catalog.${name}`] = [method, () => (env.catalog as never)[name]];
+      }
     };
 
     it('covers every staff-protected route of the route files', async () => {

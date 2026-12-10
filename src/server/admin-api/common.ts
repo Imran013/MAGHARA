@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Ctx, StaffPrincipal } from '../context';
 import { AppError } from '../shared';
-import type { AuthRequest } from '../staff';
+import { STEP_UP_WINDOW_MS, type AuthRequest } from '../staff';
 
 /** Audit/session metadata of the current request. */
 export function requestMeta(ctx: Ctx, request: Request, ip: string | undefined): AuthRequest {
@@ -43,4 +43,28 @@ export function idempotencyKey(request: Request): string {
   const key = raw.trim();
   if (!UUID.test(key)) throw headerError('/headers/idempotency-key', 'invalid_format');
   return key.toLowerCase();
+}
+
+/** The actor holds `catalog.publish`, else 403 `forbidden`. */
+export function requirePublish(ctx: Ctx): void {
+  if (!staffOf(ctx).permissions.has('catalog.publish')) {
+    throw new AppError('forbidden', 'You do not have permission to do this.');
+  }
+}
+
+/**
+ * Conditional step-up for value-dependent catalog rules (plan section 1): call it inside the write
+ * transaction, after the change is applied and before commit, when a rule fired. Same order as
+ * `authenticateStaff`: the `catalog.publish` permission first (403), then a TOTP verification
+ * not older than `STEP_UP_WINDOW_MS` (401 `two-factor-required`). The throw rolls the change back.
+ */
+export function requirePublishStepUp(ctx: Ctx): void {
+  const staff = staffOf(ctx);
+  if (!staff.permissions.has('catalog.publish')) {
+    throw new AppError('forbidden', 'You do not have permission to do this.');
+  }
+  const verifiedAt = staff.twoFactorVerifiedAt;
+  if (verifiedAt === null || ctx.now().getTime() - verifiedAt.getTime() > STEP_UP_WINDOW_MS) {
+    throw new AppError('two-factor-required', 'Two-factor verification required.');
+  }
 }

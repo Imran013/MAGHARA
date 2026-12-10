@@ -1,3 +1,7 @@
 import 'server-only';
 export { createAdminAuthRoutes, type AdminAuthRouteOptions } from './auth-routes';
 export { createAdminStaffRoutes, type AdminStaffRouteOptions } from './staff-routes';
+export {
+  createAdminCatalogTaxonomyRoutes,
+  type AdminCatalogTaxonomyRouteOptions,
+} from './catalog-taxonomy-routes';

@@ -1,7 +1,11 @@
 import { eq } from 'drizzle-orm';
 import type { DbHandle } from '@/db/driver';
 import { staffRolePermissions, staffRoles, staffUsers } from '@/db/schema';
-import { createAdminAuthRoutes, createAdminStaffRoutes } from '@/server/admin-api';
+import {
+  createAdminAuthRoutes,
+  createAdminCatalogTaxonomyRoutes,
+  createAdminStaffRoutes,
+} from '@/server/admin-api';
 import type { MailMessage, Mailer } from '@/server/mail';
 import { defineRoute, json, type RouteDeps } from '@/server/http';
 import { hashPassword, totpCodeAt, type StaffAuthConfig } from '@/server/staff';
@@ -59,6 +63,8 @@ export interface StaffEnv {
   routes: ReturnType<typeof createAdminAuthRoutes>;
   /** Staff-management routes (roles, staff, invitations, audit viewer). */
   admin: ReturnType<typeof createAdminStaffRoutes>;
+  /** Catalog taxonomy routes (categories, brands). */
+  catalog: ReturnType<typeof createAdminCatalogTaxonomyRoutes>;
   mail: ReturnType<typeof captureMailer>;
   /** A route that needs `staff.manage` + step-up, for guard tests. */
   guarded: (request: Request) => Promise<Response>;
@@ -94,6 +100,7 @@ export async function createStaffEnv(
     cursorKey: CURSOR_KEY,
     hmacKey: AUTH_CFG.hmacKey,
   });
+  const catalog = createAdminCatalogTaxonomyRoutes({ deps: made.deps });
   const guarded = defineRoute({
     route: '/api/v1/admin/test/guarded',
     auth: 'staff',
@@ -115,6 +122,7 @@ export async function createStaffEnv(
     deps: made.deps,
     routes,
     admin,
+    catalog,
     mail,
     guarded,
     readOnly,
@@ -209,7 +217,7 @@ export const freshIp = () => `10.${(++ipCounter >> 8) & 255}.${ipCounter & 255}.
 export function adminRequest(
   path: string,
   init: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     cookie?: string;
     ip?: string;
