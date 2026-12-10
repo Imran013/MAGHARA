@@ -16,19 +16,19 @@ Azerbaijani-language e-commerce site for men's gifts and gift boxes (owner brief
 - **MG-022 (team-lead, in_progress):** long-lived guard-path owner task for settings/hooks edits; keep open.
 
 ## 4. Working state
-Branch `main` at `d557850` (pushed; CI green on the MG-092 commit `9014ae3`, later doc/policy commits still running). Uncommitted: `next-env.d.ts` (never commit), `hdr.json` and `Learning.code-workspace` (not ours). 3 lesson drafts queued (MG-077 new, MG-089 new, one earlier); batch-curate at >= 5. Component tests live in `tests/components/` (Docker build has no `tests/` dir: never import `tests/**` from `src/**`). Local dev: `.env` + PGlite in `.data/` exist; `next.config.ts` keeps PGlite external. Scripts do not load `.env`: use `node --env-file=.env ...` (staff:bootstrap needs the same, owner runs it). Hook exception trusts `scripts/db/**` and `src/db/**`: check `git diff scripts/db src/db` before use.
+Branch `main` at `d557850` (pushed; CI green on the MG-092 commit `9014ae3`, later doc/policy commits still running). Uncommitted: `next-env.d.ts` (never commit), `hdr.json` and `Learning.code-workspace` (not ours). 3 lesson drafts queued (MG-077 new, MG-089 new, one earlier); batch-curate at >= 5. Component tests live in `tests/components/` (Docker build has no `tests/` dir: never import `tests/**` from `src/**`). Local dev: PGlite in `.data/`; scripts need Node's `--env-file` flag with the local env file. Hook exception trusts `scripts/db/**` and `src/db/**`: check `git diff scripts/db src/db` before use.
 
 ## 5. Model and routing policy (authoritative: `.claude/hooks/model-policy.json`; routing: Team Lead skill `maghara-model-routing`)
-Team Lead Sonnet/medium. Defaults: Sonnet — architect, security, backend, AI, frontend, UI/UX, QA (max Opus; owner decision 2026-12-10: frontend/UI-UX/QA never on Haiku, Opus for hard tasks); DBA, DevOps, code-reviewer (fixed Sonnet). Haiku — SEO (max Sonnet); skills, prompt, docs (fixed Haiku). Escalation = task front matter (`model_agent`, `model_to`, `escalation_reason`; Opus-capable agents (max Opus): architect, security, backend, AI, frontend, UI/UX, QA. Opus also `complexity: critical` + `opus_justification`). Hook enforces; max 5 dispatches per task+agent.
+Team Lead Sonnet/medium. Defaults: Sonnet — architect, security, backend, AI, frontend, UI/UX, QA (max Opus; owner decision 2026-12-10: frontend/UI-UX/QA never on Haiku, Opus for hard tasks); DBA, DevOps, code-reviewer (fixed Sonnet). Haiku — SEO (max Sonnet); skills, prompt, docs (fixed Haiku). Escalation = task front matter (`model_agent`, `model_to`, `escalation_reason`; Opus-capable agents (max Opus): architect, security, backend, AI, frontend, UI/UX, QA. Opus also `complexity: critical` + `opus_justification`). Owner rule (2026-12-10): in important areas (payments/orders, auth, inventory concurrency, core DB, AI/RAG, security design, architecture) the PLANNING task runs on Opus, then implementation drops to Sonnet; see routing skill "Plan high, build low". Hook enforces; max 5 dispatches per task+agent.
 
 ## 6. Verification and CI status
 `node .claude/hooks/test/hooks.test.mjs` 631/0. Smoke: project settings give Sonnet main model (global `opus` overridden); QA now defaults to Sonnet. Website suites last green at session #7 (npm test 798, test:pg 835, E2E 78/78). npm test 845 at `2c3e065`. Check CI: `gh run list --branch main --workflow CI --limit 3`.
 
-## 7. Exact next actions (on "davam et")
-1. `git status`; `gh run list --branch main --workflow CI --limit 3`; fix anything red (check `c580d8b`: new migrations 0007/0008, PG18 job).
-2. Plan the M2 catalog admin API (categories, brands, attributes, products, media, inventory) per `docs/product/backlog.md`; new task ids must come after MG-092.
+1. `git status`; `gh run list --branch main --workflow CI --limit 3`; fix anything red.
+2. Plan M2 catalog admin API (categories, brands, attributes, products, media, inventory) per `docs/product/backlog.md`: Opus planning task first (architect), then Sonnet implementation; new ids after MG-092.
+3. Low priority: `scripts/db/grants.sql` revoke writes on views (needs a task with that owned path).
 3. Small chore: `scripts/db/grants.sql` should revoke write privileges on views (needs a task with that owned path; low priority, view is non-updatable).
-4. Remaining D2 items: owner browser a11y/visual check; one ui-ux-designer visual pass over customer auth + admin; staff search input does not resync on back/forward; step-up accepts TOTP only.
+
 5. Small M1 follow-ups (archive §17a): resend-verification.
 6. Cost check later: `node .claude/team/bin/team-status.mjs --since 2026-12-10`.
 7. Before ending a session: `node .claude/team/bin/checkpoint.mjs` must print READY.
