@@ -38,3 +38,9 @@ export const CUSTOMER_PASSWORD_MIN = 10;
  * taken from the client; bump it with the text. Max 40 chars (DB CHECK).
  */
 export const TERMS_VERSION = '2026-12-01';
+
+/**
+ * Version of the privacy notice text shown beside the marketing choice; stored on
+ * `consent_record.notice_version`. Server-owned, bump it with the notice text. Max 40 chars.
+ */
+export const PRIVACY_NOTICE_VERSION = '2026-12-01';

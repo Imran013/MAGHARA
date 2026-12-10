@@ -90,6 +90,8 @@ describe('consent_record constraints', () => {
     expect(await sqlState(h, ins('banner', 'x'.repeat(41)))).toBe(CHECK);
     expect(await sqlState(h, ins('banner', 'x'.repeat(40)))).toBeNull();
     expect(await sqlState(h, ins('admin_on_request', 'v2'))).toBeNull();
+    expect(await sqlState(h, ins('registration', 'v1'))).toBeNull();
+    expect(await sqlState(h, ins('Registration', 'v1'))).toBe(CHECK);
   });
 
   it('customer_id references customers; a referenced customer cannot be deleted (RESTRICT)', async () => {

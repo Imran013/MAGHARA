@@ -40,6 +40,7 @@ import {
   LOCK_WINDOW_MS,
   RESEND_ACCOUNT_WINDOW_MS,
   RESET_TTL_MS,
+  PRIVACY_NOTICE_VERSION,
   TERMS_VERSION,
   VERIFY_TTL_MS,
 } from './constants';
@@ -259,14 +260,13 @@ export async function registerCustomer(
       if (!row) throw new Error('customer insert returned no row');
       // Append-only ledger row for the marketing choice (granted or not); id and recorded_at are set
       // by the DB trigger. The CHECK set has no `terms` purpose: terms acceptance lives on the
-      // customer row (terms_accepted_at + terms_version). `source` has no registration value, so the
-      // account-creation form maps to `account_settings`.
+      // customer row (terms_accepted_at + terms_version).
       await tx.insert(consentRecord).values({
         customerId: row.id,
         purpose: 'marketing_email',
         granted: input.marketingConsent,
-        noticeVersion: TERMS_VERSION,
-        source: 'account_settings',
+        noticeVersion: PRIVACY_NOTICE_VERSION,
+        source: 'registration',
         requestId: req.requestId?.slice(0, 128) ?? null,
       });
       const token = await issueToken(tx, {

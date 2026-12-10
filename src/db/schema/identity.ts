@@ -463,7 +463,7 @@ export const consentRecord = pgTable(
     ),
     check(
       'consent_record_source_ck',
-      sql`${t.source} IN ('banner','account_settings','checkout','admin_on_request')`,
+      sql`${t.source} IN ('banner','account_settings','checkout','admin_on_request','registration')`,
     ),
     index('consent_record_customer_idx')
       .on(t.customerId, t.purpose, sql`${t.recordedAt} DESC`, sql`${t.id} DESC`)

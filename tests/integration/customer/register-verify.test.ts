@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import * as argon2 from '@node-rs/argon2';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { auditLog, authTokens, consentRecord, customers } from '@/db/schema';
-import { TERMS_VERSION } from '@/server/customer/constants';
+import { PRIVACY_NOTICE_VERSION, TERMS_VERSION } from '@/server/customer/constants';
 import { sha256 } from '@/server/shared';
 import {
   CUSTOMER_PASSWORD,
@@ -78,7 +78,8 @@ describe('registration', () => {
       expect(rows[0]).toMatchObject({
         purpose: 'marketing_email',
         granted: choice,
-        noticeVersion: TERMS_VERSION,
+        noticeVersion: PRIVACY_NOTICE_VERSION,
+        source: 'registration',
         visitorId: null,
       });
       // recorded_at comes from the DB trigger (real now()), not from the controllable request clock.

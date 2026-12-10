@@ -29,8 +29,9 @@ export const isOperatorResetToken = (token: string): boolean =>
 export const STAFF_RESET_PURPOSES = ['password_reset', 'operator_password_reset'] as const;
 
 /**
- * True when a stored reset row is an operator link: the new purpose, or (LEGACY, remove after
- * 1 h past deploy) a `password_reset` row whose secret starts with `OP-`.
+ * True when a stored reset row is an operator link: the new purpose, or (LEGACY) a `password_reset`
+ * row whose secret starts with `OP-`. Remove the legacy branch one release after first deploy, then
+ * only `operator_password_reset` remains (tracked in HANDOFF follow-ups, MG-072).
  */
 export const isOperatorResetRow = (purpose: string, token: string): boolean =>
   purpose === 'operator_password_reset' ||
