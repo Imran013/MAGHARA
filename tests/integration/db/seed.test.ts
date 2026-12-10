@@ -42,7 +42,13 @@ describe('seed framework', () => {
     expect(first).toEqual(['platform', 'identity']);
     expect(second).toEqual(first);
     expect(again).toEqual(snapshot);
-    expect(snapshot.map((r) => r.key).sort()).toEqual(Object.keys(DEFAULT_SETTINGS).sort());
+    // The kill switch `catalog.age_restricted_sales_enabled` is migration-seeded reference data (0008), not a seed default.
+    expect(
+      snapshot
+        .map((r) => r.key)
+        .filter((k) => k !== 'catalog.age_restricted_sales_enabled')
+        .sort(),
+    ).toEqual(Object.keys(DEFAULT_SETTINGS).sort());
     expect(snapshot.find((r) => r.key === 'cart.max_lines')?.value).toBe(50); // restored
     expect(snapshot.find((r) => r.key === 'cart.max_qty_per_line')?.value).toBe(99); // kept
     expect(await h.db.select().from(locales)).toHaveLength(LOCALES.length);

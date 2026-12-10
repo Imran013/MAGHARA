@@ -372,3 +372,70 @@ describe.skipIf(!url)('identity guards (real PostgreSQL)', () => {
     },
   );
 });
+
+describe.skipIf(!url)('catalog slug registry concurrency (real PostgreSQL)', () => {
+  let h: DbHandle;
+  const tag = `${Date.now()}`;
+  const categoryIds: string[] = [];
+
+  beforeAll(async () => {
+    h = await createDb(url!, { poolMax: 20 });
+    await runMigrations(h);
+  });
+  afterAll(async () => {
+    // Test cleanup: cascades remove translations, registry and redirect rows.
+    if (categoryIds.length > 0) {
+      const list = categoryIds.map((id) => `'${id}'`).join(',');
+      await sqlRows(h, `UPDATE categories SET parent_id = NULL WHERE id IN (${list})`);
+      await sqlRows(h, `DELETE FROM categories WHERE id IN (${list})`);
+    }
+    await h.close();
+  });
+
+  it('20 parallel claims of one slug by 20 categories in two locales: exactly one category wins', async () => {
+    const slug = `race-${tag}`;
+    const ids: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      const [r] = await sqlRows(
+        h,
+        'INSERT INTO categories DEFAULT VALUES RETURNING id::text AS id',
+      );
+      ids.push(String(r?.id));
+    }
+    categoryIds.push(...ids);
+    const claim = (id: string, i: number) =>
+      sqlState(
+        h,
+        `INSERT INTO category_translations (category_id, locale, name, slug, search_name)
+         VALUES ('${id}', '${i % 2 === 0 ? 'az' : 'en'}', 'Race', '${slug}', 'race')`,
+      );
+    const states = await Promise.all(ids.map(claim));
+    // The winner may take both locales only if it was one of the 20 (each category claims once here).
+    expect(states.filter((s) => s === null)).toHaveLength(1);
+    expect(states.filter((s) => s === '23505')).toHaveLength(19);
+    expect(
+      await sqlRows(
+        h,
+        `SELECT 1 FROM slug_registry WHERE entity_type = 'category' AND slug = '${slug}'`,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('two concurrent category moves cannot create a cycle', async () => {
+    const mk = async (parent: string | null) => {
+      const [r] = await sqlRows(
+        h,
+        `INSERT INTO categories (parent_id) VALUES (${parent ? `'${parent}'` : 'NULL'}) RETURNING id::text AS id`,
+      );
+      categoryIds.push(String(r?.id));
+      return String(r?.id);
+    };
+    const a = await mk(null);
+    const b = await mk(null);
+    const move = (id: string, parent: string) =>
+      sqlState(h, `UPDATE categories SET parent_id = '${parent}' WHERE id = '${id}'`);
+    const states = await Promise.all([move(a, b), move(b, a)]);
+    expect(states.filter((s) => s === null)).toHaveLength(1);
+    expect(states.filter((s) => s === '23514')).toHaveLength(1);
+  });
+});

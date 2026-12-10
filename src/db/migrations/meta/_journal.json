@@ -50,6 +50,20 @@
       "when": 1796885325458,
       "tag": "0006_platform_seed_locale_en",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796908512675,
+      "tag": "0007_catalog_create_media_categories_attributes_brands_slugs",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796908521607,
+      "tag": "0008_catalog_triggers_registry_views_custom",
+      "breakpoints": true
     }
   ]
 }

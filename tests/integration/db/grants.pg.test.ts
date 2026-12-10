@@ -226,6 +226,43 @@ describe.skipIf(!url)('role grants (real PostgreSQL)', () => {
     }
   });
 
+  it('mg_app has DML (no TRUNCATE) and mg_readonly SELECT on the M2 catalog tables and views', async () => {
+    const tables = [
+      'media_assets',
+      'media_asset_translations',
+      'media_variants',
+      'categories',
+      'category_translations',
+      'attributes',
+      'attribute_translations',
+      'attribute_options',
+      'attribute_option_translations',
+      'brands',
+      'slug_registry',
+      'slug_redirects',
+    ];
+    for (const t of tables) {
+      for (const p of ['SELECT', 'INSERT', 'UPDATE', 'DELETE'])
+        expect(await tablePriv('mg_app', t, p), `${t} ${p}`).toBe(true);
+      expect(await tablePriv('mg_app', t, 'TRUNCATE'), `${t} TRUNCATE`).toBe(false);
+      expect(await tablePriv('mg_readonly', t, 'SELECT'), `${t} readonly`).toBe(true);
+      expect(await tablePriv('mg_readonly', t, 'INSERT'), `${t} readonly insert`).toBe(false);
+    }
+    expect(await tablePriv('mg_app', 'category_age_effective_v', 'SELECT')).toBe(true);
+    expect(await tablePriv('mg_readonly', 'category_age_effective_v', 'SELECT')).toBe(true);
+    // The view is a GROUP BY: not updatable, so the DML privileges that default privileges add to views are inert.
+    expect(
+      await one(
+        "SELECT is_insertable_into FROM information_schema.views WHERE table_schema = 'public' AND table_name = 'category_age_effective_v'",
+      ),
+    ).toBe('NO');
+    expect(
+      await one(
+        "SELECT has_function_privilege('mg_app', 'public.age_restricted_sales_enabled()', 'EXECUTE')",
+      ),
+    ).toBe(true);
+  });
+
   it('PUBLIC has no access to the public schema', async () => {
     expect(await one("SELECT has_schema_privilege('public', 'public', 'USAGE')")).toBe(false);
   });

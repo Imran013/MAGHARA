@@ -107,7 +107,7 @@ Analytics queries run with `SET LOCAL statement_timeout = '30s'`. If any dashboa
 | Q-CMS-1 | Page by slug | `content_page_translations (locale, slug)` UNIQUE; `content_pages (code)` UNIQUE |
 | Q-CMS-2 | Homepage blocks live now, ordered | `homepage_blocks_live_idx ON homepage_blocks (position) WHERE status = 'published'` (window filtered in query) |
 | Q-CMS-3 | Navigation by location | `navigation_items_location_idx (location, parent_id, position)` |
-| Q-CMS-4 | Sitemap (published products/categories/pages with `updated_at`) | `products_published_idx` (Q-LIST-1) and `categories_status_idx ON categories (status)` |
+| Q-CMS-4 | Sitemap (published products/categories/pages with `updated_at`) | `products_published_idx` (Q-LIST-1) (category status index deferred to M9 if the sitemap plan needs it) |
 | Q-CMS-5 | Go-live blocker: placeholder legal pages | `content_pages_placeholder_idx ON content_pages (id) WHERE is_placeholder` |
 
 ## 8. Housekeeping / jobs
