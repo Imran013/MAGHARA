@@ -15,7 +15,7 @@ const HOME = os.homedir();
 
 // ---------- fixture project ----------
 const w = (rel, text) => { const p = path.join(ROOT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); };
-for (const f of ['team.mjs', 'lib.mjs']) w(`.claude/hooks/${f}`, fs.readFileSync(path.join(SRC, f), 'utf8'));
+for (const f of ['team.mjs', 'lib.mjs', 'model-policy.json']) w(`.claude/hooks/${f}`, fs.readFileSync(path.join(SRC, f), 'utf8'));
 const task = (id, o) => `---\nid: ${id}\ntitle: fixture\ntype: ${o.type || 'feature'}\nstatus: ${o.status || 'in_progress'}\nowner: ${o.owner}\nverifier: code-reviewer\nverified_by: ${o.verified_by || ''}\ndepends_on: []\nowned_paths: ${o.owned || '[]'}\nlesson: ${o.lesson || 'none'}\ncreated: 2026-12-08\n---\n\n## Log\n`;
 w('.claude/team/tasks/MG-010.md', task('MG-010', { owner: 'frontend-engineer', owned: '["src/web/**"]' }));
 w('.claude/team/tasks/MG-011.md', task('MG-011', { owner: 'team-lead', owned: '[".claude/hooks/**"]' }));
@@ -577,6 +577,105 @@ for (const c of ['curl -u admin:S3CRETVALUE https://x', 'mysql -uroot -pS3CRETVA
   const pre = st.hooks.PreToolUse.flatMap(g => g.hooks);
   expect('every PreToolUse hook has onFailure: block', pre.length > 0 && pre.every(h => h.onFailure === 'block'), true);
   expect('pre-read matcher covers Read|Grep|Glob', st.hooks.PreToolUse.some(g => g.matcher === 'Read|Grep|Glob'), true);
+}
+
+// ---------- MG-078: model allowlist ----------
+{
+  const tx = (id, owner, extra = '') => w(`.claude/team/tasks/${id}.md`, task(id, { owner, owned: '["x/**"]' }).replace('created:', extra + 'created:'));
+  const clearPending = () => fs.rmSync(path.join(ROOT, '.claude/team/state/pending'), { recursive: true, force: true });
+  const disp = (t, model, prompt = 'Task: MG-060') => { clearPending(); return agent({ subagent_type: t, prompt, ...(model ? { model } : {}) }); };
+  tx('MG-060', 'qa-engineer');
+  expect('model: qa default (no override)', disp('qa-engineer'), 'allow');
+  expect('model: qa explicit haiku', disp('qa-engineer', 'haiku'), 'allow');
+  expect('model: qa sonnet unrecorded', disp('qa-engineer', 'sonnet'), 'deny');
+  expect('model: qa opus never', disp('qa-engineer', 'opus'), 'deny');
+  tx('MG-061', 'qa-engineer', 'model_agent: qa-engineer\nmodel_to: sonnet\nescalation_reason: cross-module concurrent flow needs deeper reasoning\n');
+  expect('model: qa sonnet recorded', disp('qa-engineer', 'sonnet', 'Task: MG-061'), 'allow');
+  expect('model: qa opus even when sonnet recorded', disp('qa-engineer', 'opus', 'Task: MG-061'), 'deny');
+  expect('model: recorded for another agent', disp('frontend-engineer', 'sonnet', 'Task: MG-061'), 'deny');
+  tx('MG-062', 'qa-engineer', 'model_agent: qa-engineer\nmodel_to: sonnet\nescalation_reason: short\n');
+  expect('model: reason too short', disp('qa-engineer', 'sonnet', 'Task: MG-062'), 'deny');
+  for (const [t, m] of [['skills-engineer', 'sonnet'], ['skills-engineer', 'opus'], ['prompt-engineer', 'sonnet'], ['documentation-agent', 'sonnet'],
+    ['code-reviewer', 'opus'], ['database-administrator', 'opus'], ['devops-engineer', 'opus'], ['frontend-engineer', 'opus'], ['ui-ux-designer', 'opus'], ['seo-engineer', 'opus']])
+    expect(`model: ${t} cannot use ${m}`, disp(t, m, t === 'prompt-engineer' ? 'x' : 'Task: MG-061'), 'deny');
+  expect('model: skills-engineer haiku', disp('skills-engineer', 'haiku', 'Task: MG-061'), 'allow');
+  expect('model: unknown model', disp('backend-engineer', 'gpt-5', 'Task: MG-060'), 'deny');
+  expect('model: fable rejected', disp('backend-engineer', 'fable', 'Task: MG-060'), 'deny');
+  expect('model: below default rejected', disp('backend-engineer', 'haiku', 'Task: MG-060'), 'deny');
+  expect('model: backend default sonnet', disp('backend-engineer', 'sonnet', 'Task: MG-060'), 'allow');
+  expect('model: backend opus unrecorded', disp('backend-engineer', 'opus', 'Task: MG-060'), 'deny');
+  tx('MG-063', 'backend-engineer', 'model_agent: backend-engineer\nmodel_to: opus\nescalation_reason: sonnet failed twice on the consistency bug\n');
+  expect('model: opus without critical complexity', disp('backend-engineer', 'opus', 'Task: MG-063'), 'deny');
+  tx('MG-064', 'backend-engineer', 'complexity: critical\nopus_justification: systemic payment integrity race, sonnet attempt failed\nmodel_agent: backend-engineer\nmodel_to: opus\nescalation_reason: sonnet failed twice on the consistency bug\n');
+  expect('model: opus with full justification', disp('backend-engineer', 'opus', 'Task: MG-064'), 'allow');
+  expect('model: dispatch logs escalation', logLines('handoffs.jsonl').filter(e => e.event === 'dispatch').at(-1)?.escalated, true);
+  expect('model: second escalation of same task+agent denied', disp('backend-engineer', 'opus', 'Task: MG-064'), 'deny');
+  expect('model: prototype key rejected', disp('backend-engineer', 'constructor', 'Task: MG-064'), 'deny');
+  expect('model: opus on fixed-sonnet devops with record', disp('devops-engineer', 'opus', 'Task: MG-064'), 'deny');
+  // loop cap
+  tx('MG-065', 'qa-engineer');
+  let last = 'allow'; for (let i = 0; i < 6; i++) last = disp('qa-engineer', null, 'Task: MG-065');
+  expect('model: dispatch loop cap', last, 'deny');
+  clearPending();
+  // policy and agent frontmatter agree (no drift)
+  const pol = JSON.parse(fs.readFileSync(path.join(SRC, 'model-policy.json'), 'utf8')).agents;
+  for (const [a, v] of Object.entries(pol)) {
+    const fm = fs.readFileSync(path.join(SRC, '..', 'agents', `${a}.md`), 'utf8');
+    expect(`frontmatter model matches policy: ${a}`, (/^model:\s*(\w+)/m.exec(fm) || [])[1], v.default);
+    expect(`frontmatter maxTurns set: ${a}`, /^maxTurns:\s*\d+/m.test(fm), true);
+  }
+  expect('policy: team lead sonnet/medium', JSON.stringify(JSON.parse(fs.readFileSync(path.join(SRC, 'model-policy.json'), 'utf8')).team_lead), '{"model":"sonnet","effort":"medium"}');
+  const st = JSON.parse(fs.readFileSync(path.join(SRC, '..', 'settings.json'), 'utf8'));
+  expect('settings: project model sonnet', st.model, 'sonnet');
+  expect('settings: project effort medium', st.effortLevel, 'medium');
+  // effective model check
+  const tp = path.join(ROOT, 'mm.jsonl');
+  fs.writeFileSync(tp, JSON.stringify({ message: { role: 'assistant', id: 'a1', model: 'claude-opus-5-5', usage: { input_tokens: 1 } } }));
+  hook('subagent-start', { agent_id: 'qa-mm', agent_type: 'qa-engineer' });
+  hook('subagent-stop', { agent_id: 'qa-mm', agent_type: 'qa-engineer', agent_transcript_path: tp, last_assistant_message: report });
+  expect('model: mismatch logged', logLines('events.jsonl').some(e => e.event === 'model_mismatch'), true);
+  expect('usage: response count', logLines('agents.jsonl').filter(e => e.event === 'agent_stop').at(-1)?.responses, 1);
+}
+
+// ---------- MG-078: session-start keeps unfinished work ----------
+{
+  fs.writeFileSync(path.join(ROOT, '.claude/team/state/agents/live.json'), JSON.stringify({ agent_id: 'live', agent_type: 'backend-engineer', tasks: ['MG-012'], started: new Date().toISOString() }));
+  fs.mkdirSync(path.join(ROOT, '.claude/team/state/pending'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, '.claude/team/state/pending/backend-engineer.json'), JSON.stringify([{ task: 'MG-012', ts: new Date().toISOString() }]));
+  const r = hook('session-start', { source: 'startup' });
+  expect('session-start keeps fresh agent', fs.existsSync(path.join(ROOT, '.claude/team/state/agents/live.json')), true);
+  expect('session-start keeps fresh pending', fs.existsSync(path.join(ROOT, '.claude/team/state/pending/backend-engineer.json')), true);
+  expect('session-start warns about kept agents', /WARNING: \d+ agent binding.*backend-engineer/.test(r.out?.hookSpecificOutput?.additionalContext || ''), true);
+  expect('session-start flags non-sonnet lead', /must run on Sonnet/.test(hook('session-start', { source: 'resume', model: 'claude-opus-5-5' }).out?.hookSpecificOutput?.additionalContext || ''), true);
+  fs.unlinkSync(path.join(ROOT, '.claude/team/state/agents/live.json'));
+  fs.rmSync(path.join(ROOT, '.claude/team/state/pending'), { recursive: true, force: true });
+}
+
+// ---------- MG-078: lesson classes ----------
+{
+  const twl = (o) => edit('.claude/team/tasks/MG-021.md', LEAD, { content: task('MG-021', { owner: 'backend-engineer', type: 'bugfix', status: 'done', verified_by: 'qa-engineer', ...o }).replace('created:', (o.cls ? `lesson_class: ${o.cls}\n` : '') + (o.note ? `lesson_note: ${o.note}\n` : '') + 'created:') });
+  expect('lesson: none with note closes', twl({ cls: 'none', note: 'typo in an import path, one-off' }), 'allow');
+  expect('lesson: none without note', twl({ cls: 'none' }), 'deny');
+  expect('lesson: covered by existing', twl({ cls: 'covered', lesson: 'LES-001' }), 'allow');
+  expect('lesson: covered by missing', twl({ cls: 'covered', lesson: 'LES-404' }), 'deny');
+  expect('lesson: new queued closes', twl({ cls: 'new', lesson: 'queued' }), 'allow');
+  expect('lesson: critical needs recorded LES', twl({ cls: 'critical', lesson: 'queued' }), 'deny');
+  expect('lesson: critical recorded', twl({ cls: 'critical', lesson: 'LES-001' }), 'allow');
+  expect('lesson: invalid class', twl({ cls: 'maybe' }), 'deny');
+  expect('lesson: verification still required', twl({ cls: 'none', note: 'typo in an import path, one-off', verified_by: '' }), 'deny');
+  const stopWith = (o) => { w('.claude/team/tasks/MG-031.md', task('MG-031', { owner: 'backend-engineer', type: 'bugfix', status: 'verified', verified_by: 'qa-engineer', ...o }).replace('created:', (o.cls ? `lesson_class: ${o.cls}\n` : '') + (o.note ? `lesson_note: ${o.note}\n` : '') + 'created:')); return hook('stop', {}).decision; };
+  fs.writeFileSync(path.join(ROOT, '.claude/team/state/lesson-drafts.json'), JSON.stringify([{ ts: 'x', agent: 'backend-engineer', task: 'MG-031', processed: false }]));
+  expect('stop: unclassified draft blocks', stopWith({}), 'block');
+  expect('stop: none-class closes draft', stopWith({ cls: 'none', note: 'one-off typo, nothing reusable' }), 'allow');
+  expect('stop: closed draft marked processed', JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/team/state/lesson-drafts.json'), 'utf8'))[0].processed, true);
+  fs.writeFileSync(path.join(ROOT, '.claude/team/state/lesson-drafts.json'), JSON.stringify([{ ts: 'x', agent: 'backend-engineer', task: 'MG-031', processed: false }]));
+  expect('stop: new-class draft queued, no block', stopWith({ cls: 'new', lesson: 'queued' }), 'allow');
+  expect('stop: critical unrecorded blocks', stopWith({ cls: 'critical', lesson: 'queued' }), 'block');
+  fs.unlinkSync(path.join(ROOT, '.claude/team/tasks/MG-031.md'));
+  fs.writeFileSync(path.join(ROOT, '.claude/team/state/lesson-drafts.json'), '[]');
+  expect('native bugfix lesson: none', hook('task-completed', { task_id: '9', task_subject: 'Fix bug', task_description: 'lesson: none (typo in an import path)' }).code, 0);
+  expect('native bugfix lesson: none without reason', hook('task-completed', { task_id: '9', task_subject: 'Fix bug', task_description: 'lesson: none' }).code, 2);
+  expect('native bugfix lesson: queued', hook('task-completed', { task_id: '9', task_subject: 'Fix bug', task_description: 'lesson: queued' }).code, 0);
 }
 
 // ---------- result ----------

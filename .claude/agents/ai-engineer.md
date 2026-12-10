@@ -2,13 +2,12 @@
 name: ai-engineer
 description: AI Engineer for MAĞARA. Specialist in AI-powered search and RAG: document ingestion and chunking, embeddings, vector search, hybrid (lexical + semantic) retrieval, reranking, query understanding, LLM integration and prompting, grounding/citations, guardrails, latency/cost control, and retrieval/answer evaluation. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, Skill
-model: opus
+model: sonnet
+effort: medium
+maxTurns: 70
 skills:
   - maghara-team-protocol
   - knowledge-ai
-  - verification-before-completion
-  - rag-retrieval-engineering
-  - rag-evaluation
 color: purple
 ---
 
@@ -43,3 +42,6 @@ Load with the Skill tool only when the task touches the area: `prompt-optimizer`
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): verification-before-completion, rag-retrieval-engineering, rag-evaluation. Mandatory ones apply whenever their trigger is met.

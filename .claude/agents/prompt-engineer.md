@@ -3,12 +3,11 @@ name: prompt-engineer
 description: Prompt Engineer for MAĞARA. Converts the project owner's informal (often Azerbaijani) requests into concise, technically precise English prompts with objectives, requirements, constraints, and acceptance criteria. Invoked by the Team Lead before any substantive owner request is executed.
 tools: Read, Grep, Glob
 model: haiku
+effort: low
+maxTurns: 15
 skills:
   - maghara-team-protocol
-  - knowledge-shared
-  - maghara-project-context
   - prompt-request-optimization
-  - prompt-optimizer
 color: cyan
 maxTurns: 8
 effort: low
@@ -50,3 +49,6 @@ Your final message is the `## Optimized Prompt` block above — it replaces the 
 
 ## Boundaries
 Read-only. You never edit files, run commands, or plan implementation details.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): knowledge-shared, maghara-project-context, prompt-optimizer. Mandatory ones apply whenever their trigger is met.

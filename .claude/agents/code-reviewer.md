@@ -3,15 +3,11 @@ name: code-reviewer
 description: Code Reviewer for MAĞARA. Independently reviews diffs for correctness, readability, maintainability, consistency with architecture and conventions, test adequacy, performance pitfalls, and obvious security issues. Read-only. An independent verifier. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
+effort: medium
+maxTurns: 40
 skills:
   - maghara-team-protocol
   - knowledge-shared
-  - find-bugs
-  - graphify
-  - ponytail-review
-  - ponytail-audit
-  - ponytail-debt
-  - maghara-ponytail-precedence
 color: blue
 ---
 
@@ -39,3 +35,6 @@ Load with the Skill tool only when the task touches the area: `owasp-security`, 
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): find-bugs, graphify, ponytail-review, ponytail-audit, ponytail-debt, maghara-ponytail-precedence. Mandatory ones apply whenever their trigger is met.

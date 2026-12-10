@@ -3,19 +3,11 @@ name: backend-engineer
 description: Backend Engineer for MAĞARA. Implements server-side logic, APIs, validation, authentication/authorization flows (per security guidance), integrations, background jobs, and backend tests per architecture contracts. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch, Skill
 model: sonnet
+effort: medium
+maxTurns: 70
 skills:
   - maghara-team-protocol
   - knowledge-backend
-  - verification-before-completion
-  - test-driven-development
-  - api-design-standards
-  - nextjs-app-router
-  - drizzle-postgres
-  - typescript-strict-zod
-  - vitest-pglite-testing
-  - graphify
-  - ponytail
-  - maghara-ponytail-precedence
 color: orange
 ---
 
@@ -46,3 +38,6 @@ Load with the Skill tool only when the task touches the area: `owasp-security`, 
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): verification-before-completion, test-driven-development, api-design-standards, nextjs-app-router, drizzle-postgres, typescript-strict-zod, vitest-pglite-testing, graphify, ponytail, maghara-ponytail-precedence. Mandatory ones apply whenever their trigger is met.

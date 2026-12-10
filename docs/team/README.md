@@ -12,23 +12,23 @@ Persistent multi-agent setup built on native Claude Code (v2.1.339 CLI; VS Code 
 
 | Agent | File | Model | Writes | Verifier role |
 |---|---|---|---|---|
-| Team Lead | main session (`CLAUDE.md`) | Opus (session model) | coordination, task files, config | final `verified`/`done` |
-| Prompt Engineer | `prompt-engineer.md` | haiku | none (read-only) | — |
-| Skills Engineer | `skills-engineer.md` | sonnet (opus during initial setup; switched 2026-12-08, MG-006) | `.claude/skills/**`, matrix | — |
-| Software Architect | `software-architect.md` | opus | `docs/architecture/**` | design reviews |
-| UI/UX Designer | `ui-ux-designer.md` | sonnet | `docs/design/**` | — |
-| Frontend Engineer | `frontend-engineer.md` | sonnet | assigned frontend paths | — |
-| Backend Engineer | `backend-engineer.md` | sonnet | assigned backend paths | — |
-| AI Engineer | `ai-engineer.md` | opus | assigned AI/RAG/eval paths | — |
-| Database Administrator | `database-administrator.md` | sonnet | assigned schema/migration paths | — |
-| DevOps Engineer | `devops-engineer.md` | sonnet | Docker/CI/deploy configs | — |
-| Security Engineer | `security-engineer.md` | opus | `docs/security/**`, assigned fixes | ✔ independent |
-| QA Engineer | `qa-engineer.md` | sonnet | tests only | ✔ independent |
-| Code Reviewer | `code-reviewer.md` | sonnet | none (read-only) | ✔ independent |
-| SEO Engineer | `seo-engineer.md` | sonnet | SEO configs, `docs/seo/**` | — |
-| Documentation Agent | `documentation-agent.md` | haiku | `README.md`, `docs/**`, `CHANGELOG.md` | — |
+| Team Lead | main session (`CLAUDE.md`) | Sonnet (fixed, medium effort; project settings) | coordination, task files, config | final `verified`/`done` |
+| Prompt Engineer | `prompt-engineer.md` | haiku (fixed) | none (read-only) | — |
+| Skills Engineer | `skills-engineer.md` | haiku (fixed) | `.claude/skills/**`, matrix | — |
+| Software Architect | `software-architect.md` | sonnet, max opus | `docs/architecture/**` | design reviews |
+| UI/UX Designer | `ui-ux-designer.md` | haiku, max sonnet | `docs/design/**` | — |
+| Frontend Engineer | `frontend-engineer.md` | haiku, max sonnet | assigned frontend paths | — |
+| Backend Engineer | `backend-engineer.md` | sonnet, max opus | assigned backend paths | — |
+| AI Engineer | `ai-engineer.md` | sonnet, max opus | assigned AI/RAG/eval paths | — |
+| Database Administrator | `database-administrator.md` | sonnet (fixed) | assigned schema/migration paths | — |
+| DevOps Engineer | `devops-engineer.md` | sonnet (fixed) | Docker/CI/deploy configs | — |
+| Security Engineer | `security-engineer.md` | sonnet, max opus | `docs/security/**`, assigned fixes | ✔ independent |
+| QA Engineer | `qa-engineer.md` | haiku, max sonnet | tests only | ✔ independent |
+| Code Reviewer | `code-reviewer.md` | sonnet (fixed) | none (read-only) | ✔ independent |
+| SEO Engineer | `seo-engineer.md` | haiku, max sonnet | SEO configs, `docs/seo/**` | — |
+| Documentation Agent | `documentation-agent.md` | haiku (fixed) | `README.md`, `docs/**`, `CHANGELOG.md` | — |
 
-Model integrity: the model in each agent file is authoritative. Claude Code resolves a subagent model as *Agent-tool `model` param → frontmatter `model` → `CLAUDE_CODE_SUBAGENT_MODEL` → session model*. The `pre-agent` hook denies any `model` override for team agents, so frontmatter always wins. No agent has the `Agent` tool, so no agent can spawn another.
+Model integrity (MG-078): `.claude/hooks/model-policy.json` is the single source (default, max per agent); each agent file's `model:` must equal its default (tested). The Agent-tool `model` param is allowed only inside [default, max]; above default it needs `model_agent`, `model_to`, `escalation_reason` in the task file (Opus also `complexity: critical` + `opus_justification`). Fixed-model agents (max = default) never escalate. `CLAUDE_CODE_SUBAGENT_MODEL` set in the environment makes the hook deny every dispatch. At agent stop the hook compares the transcript's model with the requested one (`model_mismatch` in `events.jsonl`). Routing and escalation decisions: Team Lead skill `maghara-model-routing`. No agent has the `Agent` tool, so no agent can spawn another.
 
 ## Responsibility matrix (RACI-style)
 

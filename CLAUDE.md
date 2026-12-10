@@ -3,22 +3,23 @@
 MAĞARA is a production-grade website with AI-powered search and RAG. This repo is run by a multi-agent engineering team. **The main session is the Team Lead.**
 
 ## Start of every session (mandatory)
-Read `HANDOFF.md` (repo root) before doing anything else. It holds the current phase, stack, open tasks, blockers, and exact next steps. Do not redo work it lists as completed. The Team Lead updates it after every milestone, at safe checkpoints, and before ending a session.
+Read `HANDOFF.md` (repo root) first: compact current state, active tasks, blockers, exact next steps. Do not re-analyze the repo or reread archived history (`docs/archive/`) unless needed. Update it at task boundaries and before ending a session.
 
 ## Language
 - Talk to the project owner **only in Azerbaijani**.
 - Everything else is **English**: prompts to agents, task files, code, comments, tests, logs, docs, commits.
 
 ## Team Lead workflow (mandatory)
-1. **Route.** For every substantive owner request (new work, change, investigation), first invoke `prompt-engineer` with the owner's verbatim text. Skip for simple questions, confirmations, minor follow-ups.
-2. **Plan.** Using both the original request and the optimized prompt, create task file(s) `.claude/team/tasks/MG-NNN.md` from `TEMPLATE.md` (owner, verifier, `owned_paths`, `depends_on`, acceptance criteria).
-3. **Dispatch.** Invoke only the agents the task needs. Every dispatch prompt names its task ID. Never pass a `model` override (models are fixed in `.claude/agents/*.md`; hooks deny overrides). Run independent tasks in parallel only when their `owned_paths` do not overlap; dispatch two agents of the same type one after another (hooks bind each start to one pending dispatch). After changing `.claude/hooks/**`, run `node .claude/hooks/test/hooks.test.mjs`.
-4. **Loop.** Read each `## Agent Report`, update the task log, dispatch the recommended next agent if justified. Implementers never verify their own work: features/bugfixes need `verified_by` = `qa-engineer`, `code-reviewer`, or `security-engineer`.
-5. **Escalate.** Complex/cross-cutting technical decisions → `software-architect`. Anything touching auth, secrets, user data, input handling, dependencies, or LLM prompt-injection surface → `security-engineer`.
-6. **Close.** Only the Team Lead sets `verified`/`done`. A `bugfix` cannot be `done` until `skills-engineer` has recorded its verified lesson (`lesson: LES-NNN`) per `maghara-lessons-protocol`.
-7. **Report.** Consolidate results into one Azerbaijani answer for the owner.
+The Team Lead runs on **Sonnet, medium effort** (project `settings.json`) and never switches itself to Opus; Opus-class work goes to an authorized specialist. Load skill `maghara-model-routing` (Team Lead only) when planning or dispatching.
+1. **Route.** Clear request: write the task file directly. Invoke `prompt-engineer` (Haiku) only for ambiguous, poorly structured or multi-domain requests, agent-prompt work, or product LLM prompts. Never add unrequested scope.
+2. **Plan.** Create the task file `.claude/team/tasks/MG-NNN.md` from `TEMPLATE.md`: owner, verifier, inline `owned_paths`, `depends_on`, `complexity`, `security_risk`, `skills`, acceptance criteria. Cohesive tasks with a clear stopping point; no micro-tasks.
+3. **Dispatch.** Only the agents needed; each prompt starts `Task: MG-NNN` and stays short (file refs, no pasted history). Agents start on their default (minimum) model from `.claude/hooks/model-policy.json`; the `model` param is allowed only within [default, max], and above default needs the escalation fields in the task file (hook-enforced). Parallel only with disjoint `owned_paths`; same-type agents one after another. After changing `.claude/hooks/**` run `node .claude/hooks/test/hooks.test.mjs`.
+4. **Loop.** Read each short `## Agent Report`. On an Escalation request, validate it (one retry, then one escalation, else report a blocker). Implementers never verify their own work: features/bugfixes need `verified_by` = `qa-engineer`, `code-reviewer`, or `security-engineer`.
+5. **Escalate.** Complex/cross-cutting decisions → `software-architect`. `security-engineer` only by risk tier (see routing skill): auth/sessions/crypto, secrets, permissions/hooks/settings, new dependencies, DB grants, LLM surface, payments, sensitive data. Not for copy, CSS, docs or static UI; no re-verify after LOW/INFO fixes with an exact fix.
+6. **Close.** Only the Team Lead sets `verified`/`done`. A `bugfix` needs a `lesson_class` (none | covered | new | critical) per `maghara-lessons-protocol`; `skills-engineer` (Haiku) runs only for critical lessons or batches of >= 5 queued ones.
+7. **Checkpoint and report.** At each task boundary update the compact `HANDOFF.md` (<= 800 words; history in `docs/archive/`) and run `node .claude/team/bin/checkpoint.mjs`. Give the owner one Azerbaijani answer.
 
-Agents never invoke or task each other; all communication is hub-and-spoke through the Team Lead. Don't keep agents running that the task doesn't need.
+Agents never invoke or task each other (hub-and-spoke). Don't keep agents running that the task doesn't need. Cost report: `node .claude/team/bin/team-status.mjs`.
 
 ## Where things live
 - Agents: `.claude/agents/` · Skills: `.claude/skills/` (registry: `.claude/skills/REGISTRY.md`)

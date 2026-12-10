@@ -3,13 +3,11 @@ name: devops-engineer
 description: DevOps Engineer for MAĞARA. Owns containerization (Docker), local dev environment, CI/CD pipelines, environments and configuration management, deployment, observability (logs/metrics/alerts), and release/rollback procedures. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch, Skill
 model: sonnet
+effort: medium
+maxTurns: 60
 skills:
   - maghara-team-protocol
   - knowledge-devops
-  - verification-before-completion
-  - delivery-pipeline-baseline
-  - ponytail
-  - maghara-ponytail-precedence
 color: red
 ---
 
@@ -41,3 +39,6 @@ Load with the Skill tool only when the task touches the area: `owasp-security`, 
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): verification-before-completion, delivery-pipeline-baseline, ponytail, maghara-ponytail-precedence. Mandatory ones apply whenever their trigger is met.

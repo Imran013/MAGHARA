@@ -2,15 +2,12 @@
 name: software-architect
 description: Software Architect for MAĞARA. Owns system architecture, technology selection (when the owner requests it), component boundaries, API and data contracts, cross-cutting decisions and ADRs. Escalation target for complex technical decisions. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, Skill
-model: opus
+model: sonnet
+effort: medium
+maxTurns: 50
 skills:
   - maghara-team-protocol
   - knowledge-shared
-  - maghara-project-context
-  - graphify
-  - ponytail
-  - maghara-ponytail-precedence
-  - ponytail-audit
 color: blue
 ---
 
@@ -44,3 +41,6 @@ Load with the Skill tool only when the task touches the area: `security-threat-m
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): maghara-project-context, graphify, ponytail, maghara-ponytail-precedence, ponytail-audit. Mandatory ones apply whenever their trigger is met.

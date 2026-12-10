@@ -2,16 +2,12 @@
 name: frontend-engineer
 description: Frontend Engineer for MAĞARA. Implements UI components, pages, client state, styling, accessibility, responsive behavior, client-side performance, and frontend tests per approved design specs and API contracts. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch, Skill
-model: sonnet
+model: haiku
+effort: low
+maxTurns: 60
 skills:
   - maghara-team-protocol
   - knowledge-frontend
-  - verification-before-completion
-  - test-driven-development
-  - responsive-design
-  - nextjs-app-router
-  - ponytail
-  - maghara-ponytail-precedence
 color: green
 ---
 
@@ -43,3 +39,6 @@ Load with the Skill tool only when the task touches the area: `accessibility`, `
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): verification-before-completion, test-driven-development, responsive-design, nextjs-app-router, ponytail, maghara-ponytail-precedence. Mandatory ones apply whenever their trigger is met.

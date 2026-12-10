@@ -3,10 +3,11 @@ name: documentation-agent
 description: Documentation Agent for MAĞARA. Writes and maintains English technical documentation: READMEs, setup guides, API reference from contracts, runbooks, ADR formatting, changelogs, and team docs. Documents what exists — never invents behavior. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Write, Edit, Skill
 model: haiku
+effort: low
+maxTurns: 30
 skills:
   - maghara-team-protocol
   - knowledge-shared
-  - documentation-conventions
 color: yellow
 ---
 
@@ -33,3 +34,6 @@ Load with the Skill tool only when the task touches the area: `maghara-project-c
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): documentation-conventions. Mandatory ones apply whenever their trigger is met.

@@ -1,108 +1,55 @@
-# MAĞARA Agent-to-Skill Matrix
+# MAĞARA Skill Matrix (loading strategy)
 
-Owner: Skills Engineer. Source of truth for agent frontmatter `skills:` lists (the Team Lead applies them to `.claude/agents/*.md`). Skill details and provenance: `.claude/skills/REGISTRY.md`.
-Last update: 2026-12-08 (MG-017).
+Source of truth for which skills load when. Provenance, licenses and upstream commits: `.claude/skills/REGISTRY.md` (do not read it for routing). Models: `.claude/hooks/model-policy.json`.
+Last update: 2026-12-10 (MG-078).
 
-- **Preload** = listed in the agent's frontmatter `skills:`; full content is loaded at agent start. Kept minimal to save context.
-- **On-demand** = the agent invokes the skill (Skill tool) or the Team Lead names it in the task file when relevant. Not preloaded.
-- Every agent preloads `maghara-team-protocol` and its knowledge skill. Agents whose lessons route to `knowledge-shared` (per `maghara-lessons-protocol`) preload `knowledge-shared`; verifiers read the area knowledge file of the task being verified on demand.
-- Stack-specific skills (MG-017, stack per ADR-002..011): `nextjs-app-router`, `drizzle-postgres`, `typescript-strict-zod`, `secure-session-auth`, `playwright-e2e-ts`, `vitest-pglite-testing`, `react-aria-components`. Deferred skills are listed in REGISTRY.
+## Loading rules
+- **Preload (agent frontmatter `skills:`)** — only `maghara-team-protocol` and the agent's own `knowledge-<area>` skill (`skills-engineer` also `maghara-lessons-protocol`; `prompt-engineer` also `prompt-request-optimization`). Nothing else is preloaded.
+- **On-demand** — the Team Lead lists the needed skills in the task file `skills:` field (inline list) from the table below; the agent loads each with the Skill tool before the relevant work. Mandatory = must be loaded whenever the trigger is met. An agent may load one more skill if a new domain appears mid-task.
+- **Team Lead only** — `maghara-model-routing` (routing, models, escalation), `maghara-project-context` (before writing task prompts or choosing technology), `dispatching-parallel-agents`. Agents never load them.
+- Lessons: agents Grep their area's `LESSONS.md` / `knowledge-shared/INDEX.md` by keyword; they never read whole lesson files.
+- Upstream skills are never edited; their loading is controlled here only.
 
-## 1. team-lead (main session)
-Main session has no agent frontmatter; these are the skills the Team Lead consults.
-- Uses: `maghara-team-protocol`, `maghara-lessons-protocol`, `maghara-project-context`, `knowledge-shared`, `dispatching-parallel-agents`, `verification-before-completion`
-- On-demand: `prompt-request-optimization`
-- Why: coordinates and verifies agent reports with evidence; only role that dispatches parallel agents.
+## Trigger table
+| Skill | Agents | Trigger (task scope / files) | Mode |
+|---|---|---|---|
+| verification-before-completion | all implementers, QA | before any "done / fixed / passing" claim | mandatory (always) |
+| api-design-standards | backend, frontend (client), ai, architect | REST routes, `src/server/http`, `/api/v1`, error format, pagination, idempotency | mandatory when triggered |
+| nextjs-app-router | backend, frontend, seo | `app/`, route handlers, `proxy.ts`, Next config, caching, CSP | mandatory when triggered |
+| typescript-strict-zod | backend, frontend, ai | Zod schemas, contracts, tsconfig, lint rules | on-demand |
+| drizzle-postgres | database-administrator, backend | schema, migrations, queries, `drizzle/`, DB test setup | mandatory when triggered |
+| database-engineering-practices | database-administrator, architect, backend | schema design, migrations, indexes, slow queries, backups | mandatory when triggered |
+| secure-session-auth | backend, security, frontend (forms) | login, registration, reset, 2FA, sessions, staff auth | mandatory when triggered |
+| owasp-security | security-engineer, code-reviewer, backend | security review, auth, input handling, files/URLs, LLM features | mandatory for security-engineer on any code/diff review |
+| security-threat-model | security-engineer, architect | owner or Team Lead asks for a threat model | on-demand |
+| systematic-debugging | all implementers, QA | bug or failing test with unknown root cause | mandatory when triggered |
+| test-driven-development | backend, frontend | new feature or bugfix code | on-demand |
+| vitest-pglite-testing | qa, backend, database-administrator | unit/module/API integration tests | on-demand |
+| playwright-e2e-ts | qa, frontend | end-to-end / browser verification | on-demand |
+| webapp-testing | qa | ad-hoc browser checks of the local app | on-demand |
+| property-based-testing | qa, backend | parsers, validators, encoders, canonicalizers | on-demand |
+| responsive-design | frontend, ui-ux-designer | layout, breakpoints, container queries | on-demand |
+| accessibility | frontend, ui-ux-designer, qa | forms, dialogs, navigation, WCAG-sensitive UI | mandatory when triggered |
+| react-aria-components | frontend, ui-ux-designer | combobox, select, dialog, menu, tabs, DnD | on-demand |
+| frontend-design | ui-ux-designer, frontend | new visual design or reshaping UI | on-demand |
+| web-design-guidelines | ui-ux-designer, frontend | UI/UX audit | on-demand |
+| performance, core-web-vitals | frontend, seo | LCP/INP/CLS, load time | on-demand |
+| seo, seo-search-site | seo-engineer | metadata, structured data, sitemaps, hreflang, indexation | mandatory for seo-engineer when triggered |
+| rag-retrieval-engineering | ai-engineer, architect | retrieval, chunking, embeddings, reranking (out of scope until owner authorizes AI) | mandatory when triggered |
+| rag-evaluation | ai-engineer, qa | before/after retrieval or prompt changes | mandatory when triggered |
+| prompt-optimizer | prompt-engineer, ai-engineer | product LLM prompts, agent prompt tuning | on-demand |
+| prompt-request-optimization | prompt-engineer | owner request translation | preload (prompt-engineer) |
+| delivery-pipeline-baseline | devops-engineer, security | Dockerfile, compose, CI/CD, deploy, rollout | mandatory when triggered |
+| documentation-conventions | documentation-agent, architect | any docs creation or update | mandatory for documentation-agent |
+| find-bugs, ponytail-review, ponytail-audit, ponytail-debt | code-reviewer | diff review (find-bugs); over-engineering (ponytail-*) | on-demand |
+| ponytail, maghara-ponytail-precedence | architect, devops | writing code/config or choosing dependencies; load both together | on-demand |
+| receiving-code-review | implementers | handling `changes_requested` feedback | on-demand |
+| graphify | architect, code-reviewer, DBA, QA, security | structural questions: callers, imports, blast radius, cycles; use focused queries only | on-demand |
+| skill-scanner | skills-engineer, security | before installing any third-party skill | mandatory when triggered |
+| maghara-lessons-protocol | skills-engineer; Team Lead when classifying | closing a bugfix, curating lessons | preload (skills-engineer) / on-demand |
+| knowledge-* | each agent's own area | always preloaded (~200 words each); Grep LESSONS.md by keyword | preload |
 
-## 2. prompt-engineer
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `maghara-project-context`, `prompt-request-optimization`, `prompt-optimizer`
-- On-demand: `knowledge-ai`, `rag-evaluation`
-- Why: turns Azerbaijani requests into English task prompts consistent with recorded decisions; eval-driven prompt work for product LLM prompts.
-
-## 3. skills-engineer
-- Preload: `maghara-team-protocol`, `maghara-lessons-protocol`, `knowledge-shared`, `skill-scanner`
-- On-demand: none (reads `knowledge-*` files directly when curating)
-- Why: vets third-party skills before install; curates lessons and the global index.
-
-## 4. software-architect
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `maghara-project-context`, `graphify`, `ponytail`, `maghara-ponytail-precedence`, `ponytail-audit`
-- On-demand: `security-threat-model`, `api-design-standards`, `database-engineering-practices`, `rag-retrieval-engineering`, `delivery-pipeline-baseline`, `documentation-conventions`
-- Why: owns decisions (ADR log); domain standards loaded only for the decision at hand.
-
-## 5. ui-ux-designer
-- Preload: `maghara-team-protocol`, `knowledge-frontend`, `knowledge-shared`, `frontend-design`, `accessibility`
-- On-demand: `react-aria-components`, `web-design-guidelines`, `responsive-design`
-- Why: distinctive, accessible design from the start; UI checklist and responsive patterns when specifying layouts.
-
-## 6. frontend-engineer
-- Preload: `maghara-team-protocol`, `knowledge-frontend`, `verification-before-completion`, `test-driven-development`, `responsive-design`, `nextjs-app-router`, `ponytail`, `maghara-ponytail-precedence`
-- On-demand: `react-aria-components`, `typescript-strict-zod`, `playwright-e2e-ts`, `accessibility`, `performance`, `core-web-vitals`, `web-design-guidelines`, `frontend-design`, `api-design-standards`, `webapp-testing`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
-- Why: test-first, verified, responsive implementation; performance/a11y/design skills when the task touches them.
-
-## 7. backend-engineer
-- Preload: `maghara-team-protocol`, `knowledge-backend`, `verification-before-completion`, `test-driven-development`, `api-design-standards`, `nextjs-app-router`, `drizzle-postgres`, `typescript-strict-zod`, `secure-session-auth`, `vitest-pglite-testing`, `graphify`, `ponytail`, `maghara-ponytail-precedence`
-- On-demand: `owasp-security`, `database-engineering-practices`, `knowledge-database`, `property-based-testing`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
-- Why: every endpoint follows the contract standards and is test-first; security/DB guidance when touched.
-
-## 8. ai-engineer
-- Preload: `maghara-team-protocol`, `knowledge-ai`, `verification-before-completion`, `rag-retrieval-engineering`, `rag-evaluation`
-- On-demand: `prompt-optimizer`, `owasp-security` (LLM Top 10 / Agentic sections), `database-engineering-practices` (vector storage), `api-design-standards` (streaming), `test-driven-development`, `property-based-testing`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
-- Why: retrieval rules and mandatory eval are needed on every AI task; the rest is situational.
-
-## 9. database-administrator
-- Preload: `maghara-team-protocol`, `knowledge-database`, `verification-before-completion`, `database-engineering-practices`, `drizzle-postgres`, `graphify`, `ponytail`, `maghara-ponytail-precedence`
-- On-demand: `vitest-pglite-testing`, `rag-retrieval-engineering` (vector storage context), `owasp-security`, `test-driven-development`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
-- Why: schema, migration, indexing, vector, and backup rules apply to every DB task.
-
-## 10. devops-engineer
-- Preload: `maghara-team-protocol`, `knowledge-devops`, `verification-before-completion`, `delivery-pipeline-baseline`, `ponytail`, `maghara-ponytail-precedence`
-- On-demand: `owasp-security` (config-and-supply-chain reference), `database-engineering-practices` (migrations, backups), `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
-- Why: container/CI/CD baseline applies to every infra task; security references for pipeline hardening.
-
-## 11. security-engineer
-- Preload: `maghara-team-protocol`, `knowledge-security`, `owasp-security`, `graphify`
-- On-demand: `secure-session-auth`, `security-threat-model`, `find-bugs`, `skill-scanner`, `delivery-pipeline-baseline`, `api-design-standards`, `maghara-lessons-protocol`
-- Why: OWASP web + LLM + agentic standards for every review; threat modeling and skill vetting when requested.
-
-## 12. qa-engineer
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `verification-before-completion`, `webapp-testing`, `playwright-e2e-ts`, `vitest-pglite-testing`, `graphify`
-- On-demand: `nextjs-app-router`, `test-driven-development`, `property-based-testing`, `rag-evaluation`, `accessibility`, `core-web-vitals`, `performance`, `systematic-debugging`, `maghara-lessons-protocol`, area `knowledge-*` of the task under test
-- Why: evidence-based verification in a real browser; AI, a11y, and performance verification methods loaded per task.
-
-## 13. code-reviewer
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `find-bugs`, `graphify`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `maghara-ponytail-precedence`
-- On-demand: `nextjs-app-router`, `drizzle-postgres`, `typescript-strict-zod`, `secure-session-auth`, `owasp-security`, `api-design-standards`, `database-engineering-practices`, `rag-retrieval-engineering`, `web-design-guidelines`, `accessibility`, `maghara-lessons-protocol`, area `knowledge-*` of the change
-- Why: structured diff review on every task; domain standards loaded to match the changed area.
-
-## 14. seo-engineer
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `seo`, `seo-search-site`
-- On-demand: `core-web-vitals`, `performance`, `accessibility`
-- Why: general SEO plus search-site-specific indexation rules; performance skills for page-experience work.
-
-## 15. documentation-agent
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `documentation-conventions`
-- On-demand: `maghara-project-context`, `api-design-standards`
-- Why: consistent doc types, locations, and definition-of-done; decisions and API standards referenced when documenting them.
-
-## Summary table (preload counts)
-
-| Agent | Preload count | Preloaded skills |
-|---|---|---|
-| prompt-engineer | 5 | maghara-team-protocol, knowledge-shared, maghara-project-context, prompt-request-optimization, prompt-optimizer |
-| skills-engineer | 4 | maghara-team-protocol, maghara-lessons-protocol, knowledge-shared, skill-scanner |
-| software-architect | 7 | maghara-team-protocol, knowledge-shared, maghara-project-context, graphify, ponytail, maghara-ponytail-precedence, ponytail-audit |
-| ui-ux-designer | 5 | maghara-team-protocol, knowledge-frontend, knowledge-shared, frontend-design, accessibility |
-| frontend-engineer | 8 | maghara-team-protocol, knowledge-frontend, verification-before-completion, test-driven-development, responsive-design, nextjs-app-router, ponytail, maghara-ponytail-precedence |
-| backend-engineer | 13 | maghara-team-protocol, knowledge-backend, verification-before-completion, test-driven-development, api-design-standards, nextjs-app-router, drizzle-postgres, typescript-strict-zod, secure-session-auth, vitest-pglite-testing, graphify, ponytail, maghara-ponytail-precedence |
-| ai-engineer | 5 | maghara-team-protocol, knowledge-ai, verification-before-completion, rag-retrieval-engineering, rag-evaluation |
-| database-administrator | 8 | maghara-team-protocol, knowledge-database, verification-before-completion, database-engineering-practices, drizzle-postgres, graphify, ponytail, maghara-ponytail-precedence |
-| devops-engineer | 6 | maghara-team-protocol, knowledge-devops, verification-before-completion, delivery-pipeline-baseline, ponytail, maghara-ponytail-precedence |
-| security-engineer | 4 | maghara-team-protocol, knowledge-security, owasp-security, graphify |
-| qa-engineer | 7 | maghara-team-protocol, knowledge-shared, verification-before-completion, webapp-testing, playwright-e2e-ts, vitest-pglite-testing, graphify |
-| code-reviewer | 8 | maghara-team-protocol, knowledge-shared, find-bugs, graphify, ponytail-review, ponytail-audit, ponytail-debt, maghara-ponytail-precedence |
-| seo-engineer | 4 | maghara-team-protocol, knowledge-shared, seo, seo-search-site |
-| documentation-agent | 3 | maghara-team-protocol, knowledge-shared, documentation-conventions |
-
-## Maintenance
-- When a stack ADR is accepted, the Skills Engineer evaluates technology-specific skills (see REGISTRY "Revisit triggers"), updates this matrix and REGISTRY, and the Team Lead syncs agent frontmatter.
-- On-demand use requires agents to have access to the Skill tool (or the Team Lead names the skill path in the task file).
+## Notes
+- `verification-before-completion` is no longer preloaded; the team protocol states the rule and the table makes loading mandatory before completion claims.
+- Sizes (words) of the largest on-demand skills: owasp-security 2125, accessibility 1883, seo 1819, frontend-design 1516, test-driven-development 1475, skill-scanner 1368. They cost context only when loaded.
+- Adding or reassigning a skill: update this table and `REGISTRY.md`; only the Skills Engineer edits skills, and only for the reasons in `maghara-model-routing`.

@@ -23,6 +23,7 @@ catch {
   process.exit(0);
 }
 const PENDING_TTL_MS = 5 * 60 * 1000; // a dispatch not started within this window is stale
+const AGENT_TTL_MS = 45 * 60 * 1000; // an agent record older than this is treated as dead by a fresh session
 const ROOT = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const P = L.paths(ROOT);
 const HOME = os.homedir();
@@ -85,6 +86,18 @@ function lessonExists(id) {
   } catch {}
   return false;
 }
+// Lesson classes (MG-078): none (reason in lesson_note) | covered (existing LES-NNN) | new (queued for batch curation,
+// lesson: queued or LES-NNN) | critical (LES-NNN required before done). No class = legacy task: an existing LES-NNN is required.
+const LESSON_CLASSES = new Set(['none', 'covered', 'new', 'critical']);
+function lessonOk(fm) {
+  const cls = String(fm.lesson_class || '').toLowerCase();
+  const les = String(fm.lesson || '').trim().toUpperCase();
+  if (!cls) return lessonExists(les);
+  if (cls === 'none') return String(fm.lesson_note || '').trim().length >= 10;
+  if (cls === 'new') return les === 'QUEUED' || lessonExists(les);
+  if (cls === 'covered' || cls === 'critical') return lessonExists(les);
+  return false;
+}
 function freshPending(list) {
   const cutoff = Date.now() - PENDING_TTL_MS;
   return (Array.isArray(list) ? list : []).filter(p => p && Date.parse(p.ts) >= cutoff);
@@ -94,12 +107,70 @@ function upstreamSkill(rel) {
   return !!m && fs.existsSync(path.join(P.skills, m[1], '.upstream'));
 }
 
+
+// ---------- model policy (MG-078) ----------
+// Per-agent allowlist from .claude/hooks/model-policy.json. No override → the agent's frontmatter default (kept equal
+// to policy `default` by hooks.test.mjs). An override is allowed only within [default, max]; above default it needs
+// a recorded escalation on the task; opus also needs complexity: critical and a justification.
+function checkModel(t, ti, task, T) {
+  const pol = L.modelPolicy(ROOT);
+  const a = pol && pol.agents && pol.agents[t];
+  if (!a || !L.MODEL_RANK[a.default] || !L.MODEL_RANK[a.max]) decide('deny', `No valid model policy for ${t} (.claude/hooks/model-policy.json). Failing closed.`);
+  if (process.env.CLAUDE_CODE_SUBAGENT_MODEL) decide('deny', 'CLAUDE_CODE_SUBAGENT_MODEL is set: it overrides every agent model and bypasses the per-agent policy. Unset it.');
+  const fm = (T && T.ok && T.fm) || {};
+  const meta = { complexity: L.ident(fm.complexity || '') || null, risk: L.ident(fm.security_risk || '') || null };
+  const raw = ti.model === undefined || ti.model === null || ti.model === '' ? null : String(ti.model).trim().toLowerCase();
+  if (raw === null || raw === a.default) return { model: a.default, escalated: false, ...meta };
+  if (!L.MODEL_RANK[raw]) decide('deny', `Unknown or unsupported model "${L.clean(raw, 40)}" for ${t}. Allowed: ${a.default}${a.max !== a.default ? '..' + a.max : ' only'}.`);
+  if (L.MODEL_RANK[raw] < L.MODEL_RANK[a.default]) decide('deny', `${t} may not run below its default model ${a.default} (requested ${raw}).`);
+  if (L.MODEL_RANK[raw] > L.MODEL_RANK[a.max]) decide('deny', a.max === a.default
+    ? `${t} is a fixed-model agent (${a.default} only); never escalate it. Decompose the work, ask for clarification, or report a blocker.`
+    : `${t} may use at most ${a.max} (requested ${raw}).`);
+  if (!T || !T.ok) decide('deny', `Model escalation of ${t} to ${raw} needs a valid task file recording it.`);
+  if (escalatedCount(t, task) >= 1) decide('deny', `${t} was already escalated once for ${task}: one escalation per task and agent. Report a blocker to the owner instead.`);
+  if (L.ident(fm.model_agent || '') !== t || String(fm.model_to || '').toLowerCase() !== raw)
+    decide('deny', `Escalation of ${t} to ${raw} is not recorded: set model_agent: ${t} and model_to: ${raw} in ${task}.md (plus escalation_reason).`);
+  const reason = String(fm.escalation_reason || '').trim();
+  if (reason.length < 15) decide('deny', `Escalation of ${t} to ${raw} needs an escalation_reason (>= 15 chars) in ${task}.md.`);
+  if (raw === 'opus') {
+    if (String(fm.complexity || '').toLowerCase() !== 'critical') decide('deny', `Opus dispatch needs complexity: critical in ${task}.md.`);
+    if (String(fm.opus_justification || '').trim().length < 15) decide('deny', `Opus dispatch needs opus_justification (>= 15 chars) in ${task}.md.`);
+  }
+  return { model: raw, escalated: true, reason: L.clean(reason, 160), ...meta };
+}
+function escalatedCount(t, task) {
+  try { return L.readJsonl(path.join(P.logs, 'handoffs.jsonl'), '').filter(e => e.event === 'dispatch' && e.to === t && e.task === task && e.escalated).length; } catch { return 0; }
+}
+// Dispatch count per (task, agent) guards against unbounded retry loops.
+function dispatchCount(t, task) {
+  try { return L.readJsonl(path.join(P.logs, 'handoffs.jsonl'), '').filter(e => e.event === 'dispatch' && e.to === t && e.task === task).length; } catch { return 0; }
+}
+
 // ---------- modes ----------
 function run() {
   switch (MODE) {
     case 'session-start': {
       const src = input.source || 'startup';
-      if (['startup', 'clear'].includes(src)) { L.resetDir(P.agents); L.resetDir(P.claims); L.resetDir(P.pending); }
+      const kept = [];
+      if (['startup', 'clear'].includes(src)) {
+        // MG-078: a fresh session must not discard bindings, claims or pending dispatches of unfinished work.
+        // Agent records younger than AGENT_TTL_MS survive; stale ones, orphan claims and expired pending entries go.
+        for (const d of [P.agents, P.claims, P.pending]) fs.mkdirSync(d, { recursive: true });
+        for (const f of fs.readdirSync(P.agents).filter(x => x.endsWith('.json'))) {
+          const a = L.readJson(path.join(P.agents, f), null);
+          if (a && Date.now() - Date.parse(a.started) < AGENT_TTL_MS) kept.push(a);
+          else { try { fs.unlinkSync(path.join(P.agents, f)); } catch {} }
+        }
+        const keepIds = new Set(kept.map(a => a.agent_id));
+        for (const f of fs.readdirSync(P.claims)) {
+          const c = L.readJson(path.join(P.claims, f), null);
+          if (!c || !keepIds.has(c.agent_id)) { try { fs.unlinkSync(path.join(P.claims, f)); } catch {} }
+        }
+        for (const f of fs.readdirSync(P.pending).filter(x => x.endsWith('.json'))) {
+          const fresh = freshPending(L.readJson(path.join(P.pending, f), []));
+          if (fresh.length) L.writeJsonAtomic(path.join(P.pending, f), fresh); else { try { fs.unlinkSync(path.join(P.pending, f)); } catch {} }
+        }
+      }
       const open = [];
       for (const f of L.taskFiles(P.tasks)) {
         const { fm, ok } = L.parseFrontmatter(fs.readFileSync(f, 'utf8'));
@@ -107,9 +178,12 @@ function run() {
         else if (fm.status !== 'done') open.push(`${L.ident(fm.id)}(${L.ident(fm.status)}, ${L.ident(fm.owner)})`);
       }
       const drafts = L.readJson(path.join(P.state, 'lesson-drafts.json'), []).filter(d => !d.processed);
-      log('events.jsonl', { event: 'session_start', source: L.ident(src) });
+      log('events.jsonl', { event: 'session_start', source: L.ident(src), kept_agents: kept.length });
       const lines = ['MAĞARA Team Lead context:', `Open tasks: ${open.length ? open.join(', ') : 'none'}`];
-      if (drafts.length) lines.push(`Pending lesson drafts: ${drafts.length} — delegate curation to skills-engineer once the fix is verified.`);
+      if (kept.length) lines.push(`WARNING: ${kept.length} agent binding(s) from a previous session are still recorded (${kept.map(a => L.ident(a.agent_type)).join(', ')}); their claims and pending dispatches were kept (expire after ${AGENT_TTL_MS / 60000} min). Do not start overlapping file work until they report or expire.`);
+      if (drafts.length) lines.push(`Lesson drafts queued: ${drafts.length} — classify per maghara-lessons-protocol; batch-curate with skills-engineer (Haiku) only when >= 5 queued, a critical lesson exists, or a milestone closes.`);
+      const mdl = L.modelFamily(input.model);
+      if (input.model && mdl !== 'sonnet') lines.push(`WARNING: Team Lead must run on Sonnet (medium effort) but this session reports model "${L.clean(input.model, 40)}". Switch with /model sonnet; delegate Opus-class work to an authorized specialist.`);
       out({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } });
       return;
     }
@@ -122,7 +196,7 @@ function run() {
         (/^(bəli|beli|xeyr|hə|he|yox|ok(ay)?|oldu|razıyam|təşəkkür\w*|sağ ?ol\w*|davam( et)?|yes|no|thanks|continue|go on)\b/i.test(p) || p.endsWith('?'));
       const ctx = trivial
         ? 'Team Lead: looks like a question or confirmation — prompt optimization not required. Reply to the owner in Azerbaijani.'
-        : 'Team Lead routing rule: if this is a substantive request (new work, change, investigation), FIRST invoke the `prompt-engineer` subagent with the owner\'s verbatim text, then plan using both the original and the optimized prompt. Skip for questions, confirmations, minor follow-ups. Reply to the owner in Azerbaijani; everything else in English.';
+        : 'Team Lead routing (load skill maghara-model-routing when planning/dispatching): for a clear substantive request write the task file directly (complexity, security_risk, skills, owned_paths). Invoke `prompt-engineer` (Haiku) only if the request is ambiguous, poorly structured, spans several domains, or is agent/product LLM-prompt work. Never add unrequested scope. Reply to the owner in Azerbaijani; everything else in English.';
       out({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: ctx } });
       return;
     }
@@ -132,7 +206,6 @@ function run() {
       const t = String(ti.subagent_type || '');
       if (!L.TEAM_AGENTS.has(t)) return;
       if (isSub) decide('deny', `Only the Team Lead may invoke ${t}. Report "Recommended next agent: ${t}" instead.`);
-      if (ti.model) decide('deny', `Do not pass a model override for ${t}: the model is fixed in .claude/agents/${t}.md (the Agent tool model parameter would take precedence).`);
       // Prefer an explicit "Task: MG-NNN" / "Task ID: MG-NNN" over the first MG id mentioned anywhere.
       // "Task: MG-NNN" (colon required) wins; several bare MG ids without it are ambiguous → deny.
       const promptText = String(ti.prompt || '');
@@ -146,7 +219,10 @@ function run() {
         const T = L.readTask(P.tasks, task);
         if (!T) decide('deny', `Task file .claude/team/tasks/${task}.md does not exist. Create it before dispatching.`);
         if (!T.ok) decide('deny', `Task file ${task}.md has invalid frontmatter (${T.error}).`);
+        const cap = (L.modelPolicy(ROOT) || {}).max_dispatches_per_task_agent || 5;
+        if (dispatchCount(t, task) >= cap) decide('deny', `${t} was already dispatched ${cap} times for ${task}: report a blocker to the owner instead of looping (one retry + one escalation max).`);
       }
+      const mdl = checkModel(t, ti, task, t === 'prompt-engineer' ? null : L.readTask(P.tasks, task));
       // SubagentStart carries no prompt, so a start is bound to the single fresh dispatch of its type.
       // Two concurrent same-type dispatches would be ambiguous → dispatch them one after another.
       const pf = path.join(P.pending, `${t}.json`);
@@ -156,19 +232,20 @@ function run() {
           decide('deny', `A ${t} dispatch (${pend[0].task || 'no task'}) has not started yet (pending entries expire after ${PENDING_TTL_MS / 60000} min). Dispatch same-type agents one at a time so each binds to the right task's owned_paths.`);
         pend = []; // re-dispatch of the same task (e.g. after a rejected or failed call) replaces its stale entry
       }
-      pend.push({ task, ts: now() }); L.writeJsonAtomic(pf, pend);
-      log('handoffs.jsonl', { event: 'dispatch', from: 'team-lead', to: t, task, background: ti.run_in_background !== false });
+      pend.push({ task, ts: now(), model: mdl.model }); L.writeJsonAtomic(pf, pend);
+      log('handoffs.jsonl', { event: 'dispatch', from: 'team-lead', to: t, task, background: ti.run_in_background !== false, model: mdl.model, escalated: mdl.escalated, ...(mdl.escalated ? { escalation_reason: mdl.reason } : {}), complexity: mdl.complexity, security_risk: mdl.risk });
       return;
     }
 
     case 'subagent-start': {
       const t = input.agent_type || 'unknown';
-      let tasks = [];
+      let tasks = [], reqModel = null;
       if (L.TEAM_AGENTS.has(t)) {
         const pf = path.join(P.pending, `${t}.json`);
         const pend = freshPending(L.readJson(pf, []));
         const first = pend.shift(); // bind exactly one dispatch (FIFO); stale entries were dropped
         if (first && first.task) tasks = [first.task];
+        if (first && first.model) reqModel = first.model;
         L.writeJsonAtomic(pf, pend);
         // Resume (SendMessage) restarts the same agent_id with no new dispatch: rebind its last task,
         // but only for the same agent type and only while that task is still open.
@@ -180,16 +257,17 @@ function run() {
             const st = String(L.readTask(P.tasks, id)?.fm?.status || '').toLowerCase();
             return st && !['done', 'verified', 'cancelled'].includes(st);
           });
-          if (prev.length) tasks = prev;
+          if (prev.length) { tasks = prev; reqModel = binds[key].model || null; }
         }
-        if (tasks.length && key) { binds[key] = { agent_type: t, tasks, ts: now() }; L.writeJsonAtomic(bf, binds); }
+        if (tasks.length && key) { binds[key] = { agent_type: t, tasks, ts: now(), model: reqModel || undefined }; L.writeJsonAtomic(bf, binds); }
       }
-      L.setActive(P, input.agent_id || t, { agent_id: input.agent_id, agent_type: t, tasks, started: now() });
-      log('agents.jsonl', { event: 'agent_start', agent_type: t, agent_id: input.agent_id, tasks });
+      if (L.TEAM_AGENTS.has(t) && !reqModel) reqModel = (L.modelPolicy(ROOT)?.agents?.[t] || {}).default || null;
+      L.setActive(P, input.agent_id || t, { agent_id: input.agent_id, agent_type: t, tasks, started: now(), model: reqModel });
+      log('agents.jsonl', { event: 'agent_start', agent_type: t, agent_id: input.agent_id, tasks, requested_model: reqModel });
       if (L.TEAM_AGENTS.has(t)) {
         const owned = tasks.flatMap(id => L.parseList(L.readTask(P.tasks, id)?.fm?.owned_paths));
         out({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext:
-          `MAĞARA: You are ${t}. Bound task(s): ${tasks.join(', ') || 'none'}. Allowed write paths: ${owned.length ? owned.join(', ') : 'none (read-only)'} — anything else is denied by hooks. Before implementing, read your knowledge skill's LESSONS.md and follow pointers into knowledge-shared. Do not invoke other agents. Finish with the Agent Report from maghara-team-protocol.` } });
+          `MAĞARA: You are ${t}. Bound task(s): ${tasks.join(', ') || 'none'}. Model: ${reqModel || 'n/a'} (never change it; if the task is too hard, report an escalation request). Allowed write paths: ${owned.length ? owned.join(', ') : 'none (read-only)'} — anything else is denied by hooks. Load the skills listed in the task's \`skills:\` field with the Skill tool before the relevant work; Grep your area's LESSONS.md by keyword (do not read it whole). Do not invoke other agents. Finish with the short Agent Report from maghara-team-protocol.` } });
       }
       return;
     }
@@ -233,6 +311,7 @@ function run() {
         log('handoffs.jsonl', { event: 'report_missing', from: t, task: (active.tasks || [])[0] || null });
       }
       const usage = { input: 0, output: 0, cache_read: 0, cache_create: 0 };
+      const responses = byMsg.size; // distinct model responses (message ids), not content blocks
       for (const u of byMsg.values()) {
         usage.input += u.input_tokens || 0; usage.output += u.output_tokens || 0;
         usage.cache_read += u.cache_read_input_tokens || 0; usage.cache_create += u.cache_creation_input_tokens || 0;
@@ -243,7 +322,11 @@ function run() {
       const mismatch = claimed && claimed !== task ? { claimed_task: claimed } : {};
       const status = L.ident((field('Status') || '').split(/[\s|,(]/)[0].toLowerCase()) || null;
       const next = L.clean(field('Recommended next agent') || '', 80) || null;
-      log('agents.jsonl', { event: 'agent_stop', agent_type: t, agent_id: input.agent_id, models: [...models], usage, task, ...mismatch, status, next });
+      const fams = [...new Set([...models].map(L.modelFamily).filter(Boolean))];
+      const want = active.model || null;
+      const wrong = want && fams.length && (fams.length > 1 || fams[0] !== want);
+      if (wrong) log('events.jsonl', { event: 'model_mismatch', agent_type: t, task, requested: want, effective: fams.join(',') });
+      log('agents.jsonl', { event: 'agent_stop', agent_type: t, agent_id: input.agent_id, models: [...models], requested_model: want, effective_model: fams.join(',') || null, ...(wrong ? { model_mismatch: true } : {}), responses, usage, task, ...mismatch, status, next });
       if (L.TEAM_AGENTS.has(t)) log('handoffs.jsonl', { event: 'report', from: t, to: 'team-lead', task, ...mismatch, status, next });
       // Lesson draft capture (metadata only).
       const li = rep.search(/New lessons or resolved bugs\**\s*:/i);
@@ -347,18 +430,30 @@ function run() {
     case 'stop': {
       if (input.stop_hook_active) return;
       const problems = [];
-      const status = {};
+      const status = {}, klass = {}, lesson = {};
       for (const f of L.taskFiles(P.tasks)) {
         const { fm, ok, error } = L.parseFrontmatter(fs.readFileSync(f, 'utf8'));
         if (!ok) { problems.push(`${path.basename(f)} has invalid frontmatter (${error}).`); continue; }
-        status[(fm.id || '').toUpperCase()] = fm.status;
-        if (fm.type === 'bugfix' && fm.status === 'verified' && !lessonExists(fm.lesson))
-          problems.push(`${fm.id} is a verified bugfix without a recorded lesson — delegate lesson curation to skills-engineer, then mark done.`);
+        const id = (fm.id || '').toUpperCase();
+        status[id] = fm.status; klass[id] = String(fm.lesson_class || '').toLowerCase(); lesson[id] = fm.lesson;
+        if (fm.type === 'bugfix' && fm.status === 'verified' && !lessonOk(fm))
+          problems.push(`${fm.id} is a verified bugfix without a lesson classification — set lesson_class (none + lesson_note | covered/critical + LES-NNN | new + lesson: queued); only a critical or new-reusable lesson needs skills-engineer.`);
         if (fm.status === 'in_review' && !fm.verifier) problems.push(`${fm.id} is in_review without an assigned verifier.`);
       }
-      const drafts = L.readJson(path.join(P.state, 'lesson-drafts.json'), []).filter(d => !d.processed && d.task);
-      for (const id of new Set(drafts.map(d => String(d.task).toUpperCase())))
-        if (['verified', 'done'].includes(status[id])) problems.push(`Lesson draft from ${id} is unprocessed — have skills-engineer curate it (or mark it rejected in state/lesson-drafts.json).`);
+      // Drafts of classified tasks are closed automatically (none/covered) or queued for batch curation (new);
+      // a draft whose task has an existing LES-NNN is processed. Only unclassified/critical ones block.
+      const df = path.join(P.state, 'lesson-drafts.json');
+      const all = L.readJson(df, []); let changed = false;
+      for (const d of all) {
+        if (d.processed || !d.task) continue;
+        const id = String(d.task).toUpperCase();
+        if (!['verified', 'done'].includes(status[id])) continue;
+        if (['none', 'covered'].includes(klass[id]) || lessonExists(String(lesson[id] || '').toUpperCase())) { d.processed = true; d.closed_by = 'class:' + (klass[id] || 'lesson'); changed = true; }
+        else if (klass[id] === 'new') continue;
+        else if (klass[id] === 'critical') problems.push(`Critical lesson draft from ${id} is unrecorded — have skills-engineer record it before closing.`);
+        else if (!klass[id]) problems.push(`Lesson draft from ${id} has no lesson_class — classify it (none | covered | new | critical).`);
+      }
+      if (changed) L.writeJsonAtomic(df, all);
       log('events.jsonl', { event: 'stop', problems: problems.length });
       if (problems.length) out({ decision: 'block', reason: 'MAĞARA completion gate:\n- ' + problems.join('\n- ') });
       return;
@@ -369,8 +464,9 @@ function run() {
       log('tasks.jsonl', { event: 'native_task_completed', task_id: L.clean(input.task_id, 40), subject: L.clean(input.task_subject, 80) });
       if (/\bbug(s|fix(es)?)?\b/i.test(text)) {
         const les = (/\bLES-\d+\b/i.exec(text) || [])[0];
-        if (!les || !lessonExists(les.toUpperCase())) {
-          process.stderr.write('Bugfix task cannot complete without an existing verified lesson (LES-NNN in a knowledge-* LESSONS.md). Follow maghara-lessons-protocol.\n');
+        const ok = (les && lessonExists(les.toUpperCase())) || /\blesson\s*:\s*(none\s*\([^)]{10,}\)|queued\b)/i.test(text);
+        if (!ok) {
+          process.stderr.write('Bugfix task cannot complete without a lesson classification: an existing LES-NNN, "lesson: none (reason)" or "lesson: queued". Follow maghara-lessons-protocol.\n');
           process.exit(2);
         }
       }
@@ -405,8 +501,12 @@ function validateTaskWrite(abs, rel, ti) {
     if (!L.VERIFIERS.has(fm.verified_by || '')) decide('deny', `Task ${fm.id}: verified_by must be qa-engineer, code-reviewer or security-engineer (independent verification).`);
     if (fm.verified_by === fm.owner) decide('deny', `Task ${fm.id}: owner cannot verify its own work.`);
   }
-  if (fm.status === 'done' && fm.type === 'bugfix' && !lessonExists((fm.lesson || '').toUpperCase()))
-    decide('deny', `Bugfix ${fm.id} cannot be done: record the verified lesson (maghara-lessons-protocol) and set lesson: LES-NNN first.`);
+  if (fm.lesson_class && !LESSON_CLASSES.has(String(fm.lesson_class).toLowerCase())) decide('deny', `Task file ${rel}: lesson_class must be one of ${[...LESSON_CLASSES].join(', ')}.`);
+  if (fm.complexity && !['low', 'medium', 'high', 'critical'].includes(String(fm.complexity).toLowerCase())) decide('deny', `Task file ${rel}: complexity must be low, medium, high or critical.`);
+  if (fm.security_risk && !['low', 'standard', 'critical'].includes(String(fm.security_risk).toLowerCase())) decide('deny', `Task file ${rel}: security_risk must be low, standard or critical.`);
+  if (fm.model_to && !L.MODEL_RANK[String(fm.model_to).toLowerCase()]) decide('deny', `Task file ${rel}: model_to must be haiku, sonnet or opus.`);
+  if (fm.status === 'done' && fm.type === 'bugfix' && !lessonOk(fm))
+    decide('deny', `Bugfix ${fm.id} cannot be done: classify the lesson (maghara-lessons-protocol) — lesson_class none + lesson_note, covered/critical + existing LES-NNN, or new + lesson: queued.`);
   log('tasks.jsonl', { event: 'task_write', task: L.ident(fm.id), status: L.ident(fm.status), owner: L.ident(fm.owner), by: actor });
 }
 

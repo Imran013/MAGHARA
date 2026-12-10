@@ -1,0 +1,21 @@
+{
+  "_comment": "Single source of truth for subagent models (MG-078). Agent frontmatter `model:` must equal `default` (enforced by hooks.test.mjs). Rank: haiku < sonnet < opus. Escalation needs task frontmatter: model_to + escalation_reason; opus also needs complexity: critical + opus_justification.",
+  "team_lead": { "model": "sonnet", "effort": "medium" },
+  "agents": {
+    "software-architect":     { "default": "sonnet", "max": "opus" },
+    "security-engineer":      { "default": "sonnet", "max": "opus" },
+    "backend-engineer":       { "default": "sonnet", "max": "opus" },
+    "ai-engineer":            { "default": "sonnet", "max": "opus" },
+    "database-administrator": { "default": "sonnet", "max": "sonnet" },
+    "devops-engineer":        { "default": "sonnet", "max": "sonnet" },
+    "code-reviewer":          { "default": "sonnet", "max": "sonnet" },
+    "frontend-engineer":      { "default": "haiku",  "max": "sonnet" },
+    "ui-ux-designer":         { "default": "haiku",  "max": "sonnet" },
+    "qa-engineer":            { "default": "haiku",  "max": "sonnet" },
+    "seo-engineer":           { "default": "haiku",  "max": "sonnet" },
+    "skills-engineer":        { "default": "haiku",  "max": "haiku" },
+    "prompt-engineer":        { "default": "haiku",  "max": "haiku" },
+    "documentation-agent":    { "default": "haiku",  "max": "haiku" }
+  },
+  "max_dispatches_per_task_agent": 5
+}

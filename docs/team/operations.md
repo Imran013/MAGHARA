@@ -82,3 +82,8 @@ Hooks cannot judge whether a lesson is *correct*. That judgment stays with the v
 
 ### Agent Teams (not enabled)
 Native Agent Teams are experimental. Teammates message each other directly, ignore the `skills:` preload, and cannot be resumed. That conflicts with the hub-and-spoke rule and skill scoping, so the project sets `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=0` and uses custom subagents. To try teams later: set it to `1` in `.claude/settings.local.json`, run interactively, and keep the Team Lead as the only task assigner.
+
+## Cost benchmark (MG-078)
+Baseline (before optimization): Main session Opus 1,335 responses, 212M cache-read tokens (~159K per response); Security Engineer Opus 884 / 65M; Backend Sonnet 431 / 48M; Software Architect Opus 150 / 13M; Skills Engineer Opus 86 / 8M.
+Compare: run comparable tasks, then `node .claude/team/bin/team-status.mjs --since YYYY-MM-DD` per period (date = optimization commit). Compare responses, cache-read per response, estimated USD (API-equivalent, `PRICES` in `lib.mjs`), cost per verified task, escalated dispatches and MODEL MISMATCH lines. Main session is a separate section (`--main-dir` overrides the transcript folder). No savings are claimed until comparable tasks have run.
+Before a fresh session: `node .claude/team/bin/checkpoint.mjs` (READY / NOT READY, no model calls).

@@ -284,3 +284,26 @@ export function releaseClaims(P, agentId) {
   } catch {}
 }
 export function resetDir(d) { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} fs.mkdirSync(d, { recursive: true }); }
+
+// ---------- model policy (MG-078) ----------
+// Single source: .claude/hooks/model-policy.json (guard path: only the Team Lead edits it).
+export const MODEL_RANK = Object.freeze({ __proto__: null, haiku: 1, sonnet: 2, opus: 3 }); // null prototype: 'constructor' is not a model
+export function modelPolicy(root) {
+  const here = path.join(root, '.claude', 'hooks', 'model-policy.json');
+  return readJson(here, null);
+}
+// Map a concrete model id from a transcript (claude-sonnet-5-5, …) to its family alias, or null.
+export function modelFamily(id) {
+  const m = /(haiku|sonnet|opus)/i.exec(String(id ?? ''));
+  return m ? m[1].toLowerCase() : null;
+}
+// Token cost, USD per million tokens, API-equivalent estimate (input, output, cache read, cache write). Update if prices change.
+export const PRICES = {
+  haiku:  { in: 1,  out: 5,  cr: 0.1, cw: 1.25 },
+  sonnet: { in: 3,  out: 15, cr: 0.3, cw: 3.75 },
+  opus:   { in: 5,  out: 25, cr: 0.5, cw: 6.25 },
+};
+export function costUsd(family, u) {
+  const p = PRICES[family]; if (!p || !u) return 0;
+  return ((u.input || 0) * p.in + (u.output || 0) * p.out + (u.cache_read || 0) * p.cr + (u.cache_create || 0) * p.cw) / 1e6;
+}

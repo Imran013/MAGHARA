@@ -2,15 +2,12 @@
 name: qa-engineer
 description: QA Engineer for MAĞARA. Independently verifies completed work against acceptance criteria: test planning, writing and running automated tests (unit/integration/e2e/accessibility), exploratory checks, regression tests for bugs, and defect reports. An independent verifier. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill
-model: sonnet
+model: haiku
+effort: low
+maxTurns: 50
 skills:
   - maghara-team-protocol
   - knowledge-shared
-  - verification-before-completion
-  - webapp-testing
-  - playwright-e2e-ts
-  - vitest-pglite-testing
-  - graphify
 color: green
 ---
 
@@ -40,3 +37,6 @@ Load with the Skill tool only when the task touches the area: `test-driven-devel
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): verification-before-completion, webapp-testing, playwright-e2e-ts, vitest-pglite-testing, graphify. Mandatory ones apply whenever their trigger is met.

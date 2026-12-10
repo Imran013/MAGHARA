@@ -39,15 +39,53 @@ for (const f of files) {
   console.log(`  ${pad(fm.id, 9)} ${pad(fm.status, 18)} ${pad(fm.type, 9)} owner=${pad(fm.owner, 22)} verified_by=${pad(fm.verified_by || '-', 18)} ${c(fm.title, 90)}`);
 }
 
-console.log('\n== Agent runs (models, tokens)');
-const by = {};
-for (const r of read('agents.jsonl').filter(e => e.event === 'agent_stop')) {
-  const b = by[r.agent_type] ||= { runs: 0, models: new Set(), in: 0, out: 0, cache: 0 };
-  b.runs++; (r.models || []).forEach(m => b.models.add(m));
-  b.in += r.usage?.input || 0; b.out += r.usage?.output || 0; b.cache += (r.usage?.cache_read || 0) + (r.usage?.cache_create || 0);
+// Usage (MG-078): invocations vs responses, dedup per (agent_id, ts), API-equivalent cost estimate (lib PRICES).
+console.log('\n== Agent usage (invocations vs responses; est. API-equivalent USD)');
+const by = {}; const perTask = {};
+// A resumed/handed-back agent logs several agent_stop events whose transcript usage is cumulative: keep only the last per agent_id.
+const lastStop = new Map();
+for (const r of read('agents.jsonl').filter(e => e.event === 'agent_stop')) lastStop.set(r.agent_id || r.ts, r);
+for (const r of lastStop.values()) {
+  const fam = r.effective_model || (r.models || []).map(L.modelFamily).filter(Boolean).join(',') || '?';
+  const b = by[`${r.agent_type}/${fam}`] ||= { inv: 0, resp: 0, in: 0, out: 0, cr: 0, cw: 0, cost: 0, mism: 0 };
+  const u = r.usage || {}; const cost = L.costUsd(fam.split(',')[0], u);
+  b.inv++; b.resp += r.responses || 0; b.in += u.input || 0; b.out += u.output || 0; b.cr += u.cache_read || 0; b.cw += u.cache_create || 0; b.cost += cost;
+  if (r.model_mismatch) b.mism++;
+  if (r.task) perTask[r.task] = (perTask[r.task] || 0) + cost;
 }
-console.log(`  ${pad('agent', 24)} ${pad('runs', 5)} ${pad('models', 34)} ${pad('in', 9)} ${pad('out', 9)} cache`);
-for (const [k, b] of Object.entries(by)) console.log(`  ${pad(k, 24)} ${pad(b.runs, 5)} ${pad([...b.models].join(','), 34)} ${pad(b.in, 9)} ${pad(b.out, 9)} ${b.cache}`);
+console.log(`  ${pad('agent/model', 34)} ${pad('inv', 4)} ${pad('resp', 6)} ${pad('uncached', 9)} ${pad('out', 8)} ${pad('cacheR', 11)} ${pad('cacheW', 9)} ${pad('ctx/resp', 9)} cost`);
+for (const [k, b] of Object.entries(by)) console.log(`  ${pad(k, 34)} ${pad(b.inv, 4)} ${pad(b.resp, 6)} ${pad(b.in, 9)} ${pad(b.out, 8)} ${pad(b.cr, 11)} ${pad(b.cw, 9)} ${pad(b.resp ? Math.round((b.cr + b.cw + b.in) / b.resp) : 0, 9)} $${b.cost.toFixed(2)}${b.mism ? `  MODEL MISMATCH x${b.mism}` : ''}`);
+const okIds = new Set(L.taskFiles(P.tasks).filter(f => { const r = L.parseFrontmatter(fs.readFileSync(f, 'utf8')); return r.ok && ['verified', 'done'].includes(r.fm.status); }).map(f => path.basename(f, '.md').toUpperCase()));
+const okCosts = Object.entries(perTask).filter(([id]) => okIds.has(id)).map(([, c]) => c);
+console.log(`  cost per successful task: ${okCosts.length ? '$' + (okCosts.reduce((x, y) => x + y, 0) / okCosts.length).toFixed(2) : 'n/a'} (${okCosts.length} verified/done tasks with agent runs)`);
+const disp = read('handoffs.jsonl').filter(e => e.event === 'dispatch'); const perPair = {};
+for (const d of disp) perPair[`${d.to}|${d.task}`] = (perPair[`${d.to}|${d.task}`] || 0) + 1;
+console.log(`  dispatches: ${disp.length} (escalated: ${disp.filter(e => e.escalated).length}, retries: ${Object.values(perPair).reduce((x, n) => x + n - 1, 0)})`);
+
+// Main session (Team Lead) from Claude Code transcripts: separate from agents, deduped by message id.
+const mi = args.indexOf('--main-dir');
+const mainDir = mi >= 0 ? args[mi + 1] : path.join(process.env.HOME || '', '.claude', 'projects', root.replace(/[^A-Za-z0-9]/g, '-'));
+{
+  const msgs = new Map();
+  try {
+    for (const f of fs.readdirSync(mainDir).filter(x => x.endsWith('.jsonl'))) {
+      for (const line of fs.readFileSync(path.join(mainDir, f), 'utf8').split('\n')) {
+        if (!line) continue; let e; try { e = JSON.parse(line); } catch { continue; }
+        const m = e.message; if (!m || m.role !== 'assistant' || !m.usage || !m.model || m.model === '<synthetic>') continue;
+        if (since && (e.timestamp || '') < since) continue;
+        msgs.set(m.id || e.uuid, { fam: L.modelFamily(m.model), u: m.usage });
+      }
+    }
+  } catch { /* directory absent */ }
+  const agg = {};
+  for (const { fam, u } of msgs.values()) {
+    const b = agg[fam] ||= { resp: 0, in: 0, out: 0, cr: 0, cw: 0 };
+    b.resp++; b.in += u.input_tokens || 0; b.out += u.output_tokens || 0; b.cr += u.cache_read_input_tokens || 0; b.cw += u.cache_creation_input_tokens || 0;
+  }
+  console.log('\n== Main session (top-level transcripts only; use --since to compare before/after)');
+  for (const [fam, b] of Object.entries(agg)) console.log(`  ${pad(fam, 7)} resp=${pad(b.resp, 6)} uncached=${pad(b.in, 9)} out=${pad(b.out, 9)} cacheR=${pad(b.cr, 12)} cacheW=${pad(b.cw, 10)} avgCacheR/resp=${b.resp ? Math.round(b.cr / b.resp) : 0} est=$${L.costUsd(fam, { input: b.in, output: b.out, cache_read: b.cr, cache_create: b.cw }).toFixed(2)}`);
+  if (!Object.keys(agg).length) console.log('  no transcripts found (use --main-dir <dir>)');
+}
 
 console.log(`\n== Last ${tailN} handoffs`);
 for (const h of read('handoffs.jsonl').slice(-tailN)) {

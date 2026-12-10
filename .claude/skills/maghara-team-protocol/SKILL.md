@@ -23,9 +23,13 @@ user-invocable: false
 - Never edit the same file another in-progress task owns. The Team Lead resolves conflicts.
 
 ## Before you start
-1. Read the task file.
-2. Read your `knowledge-<role>` skill's LESSONS.md (and `knowledge-shared`) for related past bugs.
-3. Confirm acceptance criteria are testable; if not, report `blocked` with the question.
+1. Read the task file (objective, criteria, `owned_paths`, `skills:`).
+2. Load the skills in the task's `skills:` field with the Skill tool before the relevant work (never all skills; mandatory ones apply whenever their trigger in `REGISTRY.md` is met). If a new domain appears mid-task, load that one skill then.
+3. Grep your area's `LESSONS.md` (and `knowledge-shared/INDEX.md`) by component/path/symptom keywords; read only matching entries. Do not read whole lesson files.
+4. Confirm acceptance criteria are testable; if not, report `blocked` with the question.
+5. Use targeted Grep/Glob/bounded Read (graphify queries for structure). Never read node_modules, builds, binaries or full test logs; report failure excerpts and counts only.
+
+- Never claim done/fixed/passing without running the verification command and reading its output (load `verification-before-completion` for the full rule).
 
 ## Mandatory report (last message of every task)
 ```
@@ -40,7 +44,9 @@ user-invocable: false
 - Recommended next agent: <agent name or "none">
 - Required next action: <one sentence>
 - New lessons or resolved bugs: <lesson draft or "none">
+- Escalation request: <only if needed: current model, completed work, specific blocker + evidence, recommended model, why required, remaining work; else omit>
 ```
+Keep the report to ~150-300 words. Put long findings in a project file (e.g. under `docs/`) and cite the path. You never change your own model; fixed-model agents (DBA, DevOps, code-reviewer, skills, prompt, docs) report blockers or a decomposition instead of an escalation.
 Verifiers (owner rule, token economy) review only the changed regions: `git diff` hunks, or the implementer's listed line ranges when the files are untracked. Read surrounding code only when a hunk can't be judged without it. Never re-read whole files or the full task history.
 
 Example: Frontend Engineer reports `Status: in_review`, `Recommended next agent: qa-engineer`, `Required next action: Validate MG-012 against its acceptance criteria.`
@@ -52,3 +58,9 @@ Example: Frontend Engineer reports `Status: in_review`, `Recommended next agent:
 ## Scope discipline
 - Do exactly the task. Do not expand scope, add unrequested features, or redesign adjacent areas. Note opportunities in the report instead.
 - Never store secrets or personal data in code, logs, tasks, or skills.
+
+## Routing and models
+Team Lead only: skill `maghara-model-routing` (agents do not read it). Agents never choose or change their model; use the Escalation request field when blocked.
+
+## Session lifecycle
+At each task boundary: agents finished/paused, task statuses and changed files recorded, verification results in the task log, `HANDOFF.md` updated (<= 800 words; history goes to `docs/archive/`), then run `node .claude/team/bin/checkpoint.mjs`. Start a fresh session only when it prints READY. A fresh session keeps bindings/claims/pending dispatches of agents younger than 45 min and warns about them.

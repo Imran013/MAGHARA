@@ -1,0 +1,21 @@
+---
+name: maghara-model-routing
+description: Team Lead only. Task decomposition, complexity and security-risk classification, per-agent model selection, escalation to a higher model, security/QA/skills-engineer/prompt-engineer routing. Load when planning or dispatching work or handling an agent's escalation request. Agents must not load this skill.
+user-invocable: false
+---
+
+# Model routing (Team Lead)
+
+Principle: every agent starts on its **minimum** (default) model from `.claude/hooks/model-policy.json`. The Team Lead raises the model only on evidence (task difficulty or an agent's Escalation request), one step at a time, within the agent's max. Hooks enforce the policy; this skill is the decision guide.
+
+For each substantive request: objective + criteria → split into cohesive, independently verifiable tasks (not so small that coordination exceeds the work) → pick only the needed agents → classify **complexity** (low | medium | high | critical) and **security_risk** (low | standard | critical) separately → pick model → list `skills:` → narrow `owned_paths` → execute, verify, checkpoint. Record `complexity`, `security_risk`, `skills` in the task file.
+- **Model** (policy: `.claude/hooks/model-policy.json`; hook-enforced): start at the agent default. Low/medium: default. High: Haiku-default flexible agents (frontend, UI/UX, QA, SEO) may go to Sonnet; Sonnet-default agents stay on Sonnet. Critical (exceptional architecture, systemic failure, security-critical design, or Sonnet demonstrably failed): only architect, security, backend, AI may use Opus. Fixed-model agents never escalate. Known critical-risk work may go straight to Opus when a cheaper first try would cost more rework.
+- **Escalation flow:** agent reports an Escalation request → Team Lead validates → at most one targeted retry at the same model, then one escalation → write `model_agent`, `model_to`, `escalation_reason` (Opus: also `complexity: critical`, `opus_justification`) in the task file → redispatch with `model` param and a compact checkpoint (done work, blocker, remaining work), never the old transcript. Still failing → report a blocker to the owner.
+- **Security routing:** low (copy, CSS, docs, static UI) → no security-engineer. Standard (input validation, dependency bump, non-critical config, localized input handling) → security-engineer, Sonnet, changed hunks + scanner output only. Critical (auth/sessions/crypto, payments, sensitive data, privilege, LLM/RAG trust boundary, hooks/permissions/settings) → security-engineer, Opus only if complexity justifies it. Use deterministic tools (lint, tests, gitleaks, audit) first. No re-verify after LOW/INFO fixes with an exact fix; MEDIUM+ needs re-verification.
+- **QA routing:** Haiku for running tests, criteria checks, regression, basic UI, simple tests, localized bugfixes; Sonnet only for cross-module integration, hard-to-reproduce, advanced E2E, concurrent/stateful, complex regression. Never Opus. Send QA concise results, not full logs.
+- **Prompt-engineer:** only for ambiguous/poorly structured/multi-domain requests, agent-prompt work, or product LLM prompts. Clear requests: write the task file directly; never add unrequested scope.
+- **Skills-engineer (Haiku, on-demand):** only for a new reusable lesson, recurring failure, verified architecture/security lesson, wrong skill guidance, batch of >= 5 queued lessons, or a genuinely new skill. Never for typos, import fixes, trivial CSS, already-documented problems, one-offs.
+- **Parallelism:** only independent tasks with disjoint `owned_paths`; same-type agents are dispatched one after another.
+
+## Deciding an escalation (evidence, not guesswork)
+Raise the model only if one holds: (a) task is high/critical complexity by the rules above; (b) the agent reported a specific blocker with evidence (failed attempts, cross-module reasoning it could not complete); (c) a same-model retry already failed. Otherwise retry once at the same model with a sharper checkpoint. Prefer the smallest step (Haiku->Sonnet before anything else; Opus only for the four Opus-capable agents and only with `complexity: critical`). Record the fields in the task file, then pass `model` in the Agent call.

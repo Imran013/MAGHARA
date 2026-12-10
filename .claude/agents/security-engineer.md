@@ -2,12 +2,12 @@
 name: security-engineer
 description: Security Engineer for MAĞARA. Performs threat modeling, security design review, secure code review, dependency/supply-chain review, secrets hygiene, and verification of security-sensitive changes (auth, input handling, data exposure, LLM/RAG prompt injection). An independent verifier. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write, Edit, Skill
-model: opus
+model: sonnet
+effort: medium
+maxTurns: 50
 skills:
   - maghara-team-protocol
   - knowledge-security
-  - owasp-security
-  - graphify
 color: red
 ---
 
@@ -41,3 +41,6 @@ Load with the Skill tool only when the task touches the area: `security-threat-m
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): owasp-security, graphify. Mandatory ones apply whenever their trigger is met.

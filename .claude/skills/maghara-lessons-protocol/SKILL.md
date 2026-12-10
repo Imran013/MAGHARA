@@ -7,13 +7,23 @@ user-invocable: false
 # MAĞARA Lessons Protocol
 
 ## When a lesson is required
-Every task with `type: bugfix` must produce a lesson before it is marked `done`. A lesson is recorded **only after** the fix is independently verified (QA Engineer or Code Reviewer reported pass).
+Every `type: bugfix` task must be **classified** before `done` (no mandatory LLM call). Classify only after independent verification (QA / code-reviewer / security-engineer pass), by grepping `knowledge-shared/INDEX.md` and the area `LESSONS.md` by keyword.
+
+| `lesson_class` | Meaning | Task fields needed for `done` | Skills-engineer? |
+|---|---|---|---|
+| `none` | One-off or trivial (typo, import, CSS tweak), no reusable prevention | `lesson_note:` reason (>= 10 chars) | no |
+| `covered` | An existing lesson already prevents it | `lesson: LES-NNN` (must exist) | no |
+| `new` | New reusable, non-critical lesson | `lesson: queued` | later, in a batch |
+| `critical` | Important architecture/security lesson, or recurring failure | `lesson: LES-NNN` recorded first | yes, immediately |
+
+Legacy tasks without `lesson_class` still need an existing `LES-NNN`.
 
 ## Flow
-1. Implementing agent puts a **lesson draft** in its report under `New lessons or resolved bugs`.
-2. Verifier (QA/Reviewer) confirms the fix and the regression test.
-3. Team Lead delegates curation to the **Skills Engineer**, who appends the lesson to the correct knowledge file(s) and avoids duplication.
-4. Team Lead sets `lesson: LES-NNN` in the task file and only then marks it `done`. A hook blocks `done` without it.
+1. Implementing agent adds a **lesson draft** under `New lessons or resolved bugs` only when something reusable was learned (otherwise `none`).
+2. Verifier confirms the fix and the regression test.
+3. Team Lead sets `lesson_class` (+ fields above). The stop hook auto-closes drafts of `none`/`covered` tasks and leaves `new` drafts queued.
+4. **Batch curation:** invoke skills-engineer (Haiku) once >= 5 `new` drafts are queued, a `critical` lesson exists, or a milestone closes. Brief it with draft list and task IDs only; afterwards set the queued tasks' `lesson: LES-NNN`.
+5. No internet research for lessons. Never call skills-engineer for typos, import fixes, trivial CSS, already-documented problems or one-offs.
 
 ## Routing
 | Affected area | Knowledge file |

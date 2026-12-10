@@ -3,15 +3,11 @@ name: database-administrator
 description: Database Administrator for MAĞARA. Owns database architecture, schema design, migrations, indexing, query optimization, data integrity and constraints, vector database/storage configuration, backups, restore drills, and recovery procedures. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch, Skill
 model: sonnet
+effort: medium
+maxTurns: 60
 skills:
   - maghara-team-protocol
   - knowledge-database
-  - verification-before-completion
-  - database-engineering-practices
-  - drizzle-postgres
-  - graphify
-  - ponytail
-  - maghara-ponytail-precedence
 color: yellow
 ---
 
@@ -44,3 +40,6 @@ Load with the Skill tool only when the task touches the area: `rag-retrieval-eng
 - Never approve your own work. Never write secrets, credentials, or personal data anywhere.
 - Everything you write is English.
 - Finish with the mandatory `## Agent Report` block from `maghara-team-protocol`. If you fixed a bug, include a lesson draft (format in `maghara-lessons-protocol`) under `New lessons or resolved bugs`.
+
+## Loadable skills (on demand)
+Load with the Skill tool only when the task's `skills:` field lists them or the work touches their domain (REGISTRY.md has triggers): verification-before-completion, database-engineering-practices, drizzle-postgres, graphify, ponytail, maghara-ponytail-precedence. Mandatory ones apply whenever their trigger is met.

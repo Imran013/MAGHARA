@@ -21,7 +21,9 @@ for (const f of L.taskFiles(P.tasks)) {
 }
 
 const parts = ['MAĞARA', L.clean(s.model?.display_name || '?', 40)];
-parts.push(active.length ? `agents: ${active.join(',')}` : 'agents: idle');
+const fam = L.modelFamily(s.model?.id || s.model?.display_name);
+if (fam && fam !== 'sonnet') parts.push('LEAD NOT SONNET (/model sonnet)');
+parts.push(active.length ?`agents: ${active.join(',')}` : 'agents: idle');
 const extra = [blocked && `${blocked} blocked`, invalid && `${invalid} invalid`].filter(Boolean).join(', ');
 parts.push(`tasks: ${open} open${extra ? ` (${extra})` : ''}`);
 if (s.context_window?.used_percentage != null) parts.push(`ctx ${Math.round(s.context_window.used_percentage)}%`);
