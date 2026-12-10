@@ -7,7 +7,7 @@
 Azerbaijani-language e-commerce site for men's gifts and gift boxes (owner brief: `docs/product/owner-brief.md`). Modular monolith: Next.js 16 App Router + TypeScript 6 + PostgreSQL 18 + Drizzle (PGlite in tests), own DB sessions/argon2id/staff TOTP/RBAC, Vitest + Playwright + axe, Docker Compose + GitHub Actions. AI search/RAG is out of scope until the owner authorizes it. Architecture: `docs/architecture/overview.md`; backlog M0..M11: `docs/product/backlog.md`.
 
 ## 2. Current milestone
-**Website work is PAUSED by owner order (2026-12-10).** Team cost reduction (MG-078) is DONE and pushed (`1cfeaf7`); resume the website only when the owner says so. Website state when paused: M1 (identity and admin shell): DB 0003, staff auth, staff API, customer auth + pages done; **D2 admin shell + staff auth pages** is the next product item (see `docs/design/pages/admin-shell.md`). CI was green on `1a234b0`.
+**Website work RESUMES in the next session (owner: "davam et" is enough to start).** Team cost reduction (MG-078) is done and pushed. Milestone M1 (identity and admin shell): DB 0003, staff auth, staff API, customer auth + pages done; **D2 admin shell + staff auth pages** is the next product item (`docs/design/pages/admin-shell.md`, `admin-patterns.md`, `admin-content-users-audit.md`). CI was green on `1a234b0`.
 
 ## 3. Active tasks
 - **MG-078 done** (verified_by security-engineer; 3 LOW findings fixed). MG-079 smoke test done (QA ran on Haiku, `effective_model: haiku`).
@@ -23,14 +23,16 @@ Team Lead Sonnet/medium. Defaults: Sonnet — architect, security, backend, AI (
 ## 6. Verification and CI status
 `node .claude/hooks/test/hooks.test.mjs` 618/0. Smoke: project settings give Sonnet main model (global `opus` overridden); QA dispatch ran on Haiku. Website suites last green at session #7 (npm test 798, test:pg 835, E2E 78/78). Check CI for `1cfeaf7`: `gh run list --branch main --workflow CI --limit 3`.
 
-## 7. Exact next actions
-1. Check CI on `1cfeaf7`; fix anything red.
-2. Run comparable tasks, then `node .claude/team/bin/team-status.mjs --since 2026-12-10` to measure cost (baseline in `docs/team/operations.md`); no savings claimed before that.
-3. When the owner resumes the website: finish MG-077 (verify, commit), then M1 D2 admin shell + staff auth pages.
-4. Before any fresh session: `node .claude/team/bin/checkpoint.mjs` must print READY.
+## 7. Exact next actions (on "davam et")
+1. `git status`; `gh run list --branch main --workflow CI --limit 3`; fix anything red (last pushed: `475d821`).
+2. MG-077: dispatch security-engineer (Sonnet) with the diff of `src/server/shared/cursor.ts` + `tests/integration/staff/*` only; if PASS, classify the lesson (`lesson_class`), commit, push.
+3. M1 D2 via new task file(s): frontend (Haiku default; escalate to Sonnet only on evidence) builds admin shell + staff login/TOTP/invite `/admin/davet`/reset `/admin/sifre-berpasi` + staff/roles/audit screens on the MG-057 API; verifiers qa-engineer; security-engineer only for the auth surface. Load skills per `docs/team/agent-skill-matrix.md`.
+4. Small M1 follow-ups (archive §17a): mail links honour locale; resend-verification; neutral state after used verify link.
+5. After a few comparable tasks: `node .claude/team/bin/team-status.mjs --since 2026-12-10` to measure cost.
+6. Before ending a session: `node .claude/team/bin/checkpoint.mjs` must print READY.
 
 ## 8. Unresolved decisions / blockers
-- Owner: confirm resuming website work after MG-078. Business questions Q-01..Q-33 stay on interim defaults (`docs/product/open-questions.md`); re-ask Go-live rows before M11.
+- Business questions Q-01..Q-33 stay on interim defaults (`docs/product/open-questions.md`); re-ask Go-live rows before M11.
 - Global `~/.claude/settings.json` has `model: opus`; the project setting overrides it, we do not edit global settings (needs owner approval).
 - Estimated Opus savings are NOT claimed until comparable tasks run; baseline reproducible with `node .claude/team/bin/team-status.mjs`.
 
