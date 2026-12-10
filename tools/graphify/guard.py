@@ -12,6 +12,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(os.environ["GRAPHIFY_REPO"]).resolve()
@@ -20,7 +21,6 @@ OUT = (REPO / "graphify-out").resolve()
 if Path(os.environ.get("GRAPHIFY_OUT", "")).resolve() != OUT:
     sys.exit("guard: GRAPHIFY_OUT must be <repo>/graphify-out (run via graphify.sh)")
 PY = str(HERE / ".venv" / "bin" / "python")
-STAGE = HERE / ".stage"
 GITLEAKS = HERE / "bin" / "gitleaks"
 
 # Flag kinds: b=boolean, v=free value, n=integer, g=path inside graphify-out/, r=path inside the repo, m=multi value
@@ -154,7 +154,7 @@ def tracked_files() -> list[str]:
 def eligible(rel: str) -> bool:
     parts = rel.split("/")
     base = parts[-1].lower()
-    if any(p.startswith(".env") for p in parts) or base.startswith(("id_rsa", "id_ed25519", "credentials")):
+    if any(p.startswith((".env", ".gitleaks")) for p in parts) or base.startswith(("id_rsa", "id_ed25519", "credentials")):
         return False
     if base.endswith(SECRETISH) or rel in ("package-lock.json", "hdr.json"):
         return False
@@ -164,11 +164,9 @@ def eligible(rel: str) -> bool:
     return p.is_file() and not p.is_symlink() and p.stat().st_size <= 1_000_000
 
 
-def stage_corpus(includes: list[str]) -> Path:
-    """Copy git-tracked, eligible files into .stage/repo (C2: tracked only, secrets excluded)."""
-    if STAGE.exists():
-        shutil.rmtree(STAGE)
-    dst_root = STAGE / "repo"
+def stage_corpus(includes: list[str], stage: Path) -> Path:
+    """Copy git-tracked, eligible files into <stage>/repo (C2: tracked only, secrets excluded)."""
+    dst_root = stage / "repo"
     dst_root.mkdir(parents=True)
     prefixes = []
     for inc in includes:
@@ -191,28 +189,35 @@ def stage_corpus(includes: list[str]) -> Path:
     if ig.is_file():
         shutil.copy2(ig, dst_root / ".graphifyignore")
     if n == 0:
-        shutil.rmtree(STAGE)
         die("no eligible tracked files for the requested corpus", 1)
     print(f"graphify-guard: staged {n} tracked files", file=sys.stderr)
     return dst_root
 
 
-def secret_scan(path: Path) -> None:
-    """C2: fail-closed gitleaks pre-scan of exactly what would be sent to the model."""
+def secret_scan(path: Path, stage: Path) -> None:
+    """C2: fail-closed gitleaks pre-scan of exactly what would be sent to the model.
+
+    The config is pinned to the repo's .gitleaks.toml. Ignore files are neutralised: .gitleaks* files are never
+    staged, -i points at an empty file (default would be the repo cwd's .gitleaksignore), and inline
+    `gitleaks:allow` comments are ignored. (`gitleaks dir` never reads git history, so no --no-git flag exists.)
+    """
     if not GITLEAKS.is_file():
-        shutil.rmtree(STAGE, ignore_errors=True)
         die("gitleaks 8.30.1 missing at tools/graphify/bin/gitleaks; semantic pass refused", 1)
     ver = subprocess.run([str(GITLEAKS), "version"], capture_output=True, text=True).stdout.strip()
     if ver != "8.30.1":
-        shutil.rmtree(STAGE, ignore_errors=True)
         die(f"gitleaks version {ver!r} != 8.30.1; semantic pass refused", 1)
-    r = subprocess.run([str(GITLEAKS), "dir", str(path), "--no-banner", "--redact"],
+    cfg = REPO / ".gitleaks.toml"
+    if not cfg.is_file():
+        die(".gitleaks.toml missing at repo root; semantic pass refused", 1)
+    empty_ignore = stage / "empty.gitleaksignore"
+    empty_ignore.write_text("")
+    r = subprocess.run([str(GITLEAKS), "dir", str(path), "--no-banner", "--redact", "--config", str(cfg),
+                        "--gitleaks-ignore-path", str(empty_ignore), "--ignore-gitleaks-allow"],
                        capture_output=True, text=True)
     if r.returncode != 0:
         sys.stderr.write(r.stdout[-2000:] + r.stderr[-2000:])
-        shutil.rmtree(STAGE, ignore_errors=True)
-        die("gitleaks reported findings" if r.returncode == 1 else f"gitleaks failed (rc={r.returncode})"
-            + "; semantic pass refused (fail-closed)", 1)
+        reason = "gitleaks reported findings" if r.returncode == 1 else f"gitleaks failed (rc={r.returncode})"
+        die(f"{reason}; semantic pass refused (fail-closed)", 1)
 
 
 def claude_env(model: str) -> dict[str, str]:
@@ -244,22 +249,30 @@ def semantic(args: list[str], canary: bool = False) -> int:
             die(f"flag not allowed: {a}")
     if shutil.which("claude") is None:
         die("claude CLI not on PATH", 1)
+    # Fresh private staging dir under TMPDIR, outside the repo: no parent project instruction file or settings
+    # dir is discoverable from the claude-cli cwd. Always removed on exit, including failures.
+    stage = Path(tempfile.mkdtemp(prefix="graphify-stage-")).resolve()
+    try:
+        return _semantic_run(stage, includes, model, canary)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def _semantic_run(stage: Path, includes: list[str], model: str, canary: bool) -> int:
     if canary:
-        if STAGE.exists():
-            shutil.rmtree(STAGE)
-        corpus = STAGE / "repo"
-        corpus.mkdir(parents=True)
+        corpus = stage / "repo"
+        corpus.mkdir()
         shutil.copy2(HERE / "canary" / "injection-canary.md", corpus / "injection-canary.md")
         dest = OUT / "canary"
     else:
-        corpus = stage_corpus(includes)
+        corpus = stage_corpus(includes, stage)
         dest = OUT / "subset" if includes else OUT
-    secret_scan(corpus)
-    stage_out = STAGE / "out"
+    secret_scan(corpus, stage)
+    stage_out = stage / "out"
     env = {"GRAPHIFY_OUT": str(stage_out), **claude_env(model)}
-    # cwd = .stage (parent of the corpus): no CLAUDE.md / .claude/ is discoverable from the subprocess cwd.
+    # cwd = stage (parent of the corpus, under TMPDIR): nothing project-level is discoverable from there.
     rc = run_graphify(["extract", str(corpus), "--backend", "claude-cli", "--max-concurrency", "1",
-                       "--no-gitignore"], env, cwd=STAGE)
+                       "--no-gitignore"], env, cwd=stage)
     if rc == 0:
         res = stage_out if (stage_out / "graph.json").is_file() else stage_out / "graphify-out"
         if not (res / "graph.json").is_file():
@@ -278,7 +291,6 @@ def semantic(args: list[str], canary: bool = False) -> int:
                     t.unlink()
                 shutil.move(str(item), str(t))
             print(f"graphify-guard: graph written to {dest.relative_to(REPO)}/", file=sys.stderr)
-    shutil.rmtree(STAGE, ignore_errors=True)
     return rc
 
 
@@ -288,6 +300,8 @@ def main(argv: list[str]) -> int:
               + " | ".join(sorted(SPECS)) + " | export <" + "|".join(EXPORTS) + "> | diagnose multigraph")
         return 0
     cmd, rest = argv[0], argv[1:]
+    if os.path.islink(REPO / "graphify-out"):
+        die("graphify-out is a symlink; refusing to run", 1)
     OUT.mkdir(exist_ok=True)
     if cmd == "version":
         return run_graphify(["--version"])

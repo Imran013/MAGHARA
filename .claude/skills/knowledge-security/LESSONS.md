@@ -124,3 +124,29 @@ Full entry: `knowledge-devops/LESSONS.md`. A secret-scan allowlist must be prove
 - Regression test: `.claude/hooks/test/hooks.test.mjs` cases `MG-060`, `MG-060r2`, `MG-060r3` (run `node .claude/hooks/test/hooks.test.mjs`, 518/0 at verification)
 - Files: `.claude/hooks/team.mjs`, `.claude/hooks/test/hooks.test.mjs`
 - Verified by: security-engineer (MG-060, round 3, including a real-git check against a bare remote with no refs deleted). Open LOW follow-up: `env -C <dir> rm` is not seen by `findCmd`.
+
+### LES-019 — Multi-realm login hardening: per-realm hash slots, shared failure-spike path, count-based timing tests
+- Date: 2026-12-10
+- Task: MG-061
+- Component: customer and staff login (`src/server/shared/password.ts`, `src/server/ratelimit/index.ts`, `src/server/{customer,staff}/service.ts`), SEC-26
+- Bug: (a) One global argon2 concurrency cap let storefront load make staff login return 503. (b) The SEC-26 cross-account failure-spike event (>50/min) was missing. (c) Timing-parity tests could not detect a regression.
+- Root cause: (a) A single slot pool was shared across realms of different privilege. (b) The spike counter was not in the common failure path, so no realm had it. (c) The 429 and 503 paths skip hashing, and the wall-clock thresholds (60 ms) sat above the hash time, so skipped or extra hashing still passed.
+- Incorrect approach: One shared concurrency pool for all realms; wall-clock median comparisons as enumeration or timing proof; a per-email limiter in the sample, which turned samples into 429s.
+- Verified solution: A separate argon2 slot pool per realm. `recordFailureSpike` lives in the shared `recordFailure` path of every login realm and audits `auth.<realm>.login.failure_spike` once per window at the 51st failure, without PII. Timing-parity tests assert response statuses and argon2 call counts through spies, and avoid the per-email limiter.
+- Prevention: Never let a lower-privilege realm exhaust a resource that a higher-privilege realm needs; give each realm its own pool. Put cross-account detection in the shared failure path, not in per-route code. Prove timing parity by statuses plus hash call counts, never by wall-clock medians.
+- Regression test: tests/integration/customer/login-session.test.ts, tests/integration/customer/register-verify.test.ts, tests/integration/staff/lockout-enumeration.test.ts (call-count spies, status asserts, failure_spike audit); tests/integration/staff/crypto-password.test.ts
+- Files: `src/server/shared/password.ts`, `src/server/staff/password.ts`, `src/server/ratelimit/index.ts`, `src/server/{customer,staff}/service.ts`, tests above
+- Verified by: security-engineer (MG-061)
+
+### LES-020 — Mail to an address with unproven ownership must not carry user-supplied profile fields
+- Date: 2026-12-10
+- Task: MG-061
+- Component: customer mail (`src/server/customer/mail.ts`, `service.ts`): account-exists, reset, password-changed, verify
+- Bug: Mail sent to an unverified address greeted with the stored `fullName`, so an attacker who registered with a chosen name could inject their own text into a genuine, correctly signed message to a victim.
+- Root cause: The mail templates interpolated a profile field into mail whose recipient had not proven ownership of the address.
+- Incorrect approach: Treating profile fields set at registration as trusted content.
+- Verified solution: A `greet` helper names the user only when `emailVerifiedAt` is set; otherwise a neutral "Hello,"/"Salam,". `Who.fullName` is `string|null`, and call sites select `emailVerifiedAt`. Reset-confirm does not set `emailVerifiedAt`, so password-changed stays neutral.
+- Prevention: No user-supplied field in mail to an address whose ownership is unproven, including verification and enumeration-safe mails. Greet by name only after verification. Add a regression test with a hostile name that must be absent from every such mail.
+- Regression test: tests/integration/customer/password-reset.test.ts (unverified "evil.example" name absent from account-exists, reset and password-changed mails)
+- Files: `src/server/customer/mail.ts`, `src/server/customer/service.ts`, `tests/integration/customer/password-reset.test.ts`
+- Verified by: security-engineer (MG-061)

@@ -10,7 +10,7 @@ Repo-local code knowledge graph. Pinned: `graphifyy[mcp]==0.9.129` (commit 10e75
 | `graphify-mcp.sh`           | MCP stdio server over `graphify-out/graph.json` (no HTTP).                                       |
 | `post-commit`               | Source for the git hook (copied to `.git/hooks/` by the Team Lead, see `APPLY.md`).              |
 | `canary/`                   | Prompt-injection fixture for `graphify.sh canary`.                                               |
-| `.venv/`, `bin/`, `.stage/` | Gitignored: venv, checksum-verified gitleaks 8.30.1, transient semantic staging area.            |
+| `.venv/`, `bin/` | Gitignored: venv, checksum-verified gitleaks 8.30.1. |
 
 ## Commands
 
@@ -18,8 +18,8 @@ Repo-local code knowledge graph. Pinned: `graphifyy[mcp]==0.9.129` (commit 10e75
 
 ## Semantic pass guarantees (C1, C2)
 
-- Corpus is staged from `git ls-files` only (secret-looking names, binaries and images excluded; default also skips `.claude/skills/`), then scanned with gitleaks 8.30.1 (`bin/gitleaks`). Any finding or scanner error aborts before anything is sent.
-- Backend is `claude -p` with `--tools "" --strict-mcp-config --disable-slash-commands --setting-sources user --settings {"disableAllHooks":true}`, concurrency 1, run from `.stage/` so no project `CLAUDE.md`/`.claude/` is discoverable. Default model `haiku`.
+- Corpus is staged from `git ls-files` only (secret-looking names, binaries and images excluded; default also skips `.claude/skills/`), then scanned with gitleaks 8.30.1 (`bin/gitleaks`). gitleaks runs with the repo `.gitleaks.toml` pinned via `--config`; `.gitleaks*` files are never staged, `.gitleaksignore` and inline `gitleaks:allow` are ignored. Any finding or scanner error aborts before anything is sent.
+- Backend is `claude -p` with `--tools "" --strict-mcp-config --disable-slash-commands --setting-sources user --settings {"disableAllHooks":true}`, concurrency 1, run from a fresh `mktemp -d` staging dir under `TMPDIR` (outside the repo, removed on exit and on failure) so no project `CLAUDE.md`/`.claude/` is discoverable. Default model `haiku`.
 - `--include` runs write to `graphify-out/subset/` and never touch the main graph.
 
 ## Permanently refused (C10)

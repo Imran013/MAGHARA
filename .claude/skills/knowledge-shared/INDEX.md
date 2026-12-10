@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-019**
+**Next ID: LES-021**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs.
 
@@ -26,3 +26,5 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-016 | Pin and test scanner config against the exact CI scanner version | devops, security | MG-058 | knowledge-devops/LESSONS.md (pointer: knowledge-security) | 2026-12-09 | active |
 | LES-017 | A self-service password reset must never complete on an emailed token alone | security, backend | MG-057 | knowledge-security/LESSONS.md (pointer: knowledge-backend) | 2026-12-09 | active |
 | LES-018 | A hook allow rule that overrides an owner prompt must validate the entire command | security, devops | MG-060 | knowledge-security/LESSONS.md (pointers: knowledge-shared; knowledge-devops) | 2026-12-10 | active |
+| LES-019 | Multi-realm login hardening: per-realm hash slots, shared failure-spike path, count-based timing tests | security, backend | MG-061 | knowledge-security/LESSONS.md (pointer: knowledge-backend) | 2026-12-10 | active |
+| LES-020 | Mail to an address with unproven ownership must not carry user-supplied profile fields | security, backend | MG-061 | knowledge-security/LESSONS.md (pointer: knowledge-backend) | 2026-12-10 | active |
