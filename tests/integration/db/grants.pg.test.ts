@@ -84,7 +84,6 @@ describe.skipIf(!url)('role grants (real PostgreSQL)', () => {
   // Append-only tables of later milestones (schema.md section 3; migrations.md section 4). Move an entry into
   // APPEND_ONLY when its migration lands; the test below fails if a listed table is missing or an unlisted
   // one from grants.sql section 4 exists.
-  it.todo('inventory_movements append-only grants (M2 catalog)');
   it.todo('order_status_events append-only grants (M5 checkout)');
   it.todo('order_notes append-only grants (M7 order operations)');
 

@@ -9,4 +9,6 @@ export const MIGRATION_MANIFEST: readonly { readonly tag: string; readonly when:
   { tag: '0006_platform_seed_locale_en', when: 1796885325458 },
   { tag: '0007_catalog_create_media_categories_attributes_brands_slugs', when: 1796908512675 },
   { tag: '0008_catalog_triggers_registry_views_custom', when: 1796908521607 },
+  { tag: '0009_catalog_create_products_inventory', when: 1796909573032 },
+  { tag: '0010_catalog_products_triggers_views_custom', when: 1796909605082 },
 ];

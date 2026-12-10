@@ -64,6 +64,20 @@
       "when": 1796908521607,
       "tag": "0008_catalog_triggers_registry_views_custom",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796909573032,
+      "tag": "0009_catalog_create_products_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796909605082,
+      "tag": "0010_catalog_products_triggers_views_custom",
+      "breakpoints": true
     }
   ]
 }

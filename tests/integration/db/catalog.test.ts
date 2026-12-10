@@ -443,7 +443,7 @@ describe('attributes', () => {
     ).toBe(0);
   });
 
-  it('keeps type and variant-axis flag changeable while no values exist (guard is a no-op until MG-085)', async () => {
+  it('keeps type and variant-axis flag changeable while no values exist (the guard only bites once values exist, see products.test.ts)', async () => {
     const code = `mut_${uniq()}`;
     await sqlRows(h, attr(code, 'single_select'));
     expect(
