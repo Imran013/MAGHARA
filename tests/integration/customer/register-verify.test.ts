@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm';
 import * as argon2 from '@node-rs/argon2';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { auditLog, authTokens, customers } from '@/db/schema';
+import { auditLog, authTokens, consentRecord, customers } from '@/db/schema';
+import { TERMS_VERSION } from '@/server/customer/constants';
 import { sha256 } from '@/server/shared';
 import {
   CUSTOMER_PASSWORD,
@@ -59,6 +60,31 @@ describe('registration', () => {
     expect(row?.passwordHash).not.toContain(CUSTOMER_PASSWORD);
     await mailToken(env, email);
   });
+
+  it.each([true, false])(
+    'writes one marketing_email consent row (granted=%s) with the server notice version and DB-set time',
+    async (choice) => {
+      const email = customerEmail();
+      expect((await register(registerBodyFor(email, { marketingConsent: choice }))).status).toBe(
+        202,
+      );
+      const row = await rowOf(email);
+      expect(row?.termsVersion).toBe(TERMS_VERSION);
+      const rows = await env.handle.db
+        .select()
+        .from(consentRecord)
+        .where(eq(consentRecord.customerId, row!.id));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        purpose: 'marketing_email',
+        granted: choice,
+        noticeVersion: TERMS_VERSION,
+        visitorId: null,
+      });
+      // recorded_at comes from the DB trigger (real now()), not from the controllable request clock.
+      expect(rows[0]?.recordedAt.getTime()).not.toBe(env.clock.now.getTime());
+    },
+  );
 
   it('stores an explicit marketing opt-in with its timestamp and audits it without PII', async () => {
     const email = customerEmail();

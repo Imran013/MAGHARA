@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { authTokens, staffRecoveryCodes, staffUsers } from '@/db/schema';
 import type { StaffPasswordResetConfirmBody } from '@/contracts/staff-admin';
 import { writeAudit } from '../audit';
@@ -24,9 +24,10 @@ import {
   emailLockId,
   emailPseudonym,
   generateToken,
-  isOperatorResetToken,
+  isOperatorResetRow,
   normalizeEmail,
   sha256,
+  STAFF_RESET_PURPOSES,
 } from './tokens';
 import { decryptTotpSecret, hashRecoveryCode, matchTotp } from './totp';
 
@@ -149,7 +150,7 @@ class Abort extends Error {}
  * `POST /admin/auth/password-reset/confirm` (SEC-29, SEC-41 d): the mail token AND a valid TOTP or
  * recovery code; an account without enrolled TOTP is refused (`invalid_token`, token untouched).
  * The one exception is an operator-issued link (`staff:recover --issue-reset-link`, prefix
- * `OP-`), which needs no factor because the operator already holds database access.
+ * `OP-`, or stored as `operator_password_reset`), which needs no factor because the operator already holds database access.
  * Wrong codes count toward the email lock like login.
  * On success, in one transaction: token consumed, password replaced, every session revoked, lock
  * cleared, audit written. It does not sign in; a notification mail follows the commit.
@@ -165,12 +166,13 @@ export async function confirmPasswordReset(
   const tokenHash = sha256(input.token);
   const valid = and(
     eq(authTokens.tokenHash, tokenHash),
-    eq(authTokens.purpose, 'password_reset'),
+    inArray(authTokens.purpose, [...STAFF_RESET_PURPOSES]),
     isNull(authTokens.usedAt),
     gt(authTokens.expiresAt, req.now),
   );
   const [found] = await db
     .select({
+      purpose: authTokens.purpose,
       userId: staffUsers.id,
       email: staffUsers.email,
       fullName: staffUsers.fullName,
@@ -190,7 +192,7 @@ export async function confirmPasswordReset(
   });
   if (problem !== null) return { ok: false, reason: problem };
 
-  const operator = isOperatorResetToken(input.token);
+  const operator = isOperatorResetRow(found.purpose, input.token);
   const enrolled = found.totpEnabledAt !== null;
   // A mailed token alone must never reset a password (mailbox takeover, SEC-41 d).
   if (!enrolled && !operator) return { ok: false, reason: 'invalid_token' };
@@ -271,7 +273,7 @@ export async function confirmPasswordReset(
         .where(
           and(
             eq(authTokens.staffUserId, userId),
-            eq(authTokens.purpose, 'password_reset'),
+            inArray(authTokens.purpose, [...STAFF_RESET_PURPOSES]),
             isNull(authTokens.usedAt),
           ),
         );

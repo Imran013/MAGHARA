@@ -32,3 +32,9 @@ export const RESET_TTL_MS = 60 * MINUTE;
 
 /** SEC-23: customer passwords are 10-128 code points. */
 export const CUSTOMER_PASSWORD_MIN = 10;
+
+/**
+ * Version of the terms text and privacy notice shown at registration (ADR-021). Server-owned, never
+ * taken from the client; bump it with the text. Max 40 chars (DB CHECK).
+ */
+export const TERMS_VERSION = '2026-12-01';

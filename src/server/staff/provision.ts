@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { authTokens, staffRecoveryCodes, staffRoles, staffSessions, staffUsers } from '@/db/schema';
 import { writeAudit } from '../audit';
 import type { Db } from '../context';
@@ -12,6 +12,7 @@ import {
   generateToken,
   normalizeEmail,
   sha256,
+  STAFF_RESET_PURPOSES,
 } from './tokens';
 
 /** Raised for operator mistakes; the CLI prints `message` (it never contains secrets). */
@@ -130,7 +131,7 @@ export interface RecoverResult {
  * `staff:recover` (ADR-018): break-glass for one staff user. Clears TOTP and recovery codes,
  * revokes every session and removes the email lock; the next login forces TOTP enrolment.
  * Audited as `system` with `via: 'cli'`. It does not touch the password. With `issueResetLink`
- * (an active account only) it also creates a one-time operator reset link (1 h, `OP-` token, the
+ * (an active account only) it also creates a one-time operator reset link (1 h, purpose `operator_password_reset`, `OP-` token, the
  * only reset token that works without a second factor; earlier unused reset tokens stop working),
  * for the lost password + lost 2FA case, including the sole Owner.
  */
@@ -180,12 +181,12 @@ export async function recoverStaff(
         .where(
           and(
             eq(authTokens.staffUserId, user.id),
-            eq(authTokens.purpose, 'password_reset'),
+            inArray(authTokens.purpose, [...STAFF_RESET_PURPOSES]),
             isNull(authTokens.usedAt),
           ),
         );
       await tx.insert(authTokens).values({
-        purpose: 'password_reset',
+        purpose: 'operator_password_reset',
         tokenHash: sha256(token),
         staffUserId: user.id,
         createdAt: input.now,

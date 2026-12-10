@@ -12,7 +12,7 @@ import {
   signedInCustomer,
   type CustomerEnv,
 } from '../../helpers/customer';
-import { problemOf } from '../../helpers/staff';
+import { createStaff, createStaffEnv, problemOf } from '../../helpers/staff';
 
 let env: CustomerEnv;
 beforeAll(async () => {
@@ -146,6 +146,23 @@ describe('password reset confirm', () => {
       expiresAt: new Date(env.clock.now.getTime() + 3600_000),
     });
     expect((await confirm({ token: mixed, newPassword: NEW_PASSWORD })).status).toBe(422);
+  });
+
+  it('a staff operator reset token cannot reset a customer password', async () => {
+    const { email } = await signedInCustomer(env);
+    const staff = await createStaff(await createStaffEnv(undefined, env.handle), {
+      role: 'Support',
+    });
+    const op = `OP-${'F'.repeat(52)}`;
+    await env.handle.db.insert(authTokens).values({
+      purpose: 'operator_password_reset',
+      tokenHash: sha256(op),
+      staffUserId: staff.id,
+      createdAt: env.clock.now,
+      expiresAt: new Date(env.clock.now.getTime() + 3600_000),
+    });
+    expect((await confirm({ token: op, newPassword: NEW_PASSWORD })).status).toBe(422);
+    expect((await login(email, CUSTOMER_PASSWORD)).status).toBe(200);
   });
 
   it('a policy failure keeps the token usable and reports the password field', async () => {

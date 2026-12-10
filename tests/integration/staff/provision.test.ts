@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   authTokens,
   auditLog,
+  customers,
   rateLimits,
   staffRecoveryCodes,
   staffSessions,
@@ -375,6 +376,53 @@ describe('staff:recover', () => {
         }),
       );
       expect(accept.status).toBe(422);
+    });
+
+    it('stores the link with purpose operator_password_reset and redeems it', async () => {
+      const user = await createStaff(env, { role: 'Support' });
+      const { token } = await issue(user.email);
+      const rows = await env.handle.db
+        .select()
+        .from(authTokens)
+        .where(eq(authTokens.staffUserId, user.id));
+      expect(rows.map((r) => r.purpose)).toEqual(['operator_password_reset']);
+      expect((await confirm({ token, newPassword: NEW_PASSWORD })).status).toBe(200);
+    });
+
+    it('still redeems a legacy OP- row stored as password_reset, once', async () => {
+      const user = await createStaff(env, { role: 'Support' });
+      const legacy = `OP-${'D'.repeat(52)}`;
+      await env.handle.db.insert(authTokens).values({
+        purpose: 'password_reset',
+        tokenHash: sha256(legacy),
+        staffUserId: user.id,
+        createdAt: env.clock.now,
+        expiresAt: new Date(env.clock.now.getTime() + 3600_000),
+      });
+      expect((await confirm({ token: legacy, newPassword: NEW_PASSWORD })).status).toBe(200);
+      expect((await confirm({ token: legacy, newPassword: NEW_PASSWORD })).status).toBe(422);
+    });
+
+    it('does not let a customer token redeem as an operator token', async () => {
+      const user = await createStaff(env, { role: 'Support' });
+      const [cust] = await env.handle.db
+        .insert(customers)
+        .values({
+          email: `x-${user.email}`,
+          passwordHash: 'x',
+          fullName: 'Cross Realm',
+          termsAcceptedAt: env.clock.now,
+        })
+        .returning({ id: customers.id });
+      const planted = `OP-${'E'.repeat(52)}`;
+      await env.handle.db.insert(authTokens).values({
+        purpose: 'password_reset',
+        tokenHash: sha256(planted),
+        customerId: cust!.id,
+        createdAt: env.clock.now,
+        expiresAt: new Date(env.clock.now.getTime() + 3600_000),
+      });
+      expect((await confirm({ token: planted, newPassword: NEW_PASSWORD })).status).toBe(422);
     });
 
     it('refuses accounts that are not active and prints nothing', async () => {

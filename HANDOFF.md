@@ -132,6 +132,7 @@ LES-001..020 recorded. Session #6: LES-018 (allow rules for destructive commands
 ## 16. Startup and test commands
 - Install: `npm ci` · Lint: `npm run lint` · Types: `npm run typecheck` · Tests: `npm test` · Real PG: `npm run test:pg` · Build: `npm run build`
 - Docker works directly (Docker Desktop). Runbook: `docs/runbooks/local-docker.md`
+- **Local run without Docker (verified session #7, PGlite):** `.env` from `.env.example` minus the 9 secret keys + `scripts/ops/gen-secrets.sh >> .env`; then `node --env-file=.env --import tsx scripts/db/migrate.ts`, same for `scripts/db/seed.ts`, then `npm run dev` → `http://localhost:3000`, `/en`, admin on `http://admin.localhost:3000/admin` (404 on the storefront host by design). Note: `npm run db:*` scripts do NOT load `.env` themselves.
 - Team status: `node .claude/team/bin/team-status.mjs` · Hook tests: `node .claude/hooks/test/hooks.test.mjs`
 - Keep-awake: `caffeinate -ims` (display may sleep, system must not) — restart it in a new session while the team works.
 
@@ -146,5 +147,7 @@ LES-001..020 recorded. Session #6: LES-018 (allow rules for destructive commands
    - DBA (next migration / analytics prep): pg-only.test.ts non-owner DELETE test — commit GRANT inside try; `ALTER DEFAULT PRIVILEGES FOR ROLE mg_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` (+ per schema analytics/ops) + test over prosecdef fns.
    - Optional: test that a verified customer is greeted by name; agent-skill-matrix secure-session-auth drift; flaky `tests/integration/http/lint-bans.test.ts` under load (seen once) + older intermittent repo-structure test → QA rerun.
    - Older: distinct staff reset purpose switch (item 3); architect: Owner-email lockout DoS (LOW design); common-passwords JSON eager-loaded via barrel (INFO); esbuild override pin (MG-050); app+backup share uid 10001; 2 synthetic curl-auth fixtures in hooks.test.mjs flagged only by full-history gitleaks (leave).
-7. Older open: M0 gaps (docker compose up health S0.8, e2e/axe S0.10); MG-020 LOW items (/en prefetch loop); MG-043 minors; backend LOW lint gaps (MG-029); seo-engineer en segments; PG_SHARED_DB_FILES guard; MG-022 final security confirmation; local "run the site with npm" runbook not verified end-to-end.
+7. Older open: M0 gaps (docker compose up health S0.8, e2e/axe S0.10); MG-020 LOW items (/en prefetch loop); MG-043 minors; backend LOW lint gaps (MG-029); seo-engineer en segments; PG_SHARED_DB_FILES guard; MG-022 final security confirmation. (Local npm run verified 2026-12-10, see §16.)
+8a. **Owner decision 2026-12-10:** storefront nav tabs 404 because their pages are not built yet — owner understood; NO "coming soon" placeholders, NO reprioritization; continue milestones in plan order.
+8b. **Session #7 (2026-12-10):** CI green on 0988329. MG-070 (consent_record writes at registration + operator reset purpose) dispatched to backend-engineer → verifier security-engineer.
 8. Business/legal: all Q-01..Q-33 on interim defaults (owner decision); re-ask Go-live rows before production (M11).

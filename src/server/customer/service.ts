@@ -1,6 +1,6 @@
 import 'server-only';
 import { and, eq, gt, isNull } from 'drizzle-orm';
-import { authTokens, customers } from '@/db/schema';
+import { authTokens, consentRecord, customers } from '@/db/schema';
 import type { LoginBody, PasswordResetConfirmBody, RegisterBody } from '@/contracts/customer-auth';
 import { writeAudit, type AuditRequestMeta } from '../audit';
 import type { CustomerPrincipal, Db } from '../context';
@@ -40,6 +40,7 @@ import {
   LOCK_WINDOW_MS,
   RESEND_ACCOUNT_WINDOW_MS,
   RESET_TTL_MS,
+  TERMS_VERSION,
   VERIFY_TTL_MS,
 } from './constants';
 import {
@@ -249,12 +250,25 @@ export async function registerCustomer(
           marketingConsent: input.marketingConsent,
           marketingConsentAt: input.marketingConsent ? now : null,
           termsAcceptedAt: now,
+          termsVersion: TERMS_VERSION,
           preferredLocale: locale,
           createdAt: now,
           updatedAt: now,
         })
         .returning({ id: customers.id });
       if (!row) throw new Error('customer insert returned no row');
+      // Append-only ledger row for the marketing choice (granted or not); id and recorded_at are set
+      // by the DB trigger. The CHECK set has no `terms` purpose: terms acceptance lives on the
+      // customer row (terms_accepted_at + terms_version). `source` has no registration value, so the
+      // account-creation form maps to `account_settings`.
+      await tx.insert(consentRecord).values({
+        customerId: row.id,
+        purpose: 'marketing_email',
+        granted: input.marketingConsent,
+        noticeVersion: TERMS_VERSION,
+        source: 'account_settings',
+        requestId: req.requestId?.slice(0, 128) ?? null,
+      });
       const token = await issueToken(tx, {
         customerId: row.id,
         purpose: 'email_verify',
