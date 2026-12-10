@@ -2,7 +2,12 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { staffLoginBody, staffRecoveryBody, staffTotpBody } from '@/contracts/staff-auth';
+import {
+  staffLoginBody,
+  staffRecoveryBody,
+  staffTotpBody,
+  type StaffLoginResult,
+} from '@/contracts/staff-auth';
 import { api } from '@/components/forms/api';
 import { Form } from '@/components/forms/Form';
 import { fieldMessageKey } from '@/components/forms/messages';
@@ -10,8 +15,9 @@ import { TextField } from '@/components/forms/TextField';
 import { useFormErrors } from '@/components/forms/useFormErrors';
 import { validateWith } from '@/components/forms/validate';
 import styles from './SignIn.module.css';
+import { TotpEnrollment } from './TotpEnrollment';
 
-type Step = 'password' | 'totp' | 'recovery';
+type Step = 'password' | 'totp' | 'recovery' | 'enroll';
 
 /**
  * Staff sign-in: password, then the second factor (TOTP or recovery code). Every failure from the
@@ -36,7 +42,9 @@ export function SignInForm() {
     if (step === 'password') {
       const checked = validateWith(staffLoginBody, { email, password });
       if (!checked.ok) return errors.fail(checked.errors);
-      await send('/api/v1/admin/auth/login', checked.data, () => setStep('totp'));
+      await send('/api/v1/admin/auth/login', checked.data, (data) =>
+        setStep((data as StaffLoginResult | null)?.method === 'enroll' ? 'enroll' : 'totp'),
+      );
       return;
     }
     if (step === 'totp') {
@@ -50,11 +58,11 @@ export function SignInForm() {
     await send('/api/v1/admin/auth/recovery', checked.data, finish);
   }
 
-  async function send(path: string, body: unknown, onOk: () => void) {
+  async function send(path: string, body: unknown, onOk: (data: unknown) => void) {
     setBusy(true);
     const result = await api('POST', path, body);
     setBusy(false);
-    if (result.ok) return onOk();
+    if (result.ok) return onOk(result.data);
     if (result.failure.kind === 'rate') {
       const minutes = result.failure.minutes;
       return errors.fail(
@@ -78,6 +86,14 @@ export function SignInForm() {
     const message = text(id);
     return message === undefined ? [] : [{ id, message }];
   });
+
+  if (step === 'enroll') {
+    return (
+      <section className={styles.panel}>
+        <TotpEnrollment onDone={finish} />
+      </section>
+    );
+  }
 
   return (
     <section className={styles.panel} aria-labelledby="signin-heading">
