@@ -24,7 +24,10 @@
       "Bash(git push -f *)",
       "Bash(git reset --hard *)",
       "Bash(sudo *)",
-      "Bash(dangerouslyDisableSandbox:true)"
+      "Bash(dangerouslyDisableSandbox:true)",
+      "mcp__graphify__list_prs",
+      "mcp__graphify__get_pr_impact",
+      "mcp__graphify__triage_prs"
     ],
     "allow": [
       "Bash(git push)",
@@ -70,9 +73,22 @@
       "Bash(sh -n *)",
       "Bash(shellcheck *)",
       "Bash(bash docker/backup/test-failure.sh*)",
-      "Bash(bash scripts/ops/*)"
+      "Bash(bash scripts/ops/*)",
+      "Bash(tools/graphify/graphify.sh query *)",
+      "Bash(tools/graphify/graphify.sh path *)",
+      "Bash(tools/graphify/graphify.sh explain *)",
+      "Bash(tools/graphify/graphify.sh def *)",
+      "Bash(tools/graphify/graphify.sh callers *)",
+      "Bash(tools/graphify/graphify.sh callees *)",
+      "Bash(tools/graphify/graphify.sh importers *)",
+      "Bash(tools/graphify/graphify.sh outline *)",
+      "Bash(tools/graphify/graphify.sh affected *)",
+      "Bash(tools/graphify/graphify.sh tests *)",
+      "Bash(tools/graphify/graphify.sh update .)",
+      "mcp__graphify"
     ]
   },
+  "enabledMcpjsonServers": ["graphify"],
   "sandbox": {
     "enabled": false,
     "failIfUnavailable": true,

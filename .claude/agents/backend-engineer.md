@@ -13,6 +13,9 @@ skills:
   - drizzle-postgres
   - typescript-strict-zod
   - vitest-pglite-testing
+  - graphify
+  - ponytail
+  - maghara-ponytail-precedence
 color: orange
 ---
 

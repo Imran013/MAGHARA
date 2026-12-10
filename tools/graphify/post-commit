@@ -1,0 +1,8 @@
+#!/bin/sh
+# MG-066 C5: refresh the code graph after a commit (code-only, offline, detached). Never blocks or fails a commit.
+g=$(git rev-parse --git-dir 2>/dev/null) || exit 0
+if [ -d "$g/rebase-merge" ] || [ -d "$g/rebase-apply" ] || [ -f "$g/MERGE_HEAD" ]; then exit 0; fi
+r=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+w="$r/tools/graphify/graphify.sh"
+if [ -x "$w" ] && [ -f "$r/graphify-out/graph.json" ]; then ( nohup "$w" update . >/dev/null 2>&1 & ) >/dev/null 2>&1; fi
+exit 0

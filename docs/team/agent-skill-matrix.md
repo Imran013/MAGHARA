@@ -25,7 +25,7 @@ Main session has no agent frontmatter; these are the skills the Team Lead consul
 - Why: vets third-party skills before install; curates lessons and the global index.
 
 ## 4. software-architect
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `maghara-project-context`
+- Preload: `maghara-team-protocol`, `knowledge-shared`, `maghara-project-context`, `graphify`, `ponytail`, `maghara-ponytail-precedence`, `ponytail-audit`
 - On-demand: `security-threat-model`, `api-design-standards`, `database-engineering-practices`, `rag-retrieval-engineering`, `delivery-pipeline-baseline`, `documentation-conventions`
 - Why: owns decisions (ADR log); domain standards loaded only for the decision at hand.
 
@@ -35,12 +35,12 @@ Main session has no agent frontmatter; these are the skills the Team Lead consul
 - Why: distinctive, accessible design from the start; UI checklist and responsive patterns when specifying layouts.
 
 ## 6. frontend-engineer
-- Preload: `maghara-team-protocol`, `knowledge-frontend`, `verification-before-completion`, `test-driven-development`, `responsive-design`, `nextjs-app-router`
+- Preload: `maghara-team-protocol`, `knowledge-frontend`, `verification-before-completion`, `test-driven-development`, `responsive-design`, `nextjs-app-router`, `ponytail`, `maghara-ponytail-precedence`
 - On-demand: `react-aria-components`, `typescript-strict-zod`, `playwright-e2e-ts`, `accessibility`, `performance`, `core-web-vitals`, `web-design-guidelines`, `frontend-design`, `api-design-standards`, `webapp-testing`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
 - Why: test-first, verified, responsive implementation; performance/a11y/design skills when the task touches them.
 
 ## 7. backend-engineer
-- Preload: `maghara-team-protocol`, `knowledge-backend`, `verification-before-completion`, `test-driven-development`, `api-design-standards`, `nextjs-app-router`, `drizzle-postgres`, `typescript-strict-zod`, `secure-session-auth`, `vitest-pglite-testing`
+- Preload: `maghara-team-protocol`, `knowledge-backend`, `verification-before-completion`, `test-driven-development`, `api-design-standards`, `nextjs-app-router`, `drizzle-postgres`, `typescript-strict-zod`, `secure-session-auth`, `vitest-pglite-testing`, `graphify`, `ponytail`, `maghara-ponytail-precedence`
 - On-demand: `owasp-security`, `database-engineering-practices`, `knowledge-database`, `property-based-testing`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
 - Why: every endpoint follows the contract standards and is test-first; security/DB guidance when touched.
 
@@ -50,27 +50,27 @@ Main session has no agent frontmatter; these are the skills the Team Lead consul
 - Why: retrieval rules and mandatory eval are needed on every AI task; the rest is situational.
 
 ## 9. database-administrator
-- Preload: `maghara-team-protocol`, `knowledge-database`, `verification-before-completion`, `database-engineering-practices`, `drizzle-postgres`
+- Preload: `maghara-team-protocol`, `knowledge-database`, `verification-before-completion`, `database-engineering-practices`, `drizzle-postgres`, `graphify`, `ponytail`, `maghara-ponytail-precedence`
 - On-demand: `vitest-pglite-testing`, `rag-retrieval-engineering` (vector storage context), `owasp-security`, `test-driven-development`, `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
 - Why: schema, migration, indexing, vector, and backup rules apply to every DB task.
 
 ## 10. devops-engineer
-- Preload: `maghara-team-protocol`, `knowledge-devops`, `verification-before-completion`, `delivery-pipeline-baseline`
+- Preload: `maghara-team-protocol`, `knowledge-devops`, `verification-before-completion`, `delivery-pipeline-baseline`, `ponytail`, `maghara-ponytail-precedence`
 - On-demand: `owasp-security` (config-and-supply-chain reference), `database-engineering-practices` (migrations, backups), `systematic-debugging`, `receiving-code-review`, `maghara-lessons-protocol`
 - Why: container/CI/CD baseline applies to every infra task; security references for pipeline hardening.
 
 ## 11. security-engineer
-- Preload: `maghara-team-protocol`, `knowledge-security`, `owasp-security`
+- Preload: `maghara-team-protocol`, `knowledge-security`, `owasp-security`, `graphify`
 - On-demand: `secure-session-auth`, `security-threat-model`, `find-bugs`, `skill-scanner`, `delivery-pipeline-baseline`, `api-design-standards`, `maghara-lessons-protocol`
 - Why: OWASP web + LLM + agentic standards for every review; threat modeling and skill vetting when requested.
 
 ## 12. qa-engineer
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `verification-before-completion`, `webapp-testing`, `playwright-e2e-ts`, `vitest-pglite-testing`
+- Preload: `maghara-team-protocol`, `knowledge-shared`, `verification-before-completion`, `webapp-testing`, `playwright-e2e-ts`, `vitest-pglite-testing`, `graphify`
 - On-demand: `nextjs-app-router`, `test-driven-development`, `property-based-testing`, `rag-evaluation`, `accessibility`, `core-web-vitals`, `performance`, `systematic-debugging`, `maghara-lessons-protocol`, area `knowledge-*` of the task under test
 - Why: evidence-based verification in a real browser; AI, a11y, and performance verification methods loaded per task.
 
 ## 13. code-reviewer
-- Preload: `maghara-team-protocol`, `knowledge-shared`, `find-bugs`
+- Preload: `maghara-team-protocol`, `knowledge-shared`, `find-bugs`, `graphify`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `maghara-ponytail-precedence`
 - On-demand: `nextjs-app-router`, `drizzle-postgres`, `typescript-strict-zod`, `secure-session-auth`, `owasp-security`, `api-design-standards`, `database-engineering-practices`, `rag-retrieval-engineering`, `web-design-guidelines`, `accessibility`, `maghara-lessons-protocol`, area `knowledge-*` of the change
 - Why: structured diff review on every task; domain standards loaded to match the changed area.
 
@@ -90,16 +90,16 @@ Main session has no agent frontmatter; these are the skills the Team Lead consul
 |---|---|---|
 | prompt-engineer | 5 | maghara-team-protocol, knowledge-shared, maghara-project-context, prompt-request-optimization, prompt-optimizer |
 | skills-engineer | 4 | maghara-team-protocol, maghara-lessons-protocol, knowledge-shared, skill-scanner |
-| software-architect | 3 | maghara-team-protocol, knowledge-shared, maghara-project-context |
+| software-architect | 7 | maghara-team-protocol, knowledge-shared, maghara-project-context, graphify, ponytail, maghara-ponytail-precedence, ponytail-audit |
 | ui-ux-designer | 5 | maghara-team-protocol, knowledge-frontend, knowledge-shared, frontend-design, accessibility |
-| frontend-engineer | 6 | maghara-team-protocol, knowledge-frontend, verification-before-completion, test-driven-development, responsive-design, nextjs-app-router |
-| backend-engineer | 10 | maghara-team-protocol, knowledge-backend, verification-before-completion, test-driven-development, api-design-standards, nextjs-app-router, drizzle-postgres, typescript-strict-zod, secure-session-auth, vitest-pglite-testing |
+| frontend-engineer | 8 | maghara-team-protocol, knowledge-frontend, verification-before-completion, test-driven-development, responsive-design, nextjs-app-router, ponytail, maghara-ponytail-precedence |
+| backend-engineer | 13 | maghara-team-protocol, knowledge-backend, verification-before-completion, test-driven-development, api-design-standards, nextjs-app-router, drizzle-postgres, typescript-strict-zod, secure-session-auth, vitest-pglite-testing, graphify, ponytail, maghara-ponytail-precedence |
 | ai-engineer | 5 | maghara-team-protocol, knowledge-ai, verification-before-completion, rag-retrieval-engineering, rag-evaluation |
-| database-administrator | 5 | maghara-team-protocol, knowledge-database, verification-before-completion, database-engineering-practices, drizzle-postgres |
-| devops-engineer | 4 | maghara-team-protocol, knowledge-devops, verification-before-completion, delivery-pipeline-baseline |
-| security-engineer | 3 | maghara-team-protocol, knowledge-security, owasp-security |
-| qa-engineer | 6 | maghara-team-protocol, knowledge-shared, verification-before-completion, webapp-testing, playwright-e2e-ts, vitest-pglite-testing |
-| code-reviewer | 3 | maghara-team-protocol, knowledge-shared, find-bugs |
+| database-administrator | 8 | maghara-team-protocol, knowledge-database, verification-before-completion, database-engineering-practices, drizzle-postgres, graphify, ponytail, maghara-ponytail-precedence |
+| devops-engineer | 6 | maghara-team-protocol, knowledge-devops, verification-before-completion, delivery-pipeline-baseline, ponytail, maghara-ponytail-precedence |
+| security-engineer | 4 | maghara-team-protocol, knowledge-security, owasp-security, graphify |
+| qa-engineer | 7 | maghara-team-protocol, knowledge-shared, verification-before-completion, webapp-testing, playwright-e2e-ts, vitest-pglite-testing, graphify |
+| code-reviewer | 8 | maghara-team-protocol, knowledge-shared, find-bugs, graphify, ponytail-review, ponytail-audit, ponytail-debt, maghara-ponytail-precedence |
 | seo-engineer | 4 | maghara-team-protocol, knowledge-shared, seo, seo-search-site |
 | documentation-agent | 3 | maghara-team-protocol, knowledge-shared, documentation-conventions |
 

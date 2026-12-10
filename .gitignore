@@ -34,3 +34,9 @@ playwright-report/
 secrets/
 backups-local/
 age-key.txt
+
+# graphify (MG-066): generated graph and local tool state, regenerable via tools/graphify/graphify.sh
+graphify-out/
+tools/graphify/.venv/
+tools/graphify/bin/
+tools/graphify/.stage/

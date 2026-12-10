@@ -10,6 +10,7 @@ skills:
   - webapp-testing
   - playwright-e2e-ts
   - vitest-pglite-testing
+  - graphify
 color: green
 ---
 

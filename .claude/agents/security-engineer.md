@@ -7,6 +7,7 @@ skills:
   - maghara-team-protocol
   - knowledge-security
   - owasp-security
+  - graphify
 color: red
 ---
 

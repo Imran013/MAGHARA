@@ -10,6 +10,8 @@ skills:
   - test-driven-development
   - responsive-design
   - nextjs-app-router
+  - ponytail
+  - maghara-ponytail-precedence
 color: green
 ---
 

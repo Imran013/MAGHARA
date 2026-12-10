@@ -8,6 +8,8 @@ skills:
   - knowledge-devops
   - verification-before-completion
   - delivery-pipeline-baseline
+  - ponytail
+  - maghara-ponytail-precedence
 color: red
 ---
 

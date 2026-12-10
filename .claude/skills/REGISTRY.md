@@ -41,7 +41,24 @@ Notes on upstream skills:
 - find-bugs: Phase 1 uses `gh repo view` to find the default branch; with no GitHub remote, use `git diff main...HEAD`.
 - owasp-security: version claims verified on 2026-12-07 (OWASP LLM Top 10 2026 edition, published Aug 2026, LLM01–LLM05 order matches the OWASP GenAI project README).
 
-### Custom (15 + project context)
+### Upstream, unmodified (4) — ponytail, MG-067
+
+| Name | Source | Commit | License | Purpose | Agents |
+|---|---|---|---|---|---|
+| ponytail | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) tag v5.3.3 `skills/ponytail/SKILL.md` (blob d64edd32265ba21cbf5270158f04e97d96925f27) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | Trim unrequested extras while building | backend-engineer, frontend-engineer, software-architect, database-administrator, devops-engineer (P) |
+| ponytail-review | same, `skills/ponytail-review/SKILL.md` (blob a50e3ac6ded6fccc9edae34ce37877bbce11e3fa) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | Review a diff for over-engineering | code-reviewer (P) |
+| ponytail-audit | same, `skills/ponytail-audit/SKILL.md` (blob ff9a95480700600fe2664d2d0906a4d750b2da0b) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | Audit for simplification opportunities | code-reviewer, software-architect (P) |
+| ponytail-debt | same, `skills/ponytail-debt/SKILL.md` (blob 3124f520a65d2a4fa75a2f5db6225c38ebdb8620) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | List `shortcut:` debt (read-only git grep) | code-reviewer (P) |
+
+Notes: skills-only install; upstream plugin, hooks, band webhook, config writes and commands are NOT installed. Each skill dir holds SKILL.md (byte-identical, verified by `git hash-object`) plus upstream MIT `LICENSE`. No auto-update; upgrade = re-vet + new pin. `ponytail-gain` and `ponytail-help` deliberately skipped (describe plugin mechanics absent here). Local rules: custom skill `maghara-ponytail-precedence` (preloaded wherever any ponytail* skill is; ponytail loses every conflict). Security verdict: MG-067 (approve with conditions).
+
+### Upstream derivative (1) — modified copy, MG-066
+
+| Name | Source | Commit | License | Purpose | Agents |
+|---|---|---|---|---|---|
+| graphify | [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) tag v0.9.129 (`graphify/skill.md`, PyPI graphifyy 0.9.129) | 10e7522ede1b4ddd1421bdc6c710988dfe9bc35a | Apache-2.0 | Query the local repo code knowledge graph (def/callers/importers/affected/query) via the guarded wrapper `tools/graphify/graphify.sh`; install, clone/add/watch, hook and subagent flows removed (see `.claude/skills/graphify/UPSTREAM.md`). Tool and MCP/hook sources: `tools/graphify/`. Security conditions C1-C10 in MG-066. | software-architect, backend-engineer, code-reviewer, security-engineer, qa-engineer, database-administrator (P) |
+
+### Custom (16 + project context)
 
 | Name | Type | Purpose | Agents |
 |---|---|---|---|
@@ -61,6 +78,7 @@ Notes on upstream skills:
 | vitest-pglite-testing | custom (stack) | Vitest 5.1 + PGlite 0.6: template-clone DB, in-process handler tests, TEST_DATABASE_URL switch, fast-check, coverage. Source: vitest.dev, pglite.dev | backend-engineer (P), qa-engineer (P), database-administrator (O) |
 | react-aria-components | custom (stack) | RAC 1.23 patterns with CSS Modules + tokens: combobox, dialog, menu, tabs, DnD reorder, forms. Source: react-aria docs | frontend-engineer (P), ui-ux-designer (O) |
 | maghara-project-context | custom (context) | Living record of project decisions; `DECISIONS.md` ADR log (empty; no stack chosen) | team-lead, prompt-engineer (P), software-architect (P), documentation-agent (O) |
+| maghara-ponytail-precedence | custom (policy) | Precedence rules for ponytail skills: team protocol, acceptance criteria, tests, security always win (MG-067) | backend-engineer, frontend-engineer, software-architect, database-administrator, devops-engineer, code-reviewer (P) |
 
 ### Knowledge (7) — verified project lessons, `user-invocable: false`
 

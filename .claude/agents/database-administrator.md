@@ -9,6 +9,9 @@ skills:
   - verification-before-completion
   - database-engineering-practices
   - drizzle-postgres
+  - graphify
+  - ponytail
+  - maghara-ponytail-precedence
 color: yellow
 ---
 

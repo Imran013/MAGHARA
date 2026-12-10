@@ -7,6 +7,11 @@ skills:
   - maghara-team-protocol
   - knowledge-shared
   - find-bugs
+  - graphify
+  - ponytail-review
+  - ponytail-audit
+  - ponytail-debt
+  - maghara-ponytail-precedence
 color: blue
 ---
 
