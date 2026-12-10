@@ -139,8 +139,12 @@ describe('staff list and read', () => {
     const ids = new Set([...first.items, ...second.items].map((u) => u.id));
     expect(ids.size).toBe(first.items.length + second.items.length);
 
+    // Mutate a fully significant signature character (middle of the MAC) to a guaranteed-different one.
+    const at = first.nextCursor!.indexOf('.') + 10;
+    const c = first.nextCursor!.charAt(at);
+    const mutated = `${first.nextCursor!.slice(0, at)}${c === 'A' ? 'B' : 'A'}${first.nextCursor!.slice(at + 1)}`;
     const forged = await env.admin.staffList(
-      adminRequest(`${STAFF}?cursor=${encodeURIComponent(first.nextCursor!.replace(/.$/, 'A'))}`, {
+      adminRequest(`${STAFF}?cursor=${encodeURIComponent(mutated)}`, {
         method: 'GET',
         cookie: reader.cookie,
       }),

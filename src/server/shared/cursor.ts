@@ -23,6 +23,8 @@ export function verifyCursor(
   const [payload, mac, extra] = cursor.split('.');
   if (payload === undefined || mac === undefined || extra !== undefined) return null;
   const given = Buffer.from(mac, 'base64url');
+  // Node decodes base64url leniently (spare low bits, stray characters); require the canonical text.
+  if (given.toString('base64url') !== mac) return null;
   const expected = tag(key, scope, payload);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   try {
