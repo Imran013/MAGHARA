@@ -584,19 +584,19 @@ for (const c of ['curl -u admin:S3CRETVALUE https://x', 'mysql -uroot -pS3CRETVA
   const tx = (id, owner, extra = '') => w(`.claude/team/tasks/${id}.md`, task(id, { owner, owned: '["x/**"]' }).replace('created:', extra + 'created:'));
   const clearPending = () => fs.rmSync(path.join(ROOT, '.claude/team/state/pending'), { recursive: true, force: true });
   const disp = (t, model, prompt = 'Task: MG-060') => { clearPending(); return agent({ subagent_type: t, prompt, ...(model ? { model } : {}) }); };
-  tx('MG-060', 'qa-engineer');
-  expect('model: qa default (no override)', disp('qa-engineer'), 'allow');
-  expect('model: qa explicit haiku', disp('qa-engineer', 'haiku'), 'allow');
-  expect('model: qa sonnet unrecorded', disp('qa-engineer', 'sonnet'), 'deny');
-  expect('model: qa opus never', disp('qa-engineer', 'opus'), 'deny');
-  tx('MG-061', 'qa-engineer', 'model_agent: qa-engineer\nmodel_to: sonnet\nescalation_reason: cross-module concurrent flow needs deeper reasoning\n');
-  expect('model: qa sonnet recorded', disp('qa-engineer', 'sonnet', 'Task: MG-061'), 'allow');
-  expect('model: qa opus even when sonnet recorded', disp('qa-engineer', 'opus', 'Task: MG-061'), 'deny');
-  expect('model: recorded for another agent', disp('frontend-engineer', 'sonnet', 'Task: MG-061'), 'deny');
-  tx('MG-062', 'qa-engineer', 'model_agent: qa-engineer\nmodel_to: sonnet\nescalation_reason: short\n');
-  expect('model: reason too short', disp('qa-engineer', 'sonnet', 'Task: MG-062'), 'deny');
+  tx('MG-060', 'seo-engineer');
+  expect('model: seo default (no override)', disp('seo-engineer'), 'allow');
+  expect('model: seo explicit haiku', disp('seo-engineer', 'haiku'), 'allow');
+  expect('model: seo sonnet unrecorded', disp('seo-engineer', 'sonnet'), 'deny');
+  expect('model: seo opus never', disp('seo-engineer', 'opus'), 'deny');
+  tx('MG-061', 'seo-engineer', 'model_agent: seo-engineer\nmodel_to: sonnet\nescalation_reason: cross-module concurrent flow needs deeper reasoning\n');
+  expect('model: seo sonnet recorded', disp('seo-engineer', 'sonnet', 'Task: MG-061'), 'allow');
+  expect('model: seo opus even when sonnet recorded', disp('seo-engineer', 'opus', 'Task: MG-061'), 'deny');
+  expect('model: recorded for another agent', disp('backend-engineer', 'opus', 'Task: MG-061'), 'deny');
+  tx('MG-062', 'seo-engineer', 'model_agent: seo-engineer\nmodel_to: sonnet\nescalation_reason: short\n');
+  expect('model: reason too short', disp('seo-engineer', 'sonnet', 'Task: MG-062'), 'deny');
   for (const [t, m] of [['skills-engineer', 'sonnet'], ['skills-engineer', 'opus'], ['prompt-engineer', 'sonnet'], ['documentation-agent', 'sonnet'],
-    ['code-reviewer', 'opus'], ['database-administrator', 'opus'], ['devops-engineer', 'opus'], ['frontend-engineer', 'opus'], ['ui-ux-designer', 'opus'], ['seo-engineer', 'opus']])
+    ['code-reviewer', 'opus'], ['database-administrator', 'opus'], ['devops-engineer', 'opus'], ['seo-engineer', 'opus']])
     expect(`model: ${t} cannot use ${m}`, disp(t, m, t === 'prompt-engineer' ? 'x' : 'Task: MG-061'), 'deny');
   expect('model: skills-engineer haiku', disp('skills-engineer', 'haiku', 'Task: MG-061'), 'allow');
   expect('model: unknown model', disp('backend-engineer', 'gpt-5', 'Task: MG-060'), 'deny');

@@ -2,7 +2,7 @@
 name: frontend-engineer
 description: Frontend Engineer for MAĞARA. Implements UI components, pages, client state, styling, accessibility, responsive behavior, client-side performance, and frontend tests per approved design specs and API contracts. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch, Skill
-model: haiku
+model: sonnet
 effort: low
 maxTurns: 60
 skills:

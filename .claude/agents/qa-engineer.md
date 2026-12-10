@@ -2,7 +2,7 @@
 name: qa-engineer
 description: QA Engineer for MAĞARA. Independently verifies completed work against acceptance criteria: test planning, writing and running automated tests (unit/integration/e2e/accessibility), exploratory checks, regression tests for bugs, and defect reports. An independent verifier. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill
-model: haiku
+model: sonnet
 effort: low
 maxTurns: 50
 skills:

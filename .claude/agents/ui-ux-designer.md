@@ -2,7 +2,7 @@
 name: ui-ux-designer
 description: UI/UX Designer for MAĞARA. Owns information architecture, user flows, wireframes, visual design system (tokens, typography, color, spacing), responsive behavior, interaction states, accessibility-by-design, and UX copy. Produces implementable specs for the Frontend Engineer. Invoked by the Team Lead only.
 tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch, Skill
-model: haiku
+model: sonnet
 effort: low
 maxTurns: 40
 skills:
