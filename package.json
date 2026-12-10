@@ -18,8 +18,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:pg": "bash scripts/ops/test-pg.sh",
-    "test:e2e": "node -e \"console.error(\\\"test:e2e: not implemented in M0 (owner: qa-engineer)\\\");process.exit(1)\"",
-    "test:a11y": "node -e \"console.error(\\\"test:a11y: not implemented in M0 (owner: qa-engineer)\\\");process.exit(1)\"",
+    "test:e2e": "playwright test",
+    "test:a11y": "node -e \"console.log(\\\"test:a11y: axe runs inside test:e2e (npm run test:e2e)\\\")\"",
     "test:perf": "node -e \"console.error(\\\"test:perf: not implemented in M0 (owner: qa-engineer)\\\");process.exit(1)\"",
     "db:generate": "node --import tsx scripts/db/generate.ts",
     "db:migrate": "node --import tsx scripts/db/migrate.ts",
@@ -56,6 +56,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",

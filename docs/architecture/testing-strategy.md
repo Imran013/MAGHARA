@@ -13,7 +13,7 @@
 | Integration (PostgreSQL) | same suite with `TEST_DATABASE_URL` against `postgres:18` service | authoritative engine run + concurrency suite (parallel checkouts for last unit, coupon limit races, pg-boss jobs, `SKIP LOCKED`) | CI only (or owner via compose) | every PR |
 | Migration | Vitest | empty DB → head; head schema equals Drizzle snapshot; seed refuses production | sandbox, CI | every PR |
 | Contract | `npm run api:check` | generated `openapi.json` committed and up to date; breaking-change diff vs `main` (oasdiff in CI) | CI | every PR |
-| E2E / functional | Playwright 1.65.2 | critical journeys: browse → PDP → cart → checkout → sandbox approve/decline → order status; discovery; search; box builder; register/login/reset; account orders; admin: login+2FA, product create/publish, inventory adjust, order transitions, promotion create, content edit, role restriction | local with system Chrome (`channel: 'chrome'`) once local binding is allowed; CI: Chromium | PR (smoke subset), main (full) |
+| E2E / functional | Playwright 1.65.2 | critical journeys: browse → PDP → cart → checkout → sandbox approve/decline → order status; discovery; search; box builder; register/login/reset; account orders; admin: login+2FA, product create/publish, inventory adjust, order transitions, promotion create, content edit, role restriction | local with system Chrome (`channel: 'chrome'`) once local binding is allowed; CI: system Chrome (preinstalled on ubuntu-24.04) | PR (smoke subset), main (full) |
 | Cross-browser / responsive | Playwright projects: Chromium, Firefox, WebKit; devices iPhone 15, Pixel 8, iPad; widths 320/768/1024/1440 | E2E smoke + layout assertions + screenshots for design review | CI | main + release |
 | Accessibility | @axe-core/playwright 4.14.1 inside every E2E page visit; manual keyboard + VoiceOver checklist per milestone | WCAG 2.2 AA | CI + manual | zero serious/critical |
 | Performance | Lighthouse CI 0.16.1 on production build (home, category, PDP, search, cart); k6 load test at 20 req/s (M11) | NFR-04 budgets | CI (LHCI), owner/CI (k6) | main + release |
@@ -76,9 +76,16 @@
 4. `contract`: `npm run api:check` + oasdiff vs `main`.
 5. `build`: `next build`; Docker build of **both** targets (`runtime`, `migrate`) tagged with SHA; the `migrate` image runs `db:migrate` once against the `postgres:18` service (smoke: migrations apply from empty).
 6. `scan`: `npm audit --audit-level=high`, OSV-Scanner, Trivy (both images, fail on high/critical with fix available), SBOM per image (Syft/Trivy).
-7. `e2e`: compose up (app + db) → seed → Playwright (PR: Chromium smoke; main: all engines + axe) → upload traces/screenshots.
+7. `e2e`: `npm run test:e2e` (self-contained: scratch PGlite, production build, system Chrome, axe inside the specs; MG-091) → upload traces/screenshots. Cross-browser projects are a later addition.
 8. `perf` (main): LHCI against the built app with budgets.
 Actions pinned by full commit SHA; no deployment secrets in PR workflows.
 
 ## 6. What runs inside the Claude Code sandbox today
 Static, unit, component, in-process integration (PGlite), migration, and contract generation — **no ports, no Docker, no extra hosts needed**. E2E/a11y/LHCI need `allowLocalBinding` (system Chrome) and, for Firefox/WebKit, Playwright download hosts; the PostgreSQL concurrency suite needs Docker or a reachable PostgreSQL (CI or owner). See `deployment-strategy.md` §8.
+
+## Admin E2E (MG-090, local)
+
+- `npm run test:e2e` runs Playwright (system Chrome, no browser download) against a production build on `http://admin.localhost:3100` (`*.localhost` needs no hosts entry). The webServer command first runs `scripts/e2e/setup.ts`, which recreates `<os tmp>/maghara-e2e`, migrates and seeds a scratch PGlite database, and creates an Owner, a Support user and a Manager ("signer") with test passwords and generated TOTP secrets (`state.json`, mode 0600). The test environment lives only in `scripts/e2e/env.ts`; `.env` and real data directories are never read.
+- A `setup` project signs in once per role (password + TOTP computed in the test) and saves `tests/e2e/.auth/*.json` (gitignored). A TOTP step is single-use per account, so interactive sign-in specs use the separate `signer` account. Each context sends its own `X-Forwarded-For` (loopback is the only trusted proxy in the test env) so the 5/min/IP auth limit does not couple tests.
+- Specs: `tests/e2e/admin/admin.spec.ts` (sign-in, permission-filtered nav and forbidden state, users/roles/audit screens, audit drawer, invite dialog focus trap and Escape, axe WCAG 2.1 A/AA on every screen and open dialog). Axe allow-list: `AXE_ALLOW` in `tests/e2e/helpers.ts`, currently empty (zero violations).
+- CI wiring (Chromium, traces upload) is a separate task.

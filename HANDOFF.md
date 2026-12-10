@@ -12,7 +12,7 @@ Azerbaijani-language e-commerce site for men's gifts and gift boxes (owner brief
 ## 3. Active tasks
 - **Done sessions #9-#10:** MG-077, MG-080..083 (admin shell, sign-in, invite/TOTP/reset, staff/roles/audit screens); owner-verified in the browser. Details: task files.
 - **MG-083 follow-ups (done in #11 except):** Playwright live run needs a dependency decision.
-- **Session #11 (2026-12-10), M1 follow-ups done:** MG-085 (staff `q` search, audit `actorQ` gated on `customers.read` after security M-1, `/en` mail links, neutral already-verified state; security PASS) and MG-086 (staff search UI, audit labels + actor filter, inline step-up dialog, session-expiry dialog, real `/admin` home with permission-filtered shortcuts; QA PASS, static only) plus sidebar wordmark fix ("MAĞAR" + cave-A glyph). Owner told Team Lead NOT to start M2 until M1 is finished; M1 left: owner browser check of these screens; owner decisions on deps (TOTP QR, Playwright e2e+axe, jsdom component tests). Minor: staff search input does not resync on back/forward. MG-084 (M2 DB part 1) is `blocked`/cancelled with no code: resume only on owner go-ahead (spec: schema.md §4-5.3).
+- **Session #11 (2026-12-10), M1 closed except owner checks:** MG-085/086 (staff/audit search, labels, step-up + session dialogs, real `/admin` home, `/en` mail links, neutral used-verify state), MG-087 (TOTP QR, `qrcode-generator@2.0.4`), MG-088 (jsdom component tests, 4 pinned devDeps), MG-089 (SessionGuard idle-bypass fix; lesson class new, queued), MG-090 (Playwright e2e + axe, 19 specs, `npm run test:e2e`, scratch PGlite, system Chrome), MG-091 (CI `e2e` job simplified; first CI run must confirm Chrome on runner). All security/QA verified. Owner OK'd the admin panel and these deps. Owner said: do NOT start M2 until M1 is finished. MG-084 (M2 DB part 1) is `blocked`/cancelled, no code: resume only on owner go-ahead (spec schema.md §4-5.3).
 - **MG-022 (team-lead, in_progress):** long-lived guard-path owner task for settings/hooks edits; keep open.
 
 ## 4. Working state
@@ -27,7 +27,7 @@ Team Lead Sonnet/medium. Defaults: Sonnet — architect, security, backend, AI (
 ## 7. Exact next actions (on "davam et")
 1. `git status`; `gh run list --branch main --workflow CI --limit 3`; fix anything red (last pushed: `2c3e065`).
 2. D2c done (MG-083, owner-verified). Next: M1 follow-ups below (small tasks), then the next milestone in `docs/product/backlog.md`; ask the owner which if unclear.
-3. D2 follow-ups: session-expiry dialog (`/auth/me` `session.expiresAt`, extend via GET `/auth/me`); TOTP QR code (needs a dependency: owner/architect decision); Playwright e2e + axe (new dependency: owner decision; `test:e2e` is a stub, `tests/e2e/` absent); component tests need jsdom (dependency decision). Dashboard metrics (`/admin` is a placeholder). One combined ui-ux-designer visual pass over customer auth pages + admin.
+3. Remaining D2 items: browser a11y/visual check by owner; one combined ui-ux-designer visual pass over customer auth + admin; `/admin` metrics wait for orders (M10); staff search input does not resync on back/forward; step-up accepts TOTP only (no recovery code).
 4. Small M1 follow-ups (archive §17a): mail links honour locale; resend-verification; neutral state after used verify link.
 5. After a few comparable tasks: `node .claude/team/bin/team-status.mjs --since 2026-12-10` to measure cost.
 6. Before ending a session: `node .claude/team/bin/checkpoint.mjs` must print READY.

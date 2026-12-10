@@ -40,3 +40,6 @@ graphify-out/
 tools/graphify/.venv/
 tools/graphify/bin/
 tools/graphify/.stage/
+
+# Playwright E2E (MG-090): saved staff sessions
+tests/e2e/.auth/

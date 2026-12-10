@@ -213,112 +213,24 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [test-pg, build]
-    services:
-      postgres:
-        image: ${{ vars.CI_POSTGRES_IMAGE || 'postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35' }}
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ci-throwaway-superuser # must equal CI_PG_SUPERUSER_PASSWORD (env context is unavailable in services)
-          POSTGRES_DB: maghara_e2e
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d maghara_e2e"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    env:
-      PGHOST: 127.0.0.1
-      PGPORT: '5432'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The job is present from day one; its steps run once the QA task adds tests/e2e.
-      - name: Detect e2e suite
-        id: detect
-        run: |
-          if [ -d tests/e2e ] && [ -n "$(find tests/e2e -type f \( -name '*.spec.ts' -o -name '*.spec.mjs' \) -print -quit)" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No Playwright specs under tests/e2e yet; e2e steps skipped."
-          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.detect.outputs.present == 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - if: steps.detect.outputs.present == 'true'
-        run: npm ci
-      - name: Install browsers (Chromium on PRs, all engines on main)
-        if: steps.detect.outputs.present == 'true'
+      - run: npm ci
+      # playwright.config.ts starts its own scratch PGlite database, builds and starts the app on port 3100
+      # (scripts/e2e/setup.ts, env in scripts/e2e/env.ts) and uses the system Google Chrome preinstalled on
+      # the ubuntu-24.04 runner image (channel: 'chrome'); no browser download. Axe runs inside the specs.
+      - name: Playwright e2e (includes axe)
         env:
-          GH_REF: ${{ github.ref }}
-        run: |
-          if [ "$GH_REF" = "refs/heads/main" ]; then
-            npx playwright install --with-deps
-          else
-            npx playwright install --with-deps chromium
-          fi
-      - name: Bootstrap roles, migrate, seed
-        if: steps.detect.outputs.present == 'true'
-        env:
-          PGUSER: postgres
-          PGPASSWORD: ${{ env.CI_PG_SUPERUSER_PASSWORD }}
-          POSTGRES_USER: postgres
-          POSTGRES_DB: maghara_e2e
-          MG_OWNER_PASSWORD: ${{ env.CI_PG_OWNER_PASSWORD }}
-          MG_APP_PASSWORD: ${{ env.CI_PG_APP_PASSWORD }}
-          MG_READONLY_PASSWORD: ${{ env.CI_PG_RO_PASSWORD }}
-          APP_ENV: test
-          DATABASE_URL: postgres://mg_owner:${{ env.CI_PG_OWNER_PASSWORD }}@127.0.0.1:5432/maghara_e2e
-        run: |
-          bash docker/postgres/init/01-roles.sh
-          npm run db:migrate
-          npm run db:grants
-          npm run db:seed
-      - name: Build and start the app
-        if: steps.detect.outputs.present == 'true'
-        env:
-          NODE_ENV: production
-          APP_ENV: test
-          APP_ORIGIN: http://127.0.0.1:3000
-          ADMIN_ORIGIN: http://admin.localhost:3000
-          DATABASE_URL: postgres://mg_app:${{ env.CI_PG_APP_PASSWORD }}@127.0.0.1:5432/maghara_e2e
-          # Throwaway hex values for the ephemeral CI app only (not secrets; APP_ENV=test skips the
-          # placeholder/duplicate checks, but the formats are the production ones).
-          CURSOR_SECRET: 1111111111111111111111111111111111111111111111111111111111111111
-          TOTP_ENC_KEY: 2222222222222222222222222222222222222222222222222222222222222222
-          TOTP_KEY_ID: '1'
-          LOG_HMAC_KEY: 3333333333333333333333333333333333333333333333333333333333333333
-          PAYMENT_PROVIDER: sandbox
-          SANDBOX_WEBHOOK_SECRET: 4444444444444444444444444444444444444444444444444444444444444444
-          MAIL_TRANSPORT: file
-          MAIL_FROM: noreply@example.invalid
-          MEDIA_ROOT: ${{ runner.temp }}/media
-          JOBS_ENABLED: 'false'
-          LOG_LEVEL: warn
-        run: |
-          mkdir -p "$MEDIA_ROOT"
-          npm run build
-          nohup npm start >"$RUNNER_TEMP/app.log" 2>&1 &
-          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/api/health/ready >/dev/null && exit 0; sleep 2; done
-          echo "app did not become ready" >&2; tail -n 50 "$RUNNER_TEMP/app.log" >&2; exit 1
-      - name: Playwright e2e
-        if: steps.detect.outputs.present == 'true'
-        env:
-          BASE_URL: http://127.0.0.1:3000
           CI: 'true'
         run: npm run test:e2e
-      - name: Accessibility (axe)
-        if: steps.detect.outputs.present == 'true'
-        env:
-          BASE_URL: http://127.0.0.1:3000
-          CI: 'true'
-        run: npm run test:a11y
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && steps.detect.outputs.present == 'true'
+        if: always()
         with:
           name: playwright-output
           path: |
