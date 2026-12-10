@@ -16,7 +16,7 @@ Azerbaijani-language e-commerce site for men's gifts and gift boxes (owner brief
 - **MG-022 (team-lead, in_progress):** long-lived guard-path owner task for settings/hooks edits; keep open.
 
 ## 4. Working state
-Branch `main` at `2c3e065` (pushed, CI green). Uncommitted: `next-env.d.ts` (never commit), `hdr.json` and `Learning.code-workspace` (not ours). 2 lesson drafts queued (MG-077 new; MG-082 none); batch-curate at >= 5. Local dev: `.env` + PGlite in `.data/` exist; `next.config.ts` keeps PGlite external. Scripts do not load `.env`: use `node --env-file=.env ...` (staff:bootstrap needs the same, owner runs it). Hook exception trusts `scripts/db/**` and `src/db/**`: check `git diff scripts/db src/db` before use.
+Branch `main` at `1c8a42b` (pushed, CI green incl. Docker and e2e). Uncommitted: `next-env.d.ts` (never commit), `hdr.json` and `Learning.code-workspace` (not ours). 3 lesson drafts queued (MG-077 new, MG-089 new, one earlier); batch-curate at >= 5. Component tests live in `tests/components/` (Docker build has no `tests/` dir: never import `tests/**` from `src/**`). Local dev: `.env` + PGlite in `.data/` exist; `next.config.ts` keeps PGlite external. Scripts do not load `.env`: use `node --env-file=.env ...` (staff:bootstrap needs the same, owner runs it). Hook exception trusts `scripts/db/**` and `src/db/**`: check `git diff scripts/db src/db` before use.
 
 ## 5. Model and routing policy (authoritative: `.claude/hooks/model-policy.json`; routing: Team Lead skill `maghara-model-routing`)
 Team Lead Sonnet/medium. Defaults: Sonnet — architect, security, backend, AI (max Opus); DBA, DevOps, code-reviewer (fixed Sonnet). Haiku — frontend, UI/UX, QA, SEO (max Sonnet); skills, prompt, docs (fixed Haiku). Escalation = task front matter (`model_agent`, `model_to`, `escalation_reason`; Opus also `complexity: critical` + `opus_justification`). Hook enforces; max 5 dispatches per task+agent.
@@ -25,8 +25,8 @@ Team Lead Sonnet/medium. Defaults: Sonnet — architect, security, backend, AI (
 `node .claude/hooks/test/hooks.test.mjs` 618/0. Smoke: project settings give Sonnet main model (global `opus` overridden); QA dispatch ran on Haiku. Website suites last green at session #7 (npm test 798, test:pg 835, E2E 78/78). npm test 845 at `2c3e065`. Check CI: `gh run list --branch main --workflow CI --limit 3`.
 
 ## 7. Exact next actions (on "davam et")
-1. `git status`; `gh run list --branch main --workflow CI --limit 3`; fix anything red (last pushed: `2c3e065`).
-2. D2c done (MG-083, owner-verified). Next: M1 follow-ups below (small tasks), then the next milestone in `docs/product/backlog.md`; ask the owner which if unclear.
+1. `git status`; `gh run list --branch main --workflow CI --limit 3`; fix anything red (last green: `1c8a42b`). M1 is complete pending the owner's browser/visual check.
+2. Ask the owner whether to start M2 (Catalog): resume MG-084 (DB part 1, spec `schema.md` §4-5.3), then DB part 2 (products, variants, inventory). Owner forbade M2 before M1 was finished; M1 is now finished.
 3. Remaining D2 items: browser a11y/visual check by owner; one combined ui-ux-designer visual pass over customer auth + admin; `/admin` metrics wait for orders (M10); staff search input does not resync on back/forward; step-up accepts TOTP only (no recovery code).
 4. Small M1 follow-ups (archive §17a): mail links honour locale; resend-verification; neutral state after used verify link.
 5. After a few comparable tasks: `node .claude/team/bin/team-status.mjs --since 2026-12-10` to measure cost.
