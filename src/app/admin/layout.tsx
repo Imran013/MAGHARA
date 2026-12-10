@@ -1,7 +1,6 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { AdminShell } from '@/components/layout/AdminShell';
 import { RootDocument } from '@/components/layout/RootDocument';
 import { DEFAULT_LOCALE } from '@/contracts/locales';
 
@@ -13,13 +12,11 @@ export async function generateMetadata() {
   return { title: t('title'), robots: { index: false, follow: false } };
 }
 
-/** Admin UI is Azerbaijani-only and has no locale prefix (ADR-022 §1.1). */
+/** Admin UI is Azerbaijani-only and has no locale prefix (ADR-022 §1.1). Shell lives in `(shell)`. */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <RootDocument lang={DEFAULT_LOCALE}>
-      <NextIntlClientProvider locale={DEFAULT_LOCALE}>
-        <AdminShell>{children}</AdminShell>
-      </NextIntlClientProvider>
+      <NextIntlClientProvider locale={DEFAULT_LOCALE}>{children}</NextIntlClientProvider>
     </RootDocument>
   );
 }

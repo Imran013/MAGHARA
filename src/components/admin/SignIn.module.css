@@ -1,0 +1,20 @@
+.panel {
+  width: min(100% - 2rem, 25rem);
+  margin: 4rem auto;
+  padding: var(--mg-space-6) var(--mg-space-5);
+  border: 1px solid var(--mg-border);
+  background: var(--mg-cave-900);
+}
+.heading {
+  font-size: var(--mg-text-xl);
+  margin-bottom: var(--mg-space-5);
+}
+.switch {
+  margin-top: var(--mg-space-3);
+  min-height: var(--mg-target-admin);
+  background: none;
+  border: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

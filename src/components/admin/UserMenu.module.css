@@ -1,0 +1,43 @@
+.root {
+  position: relative;
+}
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mg-space-2);
+  min-height: var(--mg-target-admin);
+  padding-inline: var(--mg-space-3);
+  background: none;
+  border: 1px solid var(--mg-border);
+  color: inherit;
+  cursor: pointer;
+}
+.role {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--mg-space-1));
+  min-width: 12rem;
+  padding: var(--mg-space-2);
+  border: 1px solid var(--mg-border);
+  background: var(--mg-cave-900);
+  z-index: 10;
+}
+.label {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+  padding: var(--mg-space-1) var(--mg-space-2);
+}
+.item {
+  display: block;
+  width: 100%;
+  min-height: var(--mg-target-admin);
+  text-align: start;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}

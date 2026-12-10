@@ -50,7 +50,34 @@
     "title": "İdarəetmə paneli",
     "navLabel": "Admin menyusu",
     "home": "Panel",
-    "placeholder": "İdarəetmə paneli tezliklə hazır olacaq."
+    "placeholder": "İdarəetmə paneli tezliklə hazır olacaq.",
+    "signIn": {
+      "heading": "İdarəetmə paneli",
+      "email": "E-poçt",
+      "password": "Şifrə",
+      "submit": "Daxil ol",
+      "totpLabel": "Doğrulama kodu",
+      "totpSubmit": "Təsdiq et",
+      "useRecovery": "Bərpa kodundan istifadə et",
+      "useTotp": "Doğrulama kodundan istifadə et",
+      "recoveryLabel": "Bərpa kodu",
+      "failed": "E-poçt, şifrə və ya kod düzgün deyil.",
+      "rateLimited": "Çox cəhd edildi. Bir az sonra yenidən cəhd edin.",
+      "rateLimitedMinutes": "Çox cəhd edildi. {minutes} dəqiqə sonra yenidən cəhd edin."
+    },
+    "shell": {
+      "breadcrumbLabel": "Naviqasiya",
+      "collapse": "Menyunu yığ",
+      "expand": "Menyunu aç",
+      "openMenu": "Menyu",
+      "closeMenu": "Menyunu bağla",
+      "account": "Hesab",
+      "logout": "Çıxış",
+      "loggingOut": "Çıxılır…",
+      "envBadge": "Test mühiti",
+      "forbiddenTitle": "Giriş qadağandır",
+      "forbidden": "Bu bölməyə giriş icazəniz yoxdur."
+    }
   },
   "forms": {
     "summaryTitle": "Formada düzəliş tələb olunur",

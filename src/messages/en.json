@@ -50,7 +50,34 @@
     "title": "Admin panel",
     "navLabel": "Admin menu",
     "home": "Dashboard",
-    "placeholder": "The admin panel is coming soon."
+    "placeholder": "The admin panel is coming soon.",
+    "signIn": {
+      "heading": "Admin panel",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "totpLabel": "Verification code",
+      "totpSubmit": "Verify",
+      "useRecovery": "Use a recovery code",
+      "useTotp": "Use a verification code",
+      "recoveryLabel": "Recovery code",
+      "failed": "The email, password or code is not valid.",
+      "rateLimited": "Too many attempts. Try again later.",
+      "rateLimitedMinutes": "Too many attempts. Try again in {minutes} minutes."
+    },
+    "shell": {
+      "breadcrumbLabel": "Breadcrumb",
+      "collapse": "Collapse menu",
+      "expand": "Expand menu",
+      "openMenu": "Menu",
+      "closeMenu": "Close menu",
+      "account": "Account",
+      "logout": "Sign out",
+      "loggingOut": "Signing out…",
+      "envBadge": "Test environment",
+      "forbiddenTitle": "Access denied",
+      "forbidden": "You do not have access to this section."
+    }
   },
   "forms": {
     "summaryTitle": "Please fix the form",
