@@ -10,20 +10,22 @@ import { TextField } from '@/components/forms/TextField';
 import { useFormErrors } from '@/components/forms/useFormErrors';
 import { validateWith } from '@/components/forms/validate';
 import styles from './SignIn.module.css';
+import { QrCode } from './QrCode';
 import { groupSecret, recoveryCodesText } from './staff-auth-flow';
 
 const ENROLL_PATH = '/api/v1/admin/auth/totp/enroll';
 
 /**
- * Two-factor enrolment for a signed-in partial session: shows the key once, confirms a 6-digit code,
- * then shows the recovery codes once. Only the manual key is shown (no QR library is bundled).
+ * Two-factor enrolment for a signed-in partial session: shows a QR code and the manual key once,
+ * confirms a 6-digit code, then shows the recovery codes once. The QR is rendered in the browser
+ * from the otpauth URI; the URI is kept in component state only, never logged or persisted.
  */
 export function TotpEnrollment({ onDone }: { onDone: () => void }) {
   const t = useTranslations('admin.staffAuth');
   const tf = useTranslations('forms');
   const errors = useFormErrors(tf);
   const started = useRef(false);
-  const [secret, setSecret] = useState<string | null>(null);
+  const [enrolment, setEnrolment] = useState<{ secret: string; otpauthUri: string } | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,8 +38,8 @@ export function TotpEnrollment({ onDone }: { onDone: () => void }) {
     if (started.current) return;
     started.current = true;
     void (async () => {
-      const result = await api<{ secret: string }>('POST', ENROLL_PATH, {});
-      if (result.ok) setSecret(result.data.secret);
+      const result = await api<{ secret: string; otpauthUri: string }>('POST', ENROLL_PATH, {});
+      if (result.ok) setEnrolment(result.data);
       else setUnavailable(true);
     })();
   }, []);
@@ -121,11 +123,12 @@ export function TotpEnrollment({ onDone }: { onDone: () => void }) {
         {t('enrollHeading')}
       </h2>
       {unavailable && <p role="alert">{t('enrollUnavailable')}</p>}
-      {secret !== null && (
+      {enrolment !== null && (
         <>
           <p>{t('enrollIntro')}</p>
+          <QrCode value={enrolment.otpauthUri} label={t('enrollQrLabel')} />
           <p className={styles.keyLabel}>{t('secretLabel')}</p>
-          <p className={styles.secret}>{groupSecret(secret)}</p>
+          <p className={styles.secret}>{groupSecret(enrolment.secret)}</p>
           <Form
             summaryTitle={tf('summaryTitle')}
             items={Object.keys(errors.fields).flatMap((id) => {
