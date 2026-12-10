@@ -1,0 +1,254 @@
+/* Shared admin list, table and dialog styles (dark surfaces, design tokens only). */
+.page {
+  display: grid;
+  gap: var(--mg-space-5);
+  min-width: 0;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mg-space-3);
+}
+.title {
+  font-size: var(--mg-text-xl);
+  margin: 0;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mg-space-3);
+}
+.field {
+  display: grid;
+  gap: var(--mg-space-1);
+  min-width: 0;
+}
+.label {
+  font-size: var(--mg-text-sm);
+  font-weight: var(--mg-weight-semibold);
+}
+.input,
+.select,
+.textarea {
+  min-height: var(--mg-target-admin);
+  padding: var(--mg-space-2) var(--mg-space-3);
+  border: 1px solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  background: var(--mg-cave-950);
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+}
+.textarea {
+  min-height: 5rem;
+}
+.input[aria-invalid='true'] {
+  border-color: var(--mg-error);
+}
+.error {
+  color: var(--mg-error);
+  font-size: var(--mg-text-sm);
+  margin: 0;
+}
+.hint {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+  margin: 0;
+}
+.button {
+  min-height: var(--mg-target-admin);
+  padding: var(--mg-space-2) var(--mg-space-4);
+  border: 1px solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.primary {
+  background: var(--mg-action-bg);
+  color: var(--mg-action-text);
+  border-color: var(--mg-action-bg);
+}
+.danger {
+  border-color: var(--mg-error);
+  color: var(--mg-error);
+}
+.button:focus-visible,
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible,
+.scroll:focus-visible,
+.rowButton:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.rowButton {
+  min-height: var(--mg-target-admin);
+  padding: 0 var(--mg-space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--mg-border);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mg-text-sm);
+}
+.table th,
+.table td {
+  padding: var(--mg-space-2) var(--mg-space-3);
+  border-bottom: 1px solid var(--mg-border);
+  text-align: start;
+  vertical-align: top;
+}
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--mg-cave-900);
+  font-weight: var(--mg-weight-semibold);
+}
+.numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--mg-font-mono, monospace);
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mg-space-1);
+}
+.chip {
+  display: inline-block;
+  padding: 0 var(--mg-space-2);
+  border: 1px solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  font-size: var(--mg-text-sm);
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mg-space-2);
+}
+.skeleton {
+  display: grid;
+  gap: var(--mg-space-2);
+  padding: var(--mg-space-3);
+}
+.skeletonRow {
+  height: 2.25rem;
+  background: var(--mg-bg-raised);
+  border-radius: var(--mg-radius-sm);
+}
+.notice {
+  margin: 0;
+  padding: var(--mg-space-2) var(--mg-space-3);
+  border: 1px solid var(--mg-border);
+}
+.noticeError {
+  border-color: var(--mg-error);
+}
+.dialog {
+  width: min(100% - 2rem, 32rem);
+  padding: var(--mg-space-5);
+  border: 1px solid var(--mg-border);
+  background: var(--mg-cave-900);
+  color: inherit;
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.drawer {
+  width: min(100%, 36rem);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  padding: var(--mg-space-5);
+  border: 0;
+  border-inline-start: 1px solid var(--mg-border);
+  background: var(--mg-cave-900);
+  color: inherit;
+}
+.drawer::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.dialogTitle {
+  font-size: var(--mg-text-lg);
+  margin: 0 0 var(--mg-space-4);
+}
+.dialogBody {
+  display: grid;
+  gap: var(--mg-space-4);
+}
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--mg-space-2);
+  margin-top: var(--mg-space-5);
+}
+.defs {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) 1fr;
+  gap: var(--mg-space-2) var(--mg-space-4);
+  margin: 0;
+}
+.defs dt {
+  color: var(--mg-text-muted);
+}
+.defs dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.matrixCell {
+  text-align: center;
+}
+.matrixCell input,
+.matrixHead input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.layout {
+  display: grid;
+  gap: var(--mg-space-5);
+}
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(14rem, 18rem) 1fr;
+    align-items: start;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.roleList {
+  display: grid;
+  gap: var(--mg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

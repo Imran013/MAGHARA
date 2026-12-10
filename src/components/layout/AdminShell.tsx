@@ -8,15 +8,22 @@ import { UserMenu } from '@/components/admin/UserMenu';
 import { CaveA, WORDMARK_TEXT } from './Wordmark';
 import styles from './AdminShell.module.css';
 
+type NavLabel = 'home' | 'navUsers' | 'navRoles' | 'navAudit';
+
 interface NavItem {
   href: string;
-  label: 'home';
+  label: NavLabel;
   /** Hidden when the signed-in staff member lacks this permission code. */
   permission?: string;
 }
 
-/** Navigation grows with the admin areas (IA §3). Only the home placeholder exists so far. */
-const NAV: readonly NavItem[] = [{ href: '/admin', label: 'home' }];
+/** Navigation grows with the admin areas (IA §3). */
+const NAV: readonly NavItem[] = [
+  { href: '/admin', label: 'home' },
+  { href: '/admin/istifadeciler', label: 'navUsers', permission: 'staff.read' },
+  { href: '/admin/rollar', label: 'navRoles', permission: 'staff.read' },
+  { href: '/admin/audit', label: 'navAudit', permission: 'audit.read' },
+];
 
 export interface AdminShellProps {
   user: { fullName: string; roleName: string };

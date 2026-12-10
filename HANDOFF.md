@@ -11,6 +11,7 @@ Azerbaijani-language e-commerce site for men's gifts and gift boxes (owner brief
 
 ## 3. Active tasks
 - **Done this session (session #9):** MG-077 (cursor canonical MAC, security PASS), MG-080 (admin shell + sign-in, QA static PASS), MG-081 (hook exception: main session may run `node --env-file=.env --import tsx scripts/db/(migrate|seed).ts`, exact command only, security PASS), MG-082 (staff invite `/admin/davet`, TOTP enrol, reset `/admin/sifre-berpasi`, security PASS). Owner verified the full flow in a browser: invite, password, sign-in, TOTP, shell all work.
+- **MG-083 (done, session #10):** `/admin/istifadeciler`, `/admin/rollar`, `/admin/audit` + nav entries gated by permission; QA static PASS (845 tests, build ok). Owner live browser check pending. Follow-ups: staff text search (API gap `q`), Azerbaijani labels for audit action codes, inline step-up (401 `two-factor-required`), audit actor filter by name, Playwright live run (needs dependency decision).
 - **MG-022 (team-lead, in_progress):** long-lived guard-path owner task for settings/hooks edits; keep open.
 
 ## 4. Working state
@@ -24,7 +25,7 @@ Team Lead Sonnet/medium. Defaults: Sonnet — architect, security, backend, AI (
 
 ## 7. Exact next actions (on "davam et")
 1. `git status`; `gh run list --branch main --workflow CI --limit 3`; fix anything red (last pushed: `bddf0b4`).
-2. M1 D2c via new task file (frontend, Haiku default): staff, roles and audit screens on the MG-057 API per `docs/design/pages/admin-content-users-audit.md` + `admin-patterns.md` (list/editor patterns); first protected pages, so also use `Forbidden` (403). Verifier qa-engineer; security-engineer only for permission-check logic.
+2. (D2c staff/roles/audit screens DONE as MG-083.) Next product item: owner browser check of those screens, then M1 follow-ups below or the next milestone in `docs/product/backlog.md`.
 3. D2 follow-ups: session-expiry dialog (`/auth/me` `session.expiresAt`, extend via GET `/auth/me`); TOTP QR code (needs a dependency: owner/architect decision); Playwright e2e + axe (new dependency: owner decision; `test:e2e` is a stub, `tests/e2e/` absent); component tests need jsdom (dependency decision). Dashboard metrics (`/admin` is a placeholder). One combined ui-ux-designer visual pass over customer auth pages + admin.
 4. Small M1 follow-ups (archive §17a): mail links honour locale; resend-verification; neutral state after used verify link.
 5. After a few comparable tasks: `node .claude/team/bin/team-status.mjs --since 2026-12-10` to measure cost.
