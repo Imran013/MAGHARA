@@ -2,15 +2,15 @@
 
 Repo-local code knowledge graph. Pinned: `graphifyy[mcp]==0.9.129` (commit 10e7522), Apache-2.0, hash-locked in `requirements.lock`.
 
-| File                        | Purpose                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------ |
-| `setup.sh`                  | Recreate `.venv` from the lock (`--require-hashes --only-binary :all: --no-deps`).               |
-| `graphify.sh`               | Only supported entry point. Scrubbed `env -i` allowlist, then `guard.py`.                        |
-| `guard.py`                  | Deny-by-default subcommand and flag allowlist; output paths must resolve inside `graphify-out/`. |
-| `graphify-mcp.sh`           | MCP stdio server over `graphify-out/graph.json` (no HTTP).                                       |
-| `post-commit`               | Source for the git hook (copied to `.git/hooks/` by the Team Lead, see `APPLY.md`).              |
-| `canary/`                   | Prompt-injection fixture for `graphify.sh canary`.                                               |
-| `.venv/`, `bin/` | Gitignored: venv, checksum-verified gitleaks 8.30.1. |
+| File              | Purpose                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `setup.sh`        | Recreate `.venv` from the lock (`--require-hashes --only-binary :all: --no-deps`).               |
+| `graphify.sh`     | Only supported entry point. Scrubbed `env -i` allowlist, then `guard.py`.                        |
+| `guard.py`        | Deny-by-default subcommand and flag allowlist; output paths must resolve inside `graphify-out/`. |
+| `graphify-mcp.sh` | MCP stdio server over `graphify-out/graph.json` (no HTTP).                                       |
+| `post-commit`     | Source for the git hook (copied to `.git/hooks/` by the Team Lead, see `APPLY.md`).              |
+| `canary/`         | Prompt-injection fixture for `graphify.sh canary`.                                               |
+| `.venv/`, `bin/`  | Gitignored: venv, checksum-verified gitleaks 8.30.1.                                             |
 
 ## Commands
 
