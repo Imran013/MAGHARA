@@ -155,6 +155,24 @@ for (const c of ['git push', 'git push origin main', 'rm -rf ./build', 'rm -rf .
 for (const c of ['git push origin main', 'git push'])
   expect(`MG-060 deny (subagent push): ${c}`, bash(c, sub('devops-engineer', 'de-1')), 'deny');
 expect('MG-060 force push still denied', bash('git push --force-with-lease origin main'), 'deny');
+// ---------- MG-074: subagents never raise an owner prompt ----------
+{
+  const long = 'echo ' + 'a'.repeat(8100);
+  expect('MG-074 long command (lead) asks', bash(long), 'ask');
+  expect('MG-074 long command (subagent) denied', bash(long, sub('frontend-engineer', 'fe-1')), 'deny');
+  for (const c of ['rm -rf src/old-dir', 'docker system prune', 'npm audit fix', 'git push origin main --prune']) {
+    expect(`MG-074 askWhy (lead) asks: ${c}`, bash(c), 'ask');
+    expect(`MG-074 askWhy (subagent) denied: ${c}`, bash(c, sub('backend-engineer', 'be-1')), 'deny');
+  }
+  const why = hook('pre-bash', { ...sub('backend-engineer', 'be-2'), tool_name: 'Bash', tool_input: { command: 'rm -rf src/old-dir' } })
+    .out?.hookSpecificOutput?.permissionDecisionReason || '';
+  expect('MG-074 subagent deny says do not retry', why.includes('Do not retry'), true);
+  expect('MG-074 subagent deny logged as hook_deny', logLines('events.jsonl').some(e => e.event === 'hook_deny' && e.actor === 'backend-engineer'), true);
+  // boundaries unchanged
+  expect('MG-074 subagent force push denied', bash('git push --force origin main', sub('devops-engineer', 'de-2')), 'deny');
+  expect('MG-074 subagent rm -rf ~ denied', bash('rm -rf ~', sub('devops-engineer', 'de-3')), 'deny');
+  expect('MG-074 lead write outside project still asks', edit(path.join(HOME, '.claude', 'settings.json')), 'ask');
+}
 expect('MG-060 rm -rf .git not allowed', bash('rm -rf .git') !== 'allow', true);
 // MG-060 fix round: security-engineer bypass probes must not be allowed (each asked before MG-060)
 for (const c of ['rm -rf node_modules/*/../../src', 'rm -rf build/*/../../.git', 'rm -rf dist/**/../../.git', 'rm -rf build/?/../../src',

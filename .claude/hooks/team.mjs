@@ -43,7 +43,8 @@ function log(file, obj) { fs.mkdirSync(P.logs, { recursive: true }); fs.appendFi
 function out(o) { process.stdout.write(JSON.stringify(o)); }
 function decide(decision, reason) {
   // Every ask reaches the owner: log it (MG-060) so noisy rules can be found and tuned.
-  if (decision === 'ask') { try { log('events.jsonl', { event: 'hook_ask', actor, reason: L.clean(reason, 200) }); } catch {} }
+  // MG-074: subagent denies are logged too (they replaced asks), as hook_deny.
+  if (decision === 'ask' || (decision === 'deny' && isSub)) { try { log('events.jsonl', { event: decision === 'ask' ? 'hook_ask' : 'hook_deny', actor, reason: L.clean(reason, 200) }); } catch {} }
   // Reasons are shown to the owner: strip control chars (terminal escape injection via file names).
   out({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason: L.clean(reason, 500) } });
   process.exit(0);
@@ -576,7 +577,10 @@ function preBash() {
   const failClosed = (why) => decide(isSub ? 'deny' : 'ask', `${why} — failing closed; review manually or put it in a script file.`);
   const budget = () => { if (Date.now() - t0 > 2500) failClosed('Shell command too complex to analyze in time'); };
   const raw = String((input.tool_input || {}).command || '');
-  if (raw.length > 8000) decide('ask', 'Very long shell command — review manually (or put it in a script file).');
+  // MG-074: subagents get a deny with guidance instead of an owner prompt.
+  if (raw.length > 8000) decide(isSub ? 'deny' : 'ask', isSub
+    ? 'Very long shell command (> 8000 chars) is not analyzed. Split it into shorter commands, or put benign content (data, heredoc text) in a scratchpad script file; never use a script to run anything this hook would block or ask about.'
+    : 'Very long shell command — review manually (or put it in a script file).');
   const cwd = input.cwd || ROOT;
 
   // Lex; heredocs fed to interpreters are code and are lexed again (bounded depth).
@@ -849,7 +853,8 @@ function preBash() {
   if (/\|\s*(sudo\s+)?(env\s+)?((ba|z|da|k)?sh|python[\d.]*|node|perl|ruby|php)(?:\s+(?!-c\b)-[\w-]*)*\s*(?:$|[;&|)\n])/m.test(bare) ||
       /\|\s*(source|\.)\s+\/dev\/stdin/.test(bare))
     ask('Piping data into a shell/interpreter — review the generated command manually.');
-  if (askWhy) decide('ask', askWhy);
+  // MG-074: a subagent never raises an owner prompt; it gets a deny and reports the need to the Team Lead.
+  if (askWhy) decide(isSub ? 'deny' : 'ask', isSub ? `${L.clean(askWhy, 300)} Not run for subagents. Do not retry it in another form (script file, interpreter, find/xargs); report the exact command and why it is needed to the Team Lead.` : askWhy);
 }
 
 // ---------- formatting (cheap, per-file, only if the project has the tool) ----------
