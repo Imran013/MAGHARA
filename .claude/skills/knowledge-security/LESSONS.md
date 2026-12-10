@@ -150,3 +150,6 @@ Full entry: `knowledge-devops/LESSONS.md`. A secret-scan allowlist must be prove
 - Regression test: tests/integration/customer/password-reset.test.ts (unverified "evil.example" name absent from account-exists, reset and password-changed mails)
 - Files: `src/server/customer/mail.ts`, `src/server/customer/service.ts`, `tests/integration/customer/password-reset.test.ts`
 - Verified by: security-engineer (MG-061)
+
+### LES-021 / LES-022 (pointer) — Credential forms and URL-fragment secrets
+Full entries: `knowledge-frontend/LESSONS.md`. Credential forms need `method="post"` plus hydration-gated submit; a cached one-time fragment secret is cleared when the last consumer unmounts (deferred one tick for Strict Mode).

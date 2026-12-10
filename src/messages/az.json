@@ -51,5 +51,87 @@
     "navLabel": "Admin menyusu",
     "home": "Panel",
     "placeholder": "İdarəetmə paneli tezliklə hazır olacaq."
+  },
+  "forms": {
+    "summaryTitle": "Formada düzəliş tələb olunur",
+    "busy": "Gözləyin…",
+    "showPassword": "Göstər",
+    "hidePassword": "Gizlət",
+    "required": "Bu sahə vacibdir.",
+    "email": "Düzgün e-poçt ünvanı daxil edin.",
+    "passwordShort": "Şifrə ən azı {min} simvol olmalıdır.",
+    "passwordLong": "Şifrə ən çox {max} simvol ola bilər.",
+    "passwordCommon": "Bu şifrə çox yayılmışdır. Başqa şifrə seçin.",
+    "passwordContext": "Şifrə adınıza və ya e-poçtunuza əsaslanmamalıdır.",
+    "nameLong": "Ad ən çox 120 simvol ola bilər.",
+    "nameChars": "Adda yolverilməz simvollar var.",
+    "phone": "Telefonu +994501234567 formatında daxil edin.",
+    "terms": "Davam etmək üçün şərtlərlə razılaşmalısınız.",
+    "mismatch": "Şifrələr üst-üstə düşmür.",
+    "invalid": "Dəyər düzgün deyil.",
+    "rateLimited": "Çox sayda cəhd edildi. Bir az sonra yenidən cəhd edin.",
+    "rateLimitedMinutes": "Çox sayda cəhd edildi. {minutes} dəqiqədən sonra yenidən cəhd edin.",
+    "serverError": "Xəta baş verdi. Bir az sonra yenidən cəhd edin.",
+    "networkError": "Bağlantı alınmadı. İnternetinizi yoxlayıb yenidən cəhd edin."
+  },
+  "auth": {
+    "meta": {
+      "login": "Daxil ol",
+      "register": "Qeydiyyat",
+      "verify": "E-poçtun təsdiqi",
+      "reset": "Şifrəni bərpa et",
+      "account": "Hesabım"
+    },
+    "login": {
+      "email": "E-poçt",
+      "password": "Şifrə",
+      "submit": "Daxil ol",
+      "forgot": "Şifrəni unutdum",
+      "noAccount": "Hesabınız yoxdur? Qeydiyyatdan keçin",
+      "failed": "E-poçt və ya şifrə yanlışdır."
+    },
+    "register": {
+      "fullName": "Ad və soyad",
+      "email": "E-poçt",
+      "phone": "Telefon (könüllü)",
+      "phoneHint": "Beynəlxalq formatda, məsələn +994501234567.",
+      "password": "Şifrə",
+      "passwordHint": "Ən azı {min} simvol. Uzun cümlə də ola bilər.",
+      "terms": "<terms>İstifadə şərtləri</terms> və <privacy>məxfilik siyasəti</privacy> ilə razıyam (yeni pəncərədə açılır).",
+      "marketing": "Yeniliklər və təkliflər haqqında e-poçt almaq istəyirəm (könüllü).",
+      "submit": "Hesab yarat",
+      "haveAccount": "Hesabınız var? Daxil olun",
+      "sentTitle": "E-poçtunuzu yoxlayın",
+      "sentText": "Təsdiq e-poçtu göndərildi: {email}. Qutunuzu və spam qovluğunu yoxlayın. Link 24 saat etibarlıdır.",
+      "toLogin": "Daxil ol"
+    },
+    "verify": {
+      "checking": "Təsdiq yoxlanılır…",
+      "verified": "E-poçt ünvanınız təsdiqləndi.",
+      "invalid": "Link etibarsızdır və ya müddəti bitib.",
+      "error": "Təsdiq alınmadı. Bir az sonra linki yenidən açın.",
+      "toLogin": "Daxil ol"
+    },
+    "reset": {
+      "lead": "E-poçt ünvanınızı daxil edin, bərpa linki göndərək.",
+      "email": "E-poçt",
+      "send": "Bərpa linki göndər",
+      "sent": "Bu e-poçt qeydiyyatdadırsa, bərpa linki göndərildi.",
+      "backToLogin": "Daxil olmağa qayıt",
+      "newPassword": "Yeni şifrə",
+      "confirmPassword": "Yeni şifrəni təkrarlayın",
+      "passwordHint": "Ən azı {min} simvol.",
+      "submitConfirm": "Şifrəni yenilə",
+      "done": "Şifrəniz yeniləndi. İndi yeni şifrə ilə daxil ola bilərsiniz.",
+      "toLogin": "Daxil ol",
+      "invalidToken": "Link etibarsızdır və ya müddəti bitib.",
+      "newLink": "Yeni link tələb et"
+    },
+    "account": {
+      "hello": "Salam, {name}.",
+      "email": "E-poçt",
+      "notVerified": "E-poçt ünvanınız hələ təsdiqlənməyib. Təsdiq linkini poçtunuzda tapın.",
+      "logout": "Çıxış"
+    }
   }
 }

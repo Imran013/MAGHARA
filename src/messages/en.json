@@ -51,5 +51,87 @@
     "navLabel": "Admin menu",
     "home": "Dashboard",
     "placeholder": "The admin panel is coming soon."
+  },
+  "forms": {
+    "summaryTitle": "Please fix the form",
+    "busy": "Please wait…",
+    "showPassword": "Show",
+    "hidePassword": "Hide",
+    "required": "This field is required.",
+    "email": "Enter a valid email address.",
+    "passwordShort": "The password must be at least {min} characters.",
+    "passwordLong": "The password can be at most {max} characters.",
+    "passwordCommon": "This password is too common. Choose another one.",
+    "passwordContext": "The password must not be based on your name or email.",
+    "nameLong": "The name can be at most 120 characters.",
+    "nameChars": "The name contains characters that are not allowed.",
+    "phone": "Enter the phone number like +994501234567.",
+    "terms": "You must accept the terms to continue.",
+    "mismatch": "The passwords do not match.",
+    "invalid": "This value is not valid.",
+    "rateLimited": "Too many attempts. Try again in a little while.",
+    "rateLimitedMinutes": "Too many attempts. Try again in {minutes} minutes.",
+    "serverError": "Something went wrong. Try again in a little while.",
+    "networkError": "Could not connect. Check your internet connection and try again."
+  },
+  "auth": {
+    "meta": {
+      "login": "Sign in",
+      "register": "Create account",
+      "verify": "Email confirmation",
+      "reset": "Reset password",
+      "account": "My account"
+    },
+    "login": {
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "forgot": "Forgot password",
+      "noAccount": "No account yet? Create one",
+      "failed": "The email or password is incorrect."
+    },
+    "register": {
+      "fullName": "Full name",
+      "email": "Email",
+      "phone": "Phone (optional)",
+      "phoneHint": "In international format, for example +994501234567.",
+      "password": "Password",
+      "passwordHint": "At least {min} characters. A long phrase works well.",
+      "terms": "I agree to the <terms>terms of use</terms> and the <privacy>privacy policy</privacy> (opens in a new window).",
+      "marketing": "I want to receive emails about news and offers (optional).",
+      "submit": "Create account",
+      "haveAccount": "Already have an account? Sign in",
+      "sentTitle": "Check your email",
+      "sentText": "A confirmation email was sent to {email}. Check your inbox and spam folder. The link is valid for 24 hours.",
+      "toLogin": "Sign in"
+    },
+    "verify": {
+      "checking": "Checking your confirmation…",
+      "verified": "Your email address is confirmed.",
+      "invalid": "The link is invalid or has expired.",
+      "error": "The confirmation could not be completed. Open the link again in a little while.",
+      "toLogin": "Sign in"
+    },
+    "reset": {
+      "lead": "Enter your email address and we will send a reset link.",
+      "email": "Email",
+      "send": "Send reset link",
+      "sent": "If this email is registered, a reset link has been sent.",
+      "backToLogin": "Back to sign in",
+      "newPassword": "New password",
+      "confirmPassword": "Repeat the new password",
+      "passwordHint": "At least {min} characters.",
+      "submitConfirm": "Update password",
+      "done": "Your password is updated. You can now sign in with the new password.",
+      "toLogin": "Sign in",
+      "invalidToken": "The link is invalid or has expired.",
+      "newLink": "Request a new link"
+    },
+    "account": {
+      "hello": "Hello, {name}.",
+      "email": "Email",
+      "notVerified": "Your email address is not confirmed yet. Find the confirmation link in your mailbox.",
+      "logout": "Sign out"
+    }
   }
 }

@@ -180,7 +180,7 @@ describe('customers', () => {
     expect(
       await sqlState(h, ins('marketing_consent, marketing_consent_at', 'true, now()')),
     ).toBeNull();
-    expect(await sqlState(h, ins('preferred_locale', "'en'"))).toBe(FK); // only az exists until ADR-022 seed
+    expect(await sqlState(h, ins('preferred_locale', "'de'"))).toBe(FK); // unseeded locale
     expect(
       await sqlState(
         h,

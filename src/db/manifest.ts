@@ -6,4 +6,5 @@ export const MIGRATION_MANIFEST: readonly { readonly tag: string; readonly when:
   { tag: '0003_identity_create_tables_triggers_seed', when: 1796821944527 },
   { tag: '0004_consent_create_table_terms_purpose', when: 1796843487035 },
   { tag: '0005_consent_source_registration', when: 1796882529485 },
+  { tag: '0006_platform_seed_locale_en', when: 1796885325458 },
 ];

@@ -43,6 +43,13 @@
       "when": 1796882529485,
       "tag": "0005_consent_source_registration",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796885325458,
+      "tag": "0006_platform_seed_locale_en",
+      "breakpoints": true
     }
   ]
 }

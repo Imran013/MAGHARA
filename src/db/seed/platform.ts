@@ -17,7 +17,10 @@ export const platformSeed: SeedModule = {
   async run(db) {
     await db
       .insert(locales)
-      .values({ code: 'az', isDefault: true, isEnabled: true })
+      .values([
+        { code: 'az', isDefault: true, isEnabled: true },
+        { code: 'en', isDefault: false, isEnabled: true },
+      ])
       .onConflictDoNothing();
     await db
       .insert(storeSettings)

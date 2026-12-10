@@ -4,6 +4,7 @@ import type { DbHandle } from '@/db/driver';
 import { locales, storeSettings } from '@/db/schema';
 import { DEMO_MARKER, SeedRefusedError, assertDemoRow, runSeeds } from '@/db/seed';
 import { DEFAULT_SETTINGS } from '@/db/seed/platform';
+import { LOCALES } from '@/contracts/locales';
 import { createMigratedDb, sqlRows } from './helpers';
 
 let h: DbHandle;
@@ -44,7 +45,7 @@ describe('seed framework', () => {
     expect(snapshot.map((r) => r.key).sort()).toEqual(Object.keys(DEFAULT_SETTINGS).sort());
     expect(snapshot.find((r) => r.key === 'cart.max_lines')?.value).toBe(50); // restored
     expect(snapshot.find((r) => r.key === 'cart.max_qty_per_line')?.value).toBe(99); // kept
-    expect(await h.db.select().from(locales)).toHaveLength(1);
+    expect(await h.db.select().from(locales)).toHaveLength(LOCALES.length);
   });
 
   it('assertDemoRow requires is_demo and the [DEMO] marker', () => {
@@ -57,5 +58,15 @@ describe('seed framework', () => {
     expect(() => assertDemoRow('products', { isDemo: true, azName: 'Qutu' })).toThrow(
       SeedRefusedError,
     );
+  });
+});
+
+describe('locale reference data (MG-075)', () => {
+  it('every supported locale exists and is enabled after migrate, az being the default', async () => {
+    const rows = await h.db.select().from(locales);
+    for (const code of LOCALES) {
+      expect(rows.find((r) => r.code === code)?.isEnabled, code).toBe(true);
+    }
+    expect(rows.filter((r) => r.isDefault).map((r) => r.code)).toEqual(['az']);
   });
 });

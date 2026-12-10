@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-021**
+**Next ID: LES-025**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs.
 
@@ -28,3 +28,7 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-018 | A hook allow rule that overrides an owner prompt must validate the entire command | security, devops | MG-060 | knowledge-security/LESSONS.md (pointers: knowledge-shared; knowledge-devops) | 2026-12-10 | active |
 | LES-019 | Multi-realm login hardening: per-realm hash slots, shared failure-spike path, count-based timing tests | security, backend | MG-061 | knowledge-security/LESSONS.md (pointer: knowledge-backend) | 2026-12-10 | active |
 | LES-020 | Mail to an address with unproven ownership must not carry user-supplied profile fields | security, backend | MG-061 | knowledge-security/LESSONS.md (pointer: knowledge-backend) | 2026-12-10 | active |
+| LES-021 | Server-rendered credential forms must not submit natively before hydration | frontend, security | MG-073 | knowledge-frontend/LESSONS.md (pointer: knowledge-security) | 2026-12-10 | active |
+| LES-022 | Module-level cache of a one-time URL-fragment secret must be cleared when the last consumer unmounts | frontend, security | MG-073 | knowledge-frontend/LESSONS.md (pointer: knowledge-security) | 2026-12-10 | active |
+| LES-023 | A contract enum value backed by an FK reference table must be seeded in the same migration | database | MG-075 | knowledge-database/LESSONS.md | 2026-12-10 | active |
+| LES-024 | Run prettier on drizzle-kit generated migration meta | database, devops | MG-076 | knowledge-database/LESSONS.md (pointer: knowledge-devops) | 2026-12-10 | active |

@@ -43,6 +43,13 @@ const rowOf = async (email: string) => {
 };
 
 describe('registration', () => {
+  it('accepts locale en and stores it as preferred_locale (FK to seeded locales row)', async () => {
+    const email = customerEmail();
+    const res = await register(registerBodyFor(email, { locale: 'en' }));
+    expect(res.status).toBe(202);
+    expect((await rowOf(email))?.preferredLocale).toBe('en');
+  });
+
   it('creates an unverified account with terms recorded and marketing consent off by default', async () => {
     const email = customerEmail();
     const res = await register(registerBodyFor(email, { phone: '+994 50 123 45 67' }));

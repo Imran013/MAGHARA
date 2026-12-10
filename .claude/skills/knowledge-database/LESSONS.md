@@ -50,3 +50,29 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: tests/integration/db/pg-only.test.ts (REPEATABLE READ and SERIALIZABLE last-Owner race cases)
 - Files: `src/db/migrations/0003_identity_create_tables_triggers_seed.sql`, `tests/integration/db/pg-only.test.ts`
 - Verified by: security-engineer (real PG, MG-049)
+
+### LES-023 — A contract enum value backed by an FK reference table must be seeded in the same migration
+- Date: 2026-12-10
+- Task: MG-075
+- Component: locales reference table, registration
+- Bug: Registering with locale `en` failed on the foreign key to `locales`, although `en` was a valid value in the API contract.
+- Root cause: The contract (LOCALES) allowed `en`, but the platform seed only inserted `az`.
+- Incorrect approach: Tests asserted "only az is seeded", which hid the gap and had to change with the fix.
+- Verified solution: Migration 0006 seeds `en`; seed code and the "only X seeded" tests were updated together.
+- Prevention: When a contract enum is backed by an FK reference table, seed every value by migration in the same change, and add a test that every contract value exists in the table. Update tests that pin the old seeded set in the same change.
+- Regression test: tests/integration/db/seed.test.ts; tests/integration/customer/register-verify.test.ts
+- Files: `src/db/migrations/0006_platform_seed_locale_en.sql`, `src/db/seed/platform.ts`
+- Verified by: qa-engineer (MG-075)
+
+### LES-024 — Run prettier on drizzle-kit generated migration meta
+- Date: 2026-12-10
+- Task: MG-076 (seen in MG-071 security review; MG-075 applied it)
+- Component: `src/db/migrations/meta/`
+- Bug: CI static format check failed after `drizzle-kit generate`.
+- Root cause: drizzle-kit writes `_journal.json` and snapshot JSON in a format prettier rejects.
+- Incorrect approach: Committing generated meta as is.
+- Verified solution: Run `npx prettier --write src/db/migrations/meta` after every generate.
+- Prevention: Make the prettier step part of every migration-generating change, before commit.
+- Regression test: CI static format check (prettier --check)
+- Files: `src/db/migrations/meta/`
+- Verified by: team-lead (CI evidence)

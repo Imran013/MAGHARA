@@ -111,10 +111,13 @@ describe('trigger functions', () => {
 });
 
 describe('M0 tables', () => {
-  it('seeds the az locale as the only default and rejects a second default', async () => {
+  it('seeds az (the only default) and en (enabled) and rejects a second default', async () => {
     const rows = await sqlRows(h, 'SELECT code, is_default, is_enabled FROM locales');
-    expect(rows).toEqual([{ code: 'az', is_default: true, is_enabled: true }]);
-    expect(await sqlState(h, "INSERT INTO locales VALUES ('en', true, true)")).toBe(
+    expect(rows).toEqual([
+      { code: 'az', is_default: true, is_enabled: true },
+      { code: 'en', is_default: false, is_enabled: true },
+    ]);
+    expect(await sqlState(h, "INSERT INTO locales VALUES ('de', true, true)")).toBe(
       UNIQUE_VIOLATION,
     );
     expect(await sqlState(h, "INSERT INTO locales VALUES ('EN', false, true)")).toBe(

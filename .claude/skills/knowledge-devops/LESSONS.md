@@ -63,3 +63,6 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 
 ### LES-018 (pointer) — A hook allow rule that overrides an owner prompt must validate the entire command
 Full entry: `knowledge-security/LESSONS.md`. Applies to `git push` and `rm` auto-allow in the hook: whole-command validation and effective git config.
+
+### LES-024 (pointer) — Run prettier on drizzle-kit generated migration meta
+Full entry: `knowledge-database/LESSONS.md`. Run `npx prettier --write src/db/migrations/meta` after every `drizzle-kit generate` or CI format check fails.
