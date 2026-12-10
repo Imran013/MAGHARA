@@ -735,8 +735,13 @@ function preBash() {
   const isGlobWord = (w) => /[*?[{]/.test(w) || /\w\([^()]*\)|\([^()]*\)\w/.test(w);
   const probe = () => (secretProbe ??= L.secretFilesIn(ROOT));
   const secretMsg = (w) => `accessing secret files (${w}). If this is only text (e.g. a commit message), rephrase it or use the Edit tool`;
+  // Owner-approved exception (2026-12-10): the main session may run the local DB migrate/seed scripts with
+  // `--env-file=.env` (Node reads the file itself; its content never reaches the transcript). The WHOLE command must be
+  // exactly these fixed script invocations (optionally `mkdir -p .data &&`, joined by `&&`); nothing else can be chained.
+  const ENV_SCRIPT = String.raw`node --env-file=\.env --import tsx scripts/db/(?:migrate|seed)\.ts`;
+  const envAllowed = !isSub && new RegExp(`^(?:mkdir -p \\.data && )?${ENV_SCRIPT}(?: && ${ENV_SCRIPT})*$`).test(raw.trim());
   // Literal paths (quoted or not) are real file names → deny.
-  for (const w of splitWords(unq)) if (!isGlobWord(w) && shellWordSecret(w)) deny(secretMsg(w));
+  if (!envAllowed) for (const w of splitWords(unq)) if (!isGlobWord(w) && shellWordSecret(w)) deny(secretMsg(w));
   budget();
   // Unquoted glob words are expanded by the shell → deny when they reach secrets.
   // A prefix the hook cannot resolve ($PWD/, ~/, /abs/, ../) is dropped by also checking the last path segment.

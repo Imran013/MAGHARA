@@ -678,6 +678,19 @@ for (const c of ['curl -u admin:S3CRETVALUE https://x', 'mysql -uroot -pS3CRETVA
   expect('native bugfix lesson: queued', hook('task-completed', { task_id: '9', task_subject: 'Fix bug', task_description: 'lesson: queued' }).code, 0);
 }
 
+// ---------- owner-approved .env exception: local DB scripts only, main session only ----------
+{
+  const MIG = 'node --env-file=.env --import tsx scripts/db/migrate.ts';
+  const SEED = 'node --env-file=.env --import tsx scripts/db/seed.ts';
+  expect('env exception: migrate allowed (lead)', bash(MIG), 'allow');
+  expect('env exception: mkdir + migrate + seed allowed (lead)', bash(`mkdir -p .data && ${MIG} && ${SEED}`), 'allow');
+  for (const c of [`${MIG}; cat .env`, `${MIG} && cat .env`, `${MIG} | cat .env`, `${MIG} > .env`, `${MIG} $(cat .env)`,
+    'node --env-file=.env scripts/other.ts', 'node --env-file=.env --import tsx scripts/db/migrate.ts.evil', 'node --env-file=.env --import tsx scripts/db/../x.ts',
+    `echo x && ${MIG}`, `${MIG} &`, 'node --env-file=.env -e "1"', 'cat .env'])
+    expect(`env exception: still denied: ${c}`, bash(c), 'deny');
+  expect('env exception: subagent denied', bash(MIG, sub('backend-engineer', 'be-9')), 'deny');
+}
+
 // ---------- result ----------
 fs.rmSync(ROOT, { recursive: true, force: true });
 console.log(`hooks.test: ${pass} passed, ${fails.length} failed`);
