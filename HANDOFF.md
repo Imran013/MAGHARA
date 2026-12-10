@@ -12,7 +12,7 @@ Azerbaijani-language e-commerce site for men's gifts and gift boxes (owner brief
 ## 3. Active tasks
 - **Done sessions #9-#10:** MG-077, MG-080..083 (admin shell, sign-in, invite/TOTP/reset, staff/roles/audit screens); owner-verified in the browser. Details: task files.
 - **MG-083 follow-ups (done in #11 except):** Playwright live run needs a dependency decision.
-- **Session #11 (2026-12-10), M1 closed except owner checks:** MG-085/086 (staff/audit search, labels, step-up + session dialogs, real `/admin` home, `/en` mail links, neutral used-verify state), MG-087 (TOTP QR, `qrcode-generator@2.0.4`), MG-088 (jsdom component tests, 4 pinned devDeps), MG-089 (SessionGuard idle-bypass fix; lesson class new, queued), MG-090 (Playwright e2e + axe, 19 specs, `npm run test:e2e`, scratch PGlite, system Chrome), MG-091 (CI `e2e` job simplified; first CI run must confirm Chrome on runner). All security/QA verified. Owner OK'd the admin panel and these deps. Owner said: do NOT start M2 until M1 is finished. MG-084 (M2 DB part 1) is DONE (see §7).
+- **Session #11 (2026-12-10), M1 closed:** MG-085..091 (staff/audit search, step-up dialogs, TOTP QR, jsdom component tests, SessionGuard fix, Playwright e2e + axe, CI e2e job). All verified; details in task files and archive. Owner: M2 may start only after M1 (done).
 - **MG-022 (team-lead, in_progress):** long-lived guard-path owner task for settings/hooks edits; keep open.
 
 ## 4. Working state
@@ -26,7 +26,7 @@ Team Lead Sonnet/medium. Defaults: Sonnet — architect, security, backend, AI (
 
 ## 7. Exact next actions (on "davam et")
 1. `git status`; `gh run list --branch main --workflow CI --limit 3`; fix anything red (check `c580d8b`: new migrations 0007/0008, PG18 job).
-2. DONE as MG-092 (kept for reference; plan the M2 catalog admin API next per `docs/product/backlog.md`): products, variants, product_* tables, inventory, product age view per `docs/architecture/database/schema.md` §5+. Carry-over acceptance from MG-084 review: (a) add FKs for `slug_registry.product_id`/`slug_redirects.product_id` (plain uuid now; page_id waits for M9); (b) extend `slug_redirects_not_live` to products and make `attributes_type_immutable` real (needs `product_attribute_values`), with tests; (c) slug change A->B->A must delete the same-entity redirect for the reclaimed slug (self-redirect loop), with test; (d) Q-SRCH-4 `category_translations_search_name_trgm_idx` belongs to M3 search.
+2. Plan the M2 catalog admin API (categories, brands, attributes, products, media, inventory) per `docs/product/backlog.md`; new task ids must come after MG-092.
 3. Small chore: `scripts/db/grants.sql` should revoke write privileges on views (needs a task with that owned path; low priority, view is non-updatable).
 4. Remaining D2 items: owner browser a11y/visual check; one ui-ux-designer visual pass over customer auth + admin; staff search input does not resync on back/forward; step-up accepts TOTP only.
 5. Small M1 follow-ups (archive §17a): resend-verification.
