@@ -5,6 +5,18 @@
   border: 1px solid var(--mg-border);
   background: var(--mg-cave-900);
 }
+/* Shared form controls have an intrinsic width; never let them push past the panel at 320 px. */
+.panel :global(input) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+/* A minmax(0, 1fr) track stops the inputs' intrinsic width from sizing the grid column. */
+.panel :global(form),
+.panel :global(form) > :global(div) {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
 .heading {
   font-size: var(--mg-text-xl);
   margin-bottom: var(--mg-space-5);

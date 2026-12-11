@@ -80,7 +80,7 @@ export function PermissionMatrix({
 
   return (
     <div className={styles.scroll} role="region" aria-label={t('matrixScroll')} tabIndex={0}>
-      <table className={styles.table}>
+      <table className={`${styles.table} ${styles.matrixTable}`}>
         <caption className={styles.srOnly}>{t('matrixLabel')}</caption>
         <thead>
           <tr>

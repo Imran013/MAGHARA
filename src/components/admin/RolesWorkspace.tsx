@@ -236,7 +236,7 @@ function RoleEditor({
       {isOwner && <p className={styles.notice}>{t('ownerReadOnly')}</p>}
       {!isOwner && !canManage && <p className={styles.notice}>{t('readOnlyNote')}</p>}
 
-      <div className={styles.toolbar}>
+      <div className={`${styles.toolbar} ${styles.toolbarStart}`}>
         <label className={styles.field}>
           <span className={styles.label}>{t('name')}</span>
           <input

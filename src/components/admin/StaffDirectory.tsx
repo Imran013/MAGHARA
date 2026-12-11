@@ -264,9 +264,9 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
                   return (
                     <tr key={user.id}>
                       <th scope="row">{user.fullName}</th>
-                      <td className={styles.mono}>{user.email}</td>
-                      <td>{user.role.name}</td>
-                      <td>
+                      <td className={`${styles.mono} ${styles.nowrap}`}>{user.email}</td>
+                      <td className={styles.nowrap}>{user.role.name}</td>
+                      <td className={styles.nowrap}>
                         {user.lastLoginAt
                           ? new Intl.DateTimeFormat(locale, {
                               dateStyle: 'medium',
@@ -274,7 +274,7 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
                             }).format(new Date(user.lastLoginAt))
                           : t('neverLoggedIn')}
                       </td>
-                      <td>
+                      <td className={styles.nowrap}>
                         <span className={styles.chip}>{t(STATUS_KEY[user.status])}</span>
                         {user.status === 'active' && (
                           <div className={styles.hint}>
@@ -285,7 +285,7 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
                       <td>
                         {actions.length > 0 && (
                           <div
-                            className={styles.actions}
+                            className={styles.rowActions}
                             role="group"
                             aria-label={t('rowActions', { name: user.fullName })}
                           >

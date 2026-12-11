@@ -192,7 +192,7 @@ export function AuditLog() {
       {page && page.items.length > 0 && (
         <>
           <div className={styles.scroll} role="region" aria-label={t('tableLabel')} tabIndex={0}>
-            <table className={styles.table}>
+            <table className={`${styles.table} ${styles.tableWide}`}>
               <caption className={styles.srOnly}>{t('tableLabel')}</caption>
               <thead>
                 <tr>
@@ -209,7 +209,7 @@ export function AuditLog() {
               <tbody>
                 {page.items.map((entry) => (
                   <tr key={entry.id}>
-                    <td>{dateFormat.format(new Date(entry.at))}</td>
+                    <td className={styles.nowrap}>{dateFormat.format(new Date(entry.at))}</td>
                     <td className={styles.mono}>
                       {entry.actorType === 'system' || entry.actorId === null
                         ? t('system')
@@ -223,7 +223,7 @@ export function AuditLog() {
                       {entry.entityType ?? '—'}
                       {entry.entityId ? ` · ${entry.entityId}` : ''}
                     </td>
-                    <td className={styles.mono}>{entry.ip ?? '—'}</td>
+                    <td className={`${styles.mono} ${styles.nowrap}`}>{entry.ip ?? '—'}</td>
                     <td>
                       <button
                         type="button"
