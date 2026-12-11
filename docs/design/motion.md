@@ -57,10 +57,73 @@ Touch: no hover. Each card plays its reveal once for 2.2s when 70% visible ("pee
 | Checkout step change | Content swaps without slide; focus moves to the step heading; progress marker updates | none/fast |
 
 ## Page transitions
-Cross-document or client routing: no animated transitions; scroll to top and move focus to `<h1>` (or `main`) on route change; announce the new page title in a polite live region.
+Superseded by "Revision 3" section 1 below (cave-mouth route transition). Unchanged: scroll to top and move focus to `<h1>` (or `main`) on route change; announce the new page title in a polite live region. No motion is required to use the UI.
 
 ## Admin
 Same tokens; only disclosure, drawer, dialog, toast, and row-reorder motion. No window reveals, no parallax, no frames. Drag reordering shows a 2px ember insertion line; reduced motion moves the item without animation. Every drag has a keyboard and button alternative (WCAG 2.5.7).
+
+## Revision 3 (MG-097): route transition, scroll weight, link underline, cursor
+Reference ideas and what was rejected: `xdragency-notes.md`. This revision relaxes the line in the intro "Not used: scroll-triggered fade-up on sections" only as defined in section 2 (a heavy one-shot reveal, never a fade-up). All other rules above still apply.
+
+### New tokens (add to `tokens.css`/`tokens.json` by the frontend slice)
+| Token | Value | Use |
+|---|---|---|
+| `--mg-ease-stone` | `cubic-bezier(0.16, 1, 0.3, 1)` | Heavy ease-out for reveals and the route cave (starts fast, long settle) |
+| `--mg-duration-route-in` | 320ms | Cave closes (covers the old page) |
+| `--mg-duration-route-out` | 280ms | Cave opens (reveals the new page) |
+| `--mg-duration-underline` | 320ms | Link underline draw |
+| `--mg-reveal-distance` | 24px | Reveal translate |
+All collapse to 0.01ms under reduced motion with the existing token block.
+
+### 1. Route transition: the cave mouth (storefront only)
+- Trigger: client navigation between storefront pages that are not instant. Not on: back/forward restore from bfcache, same-page hash or query-only changes (filters, sort, pagination), admin, first load (the hero opening already plays), or when the next page is ready within 120ms (no transition at all).
+- Shape: an overlay layer of `void-1000` with the steep cave polygon from `cave-geometry.md` (`polygon(50% 0, 100% var(--s), 100% 100%, 0 100%, 0 var(--s))`). Close phase: the polygon grows from a point at the apex (`polygon(50% 0 x5)`) to full cover (320ms, `--mg-ease-stone`), roof first, walls following, mirroring the hero opening. Open phase: it reverses from the floor up (280ms), revealing the new page. Total at most 600ms; budget typical 450ms.
+- Implementation (preferred, no dependency): View Transitions API. `document.startViewTransition()` in the router wrapper; style `::view-transition-old(root)`/`::view-transition-new(root)` with `animation: none; mix-blend-mode: normal`, and animate `::view-transition-new(root)` with `clip-path` from the apex point to the full polygon over `--mg-duration-route-in` + `--mg-duration-route-out`, `--mg-ease-stone`. The old snapshot stays under it. Clip-path animation here is allowed as a single page-level, once-per-navigation exception to rule 1.
+- Fallback where the API is missing (Firefox without support): no overlay, instant swap. Do not build a JS clone.
+- Reduced motion (`prefers-reduced-motion: reduce`) or `data-saver`/low-end hint: skip `startViewTransition`, swap instantly.
+- Focus and a11y: focus moves to `<h1>` after the swap, not after the animation; the overlay is `pointer-events: none` and `aria-hidden`; the live-region title announcement is unchanged. Never block input: a second click cancels the transition (`transition.skipTransition()`).
+- Perf: only `clip-path` on one pseudo-element, GPU-composited snapshot; no layout. Must not add CLS: the overlay is out of flow. If INP or LCP of the target page regresses in lab checks, drop to a 200ms opacity cross-fade.
+- Acceptance: transition total <= 600ms; skipped for the exclusions above; works with keyboard navigation; with reduced motion nothing animates; Lighthouse CLS unchanged; focus lands on `<h1>`.
+
+### 2. Scroll: weight, not spectacle (storefront)
+- Numbered section eyebrows: "01 - Hədiyyə qutuları" style (number, en dash replaced by a short ember triangle marker `10px`, label), set in the existing eyebrow style. Numbers are static text and also real content for screen readers (visible text, not decorative-only).
+- Heavy reveal, one shot: section heading block and cards enter with `translate: 0 var(--mg-reveal-distance)` to 0 and `clip-path: inset(0 0 12% 0)` to `inset(0)` (a block rising from below its edge, like stone sliding in), opacity is never below 0.6 (content never looks missing). Duration 700ms (`--mg-duration-reveal` is 900ms for the hero; use 700ms via a `calc` or a new `--mg-duration-stone` if preferred), `--mg-ease-stone`, 60ms stagger, max 4 items per group, plays once per element.
+- Trigger: CSS `animation-timeline: view()` with `animation-range: entry 5% entry 45%` where supported; otherwise `IntersectionObserver` (threshold 0.15, one-shot, unobserve after) adding `.is-in`. Resting state without JS/support is the finished state (rule 7): the hidden start state is applied only under `@supports (animation-timeline: view())` or when `.js` is set.
+- Sticky and parallax only where cheap: section eyebrow may be `position: sticky` within long listing sections on desktop (>= 1024px); hero depth stays as defined above. No parallax on lists, no scroll-jacking, no snap, no horizontal hijack, scroll speed untouched.
+- Header: on scroll down past 120px the header condenses (height change by `transform: translateY` of the top utility row only, no layout shift); returns on scroll up. Reduced motion: no condensing animation, header static.
+- Reduced motion: all reveals show the final state at once; sticky eyebrow still works (it is not motion).
+- Perf: transform, clip-path (one-shot), opacity; at most 8 elements animating at once; no scroll listeners (use view timelines or one observer).
+- Acceptance: no content hidden with JS disabled; CLS 0 from reveals (they use transforms only); reveals do not replay on scroll back; reduced motion shows no movement.
+
+### 3. Hover: underline and torch edge
+- Text links (body copy, footer, nav, card titles): an underline drawn as a `::after` 1.5px bar (`currentColor` at rest hidden, `ember-400` on hover) `transform: scaleX(0)` to `scaleX(1)`, `transform-origin: left`, `--mg-duration-underline`, `--mg-ease-stone`. On leave the origin switches to right so the line exits the way it came (use `transition: transform` with `transform-origin` set in the hover and base states). Links inside running text keep a static 1px underline at rest for recognisability (WCAG 1.4.1); the animated bar replaces its colour/thickness on hover.
+- Focus: `:focus-visible` shows the existing focus ring instantly plus the full-width underline (no transition). The underline is never the only focus indicator.
+- Active states are `:hover`, `:focus-visible`, and none on touch (`@media (hover: hover) and (pointer: fine)` guards hover-only decoration).
+- Card lift and edge: product and gift-box cards translate up 4px (`translate: 0 -4px`) with a 1px `ember-400` edge drawn as an `outline`-free inset `box-shadow` fading in (opacity of a pseudo-element, not box-shadow animation) in `--mg-duration-hover`. This sits with the existing window shoulder/push-in; do not add a second lift on windows that already morph (categories): they get only the underline.
+- Buttons: hover darkens fill one step (no motion); press `translate: 0 1px` for `--mg-duration-instant`; loading state replaces the label with the static triangular marker and keeps width (no CLS). A "torch edge" on primary buttons: on hover/focus a 2px ember inner top edge fades in (opacity, `--mg-duration-fast`).
+- Context extras (pick one per surface, not all): (a) torch-glow edge: a hard-edged ember triangle (flat, no blur/glow, per brand) slides 6px along the card's roof edge on hover; (b) depth shift: the card's echo outline scales 1.02 further on hover (already in window states). Brand rule stays: no glows, no gradients.
+- Reduced motion: underline and edge states flip instantly; nothing is lost.
+- Perf: transform/opacity only; one hover reveal at a time (existing budget).
+- Acceptance: underline direction correct on enter and leave; no underline animation on touch; focus ring never delayed; contrast of ember-400 on the surface >= 3:1 for the bar (non-text) and the label keeps its own AA contrast.
+
+### 4. Custom cursor: recommendation is NO (storefront), NO (admin)
+Reasons: touch devices (most MAĞARA traffic) have none; custom cursors hide the system pointer's size and contrast settings and conflict with WCAG 2.2 pointer/target expectations and forced-colors; they add a rAF loop that competes with parallax and reveals (INP); and reading text under a custom blob harms legibility. The owner's hover ideas are fully delivered by section 3 without it.
+If the owner insists later (decision to log in DECISIONS.md): desktop only (`(hover: hover) and (pointer: fine)` and not forced-colors, not reduced motion), keep the native cursor visible, add a 10px ember triangle following with `translate` via rAF (lerp 0.2), grows to 28px over `[data-cursor]` targets (large cards), never over text inputs, no custom cursor in admin, checkout or forms, hidden when the pointer leaves the window; budget: 1 rAF loop, <= 40 lines, disabled if frame time > 16ms for 30 frames.
+
+### 5. Admin: restrained subset
+- Allowed: the route transition in a reduced form (a 160ms opacity cross-fade of `main` via View Transitions, no cave shape, skipped for in-page tab or filter changes and under reduced motion) and the link/row underline hover from section 3 (underline only; no card lift, no edge, no cursor, no reveals, no sticky eyebrows).
+- Existing admin motion (disclosure, drawer, dialog, toast, drag line) is unchanged.
+- Acceptance: admin pages have no clip-path animation and no scroll-triggered animation; keyboard focus order unaffected.
+
+### Recommended implementation slices (frontend, MG-098+)
+| Slice | Content | Owned area | Depends on |
+|---|---|---|---|
+| MG-098 | Tokens (`--mg-ease-stone`, route/underline durations, reveal distance), reduced-motion collapse, underline link component/utility, hover guard media queries, admin underline | `tokens.css`, shared styles, link utility | none |
+| MG-099 | Card lift/edge, button states, torch edge | storefront card and button components | MG-098 |
+| MG-100 | Numbered eyebrows plus heavy one-shot reveal (view timeline + observer fallback), sticky eyebrow, header condense | storefront section primitives, layout header | MG-098 |
+| MG-101 | Route transition: View Transitions wrapper in the client router, cave overlay CSS, skip rules, focus handling, admin cross-fade | app shell/router wrapper, global CSS | MG-098 |
+| MG-102 (optional) | Custom cursor, only if the owner approves | storefront client component | decision logged |
+QA after each slice: reduced-motion e2e (no animations), keyboard focus order, CLS/LCP/INP lab checks, Playwright visual states for hover underline and the transition skip rules.
 
 ## Performance budget (summary; full note in `interaction-research.md`)
 At most one hover reveal and one window animation at any moment; no new libraries; about 80 lines of vanilla JS for parallax, scrub and peek; transform/opacity only for repeated effects; `will-change` only on hero layers during entrance.

@@ -22,6 +22,8 @@ Method: desk research (sources at the end) plus judgement from MAĞARA's content
 | 12 | Colour swatch swaps the image | Needs variant data and a real picker; the PDP already does it | Deferred (list swatches only if the owner supplies variant images) |
 | 13 | Carousel arrows on cards | Arrow targets under 44px, extra tab stops in a grid of 12-24 cards | Rejected |
 
+Addendum (MG-097): further patterns evaluated from the xdragency.az reference (route-change shape loader, weighty scroll reveals, drawn link underline, custom cursor, auto-scrolling card strip). Adopted, adapted or rejected as recorded in `xdragency-notes.md`; specs in `motion.md` "Revision 3".
+
 ## 2. What is applied where
 
 | Product type | Reveal | Behaviour |
