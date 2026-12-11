@@ -44,6 +44,21 @@ test.describe('admin responsive layout', () => {
         });
       }
 
+      test('dashboard shortcut cards share a row height', async ({ page }) => {
+        await page.goto(`${ADMIN}/admin`);
+        await expect(page.getByRole('main')).toBeVisible();
+        const boxes = await page
+          .getByRole('main')
+          .getByRole('list')
+          .first()
+          .getByRole('link')
+          .evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+        const rows = new Map<number, number[]>();
+        for (const b of boxes)
+          rows.set(Math.round(b.top), [...(rows.get(Math.round(b.top)) ?? []), b.height]);
+        for (const heights of rows.values()) expect(new Set(heights.map(Math.round)).size).toBe(1);
+      });
+
       test('roles editor has no horizontal overflow', async ({ page }) => {
         await page.goto(`${ADMIN}/admin/rollar`);
         await expect(page.getByRole('main')).toBeVisible();
