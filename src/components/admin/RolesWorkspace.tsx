@@ -70,9 +70,12 @@ export function RolesWorkspace({ canManage }: { canManage: boolean }) {
                     aria-current={role.id === selectedId ? 'page' : undefined}
                     className={styles.rowButton}
                   >
-                    {role.name}
-                  </Link>{' '}
-                  <span className={styles.hint}>{`${t('colUsers')}: ${role.userCount}`}</span>
+                    <span className={styles.rowName}>{role.name}</span>
+                    <span
+                      className={styles.badge}
+                      title={t('colUsers')}
+                    >{`${t('colUsers')}: ${role.userCount}`}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -227,7 +230,7 @@ function RoleEditor({
 
   return (
     <form className={styles.page} onSubmit={prepare} noValidate aria-labelledby="role-editor-title">
-      <h2 id="role-editor-title" className={styles.title}>
+      <h2 id="role-editor-title" className={styles.editorTitle}>
         {role === null ? t('newTitle') : t('editorTitle')}
       </h2>
       {isOwner && <p className={styles.notice}>{t('ownerReadOnly')}</p>}
@@ -264,7 +267,7 @@ function RoleEditor({
         </label>
       </div>
 
-      <h3>{t('permissions')}</h3>
+      <h3 className={styles.sectionTitle}>{t('permissions')}</h3>
       <PermissionMatrix
         catalog={codes}
         selected={selected}

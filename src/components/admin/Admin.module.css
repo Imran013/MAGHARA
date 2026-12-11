@@ -14,12 +14,29 @@
 .title {
   font-size: var(--mg-text-xl);
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--mg-space-3);
+  min-width: 0;
+}
+.toolbar > .field {
+  flex: 1 1 14rem;
+}
+.toolbar .input,
+.toolbar .select,
+.toolbar .textarea {
+  width: 100%;
+}
+@media (max-width: 40rem) {
+  .toolbar > .button,
+  .header > .button {
+    flex: 1 1 100%;
+  }
 }
 .field {
   display: grid;
@@ -59,6 +76,10 @@
   margin: 0;
 }
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
   min-height: var(--mg-target-admin);
   padding: var(--mg-space-2) var(--mg-space-4);
   border: 1px solid var(--mg-border-control);
@@ -91,18 +112,49 @@
   outline-offset: 2px;
 }
 .rowButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mg-space-3);
   min-height: var(--mg-target-admin);
-  padding: 0 var(--mg-space-2);
-  border: 0;
+  padding: var(--mg-space-2) var(--mg-space-3);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
   background: none;
   color: inherit;
-  text-decoration: underline;
+  text-decoration: none;
   font: inherit;
   cursor: pointer;
+  min-width: 0;
+}
+.rowButton:hover {
+  background: var(--mg-bg-raised);
+}
+.rowButton[aria-current='page'] {
+  background: var(--mg-bg-raised);
+  border-color: var(--mg-border-control);
+  box-shadow: inset 3px 0 0 var(--mg-ember-400);
+  font-weight: var(--mg-weight-semibold);
+}
+.rowName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.badge {
+  flex: none;
+  padding: 0 var(--mg-space-2);
+  border: 1px solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .scroll {
+  max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
 }
 .table {
   width: 100%;
@@ -115,6 +167,10 @@
   border-bottom: 1px solid var(--mg-border);
   text-align: start;
   vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.table th {
+  white-space: nowrap;
 }
 .table thead th {
   position: sticky;
@@ -144,6 +200,7 @@
 }
 .pager {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--mg-space-2);
 }
@@ -159,6 +216,7 @@
 }
 .notice {
   margin: 0;
+  overflow-wrap: anywhere;
   padding: var(--mg-space-2) var(--mg-space-3);
   border: 1px solid var(--mg-border);
 }
@@ -167,6 +225,8 @@
 }
 .dialog {
   width: min(100% - 2rem, 32rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   padding: var(--mg-space-5);
   border: 1px solid var(--mg-border);
   background: var(--mg-cave-900);
@@ -180,6 +240,7 @@
   height: 100dvh;
   max-height: 100dvh;
   margin: 0 0 0 auto;
+  overflow-y: auto;
   padding: var(--mg-space-5);
   border: 0;
   border-inline-start: 1px solid var(--mg-border);
@@ -206,7 +267,7 @@
 }
 .defs {
   display: grid;
-  grid-template-columns: minmax(7rem, auto) 1fr;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   gap: var(--mg-space-2) var(--mg-space-4);
   margin: 0;
 }
@@ -220,6 +281,16 @@
 .matrixCell {
   text-align: center;
 }
+.matrixHead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mg-space-2);
+  white-space: nowrap;
+}
+.matrixCell input,
+.matrixHead input {
+  margin: 0;
+}
 .matrixCell input,
 .matrixHead input {
   width: 1.25rem;
@@ -228,6 +299,10 @@
 .layout {
   display: grid;
   gap: var(--mg-space-5);
+  min-width: 0;
+}
+.layout > * {
+  min-width: 0;
 }
 @media (min-width: 1024px) {
   .layout {
@@ -260,9 +335,11 @@
   padding: 0;
   display: grid;
   gap: var(--mg-space-3);
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
 }
 .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   gap: var(--mg-space-1);
   min-height: var(--mg-target-admin);
@@ -283,4 +360,9 @@
 .sectionTitle {
   font-size: var(--mg-text-md);
   margin: 0 0 var(--mg-space-3);
+}
+
+.editorTitle {
+  font-size: var(--mg-text-lg);
+  margin: 0;
 }
