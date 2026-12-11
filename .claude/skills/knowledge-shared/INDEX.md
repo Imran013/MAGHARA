@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-025**
+**Next ID: LES-030**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs.
 
@@ -32,3 +32,8 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-022 | Module-level cache of a one-time URL-fragment secret must be cleared when the last consumer unmounts | frontend, security | MG-073 | knowledge-frontend/LESSONS.md (pointer: knowledge-security) | 2026-12-10 | active |
 | LES-023 | A contract enum value backed by an FK reference table must be seeded in the same migration | database | MG-075 | knowledge-database/LESSONS.md | 2026-12-10 | active |
 | LES-024 | Run prettier on drizzle-kit generated migration meta | database, devops | MG-076 | knowledge-database/LESSONS.md (pointer: knowledge-devops) | 2026-12-10 | active |
+| LES-025 | A visible UI defect class must be swept across the whole area, not fixed only at the reported symptom | frontend, ux, qa | MG-103 | knowledge-frontend/LESSONS.md (pointer: knowledge-shared) | 2026-12-11 | active |
+| LES-026 | Map RESTRICT FK violations by SQLSTATE and compare effective derived values for step-up | backend, database | MG-094 | knowledge-backend/LESSONS.md (pointer: knowledge-shared) | 2026-12-11 | active |
+| LES-027 | Strict canonical base64url for MACs; forgery tests must mutate a significant character | security | MG-077 | knowledge-security/LESSONS.md | 2026-12-11 | active |
+| LES-028 | Flex-wrap with a flex-basis for responsive admin top bars | frontend | MG-096 | knowledge-frontend/LESSONS.md | 2026-12-11 | active |
+| LES-029 | Vitest component project runs only `.test.tsx`; a `.test.ts` under `tests/components` never runs | frontend, qa | MG-098 | knowledge-frontend/LESSONS.md | 2026-12-11 | active |

@@ -11,3 +11,17 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - LES-017 — A self-service password reset must never complete on an emailed token alone; refuse without an enrolled second factor and re-check at confirm time (full entry: knowledge-security)
 - LES-019 — Multi-realm login hardening: per-realm argon2 slot pools, spike counter in the shared failure path, count-based timing tests (full entry: knowledge-security)
 - LES-020 — Mail to an address with unproven ownership must not carry user-supplied profile fields (full entry: knowledge-security)
+
+### LES-026 — Map RESTRICT FK violations by SQLSTATE and compare effective derived values for step-up
+- Tags: [backend]
+- Date: 2026-12-10
+- Task: MG-094
+- Component: catalog delete and conditional step-up (`src/server/catalog/shared/errors.ts`, catalog admin API)
+- Bug: Deleting a row referenced through a RESTRICT foreign key failed with a raw database error instead of a clean "in use" response.
+- Root cause: The RESTRICT violation code differs by engine: SQLSTATE 23001 (restrict_violation, PGlite) versus 23503 (foreign_key_violation, PG). A check on one code misses the other.
+- Incorrect approach: Matching only 23503. Also, step-up was decided from the touched flags, not from the effective values after the change.
+- Verified solution: `errors.ts` treats both 23503 and 23001 as "referenced" and maps them to 409 in-use. Step-up compares the effective derived values (view output) before and after the change.
+- Prevention: Match both restrict codes wherever a RESTRICT FK is mapped. Decide step-up on effective derived values (for example a flag inherited from an ancestor, or a reparent that enables sales), not only on the fields the request touched. Test the reparent and ancestor-clear cases.
+- Regression test: not named in the MG-094 task file; add the path when the Team Lead confirms it.
+- Files: `src/server/catalog/shared/errors.ts`
+- Verified by: code-reviewer PASS (MG-094, 2026-12-10). The security-engineer MEDIUM-1 (reparent bypassed step-up) was returned as changes_requested; the final pass is not yet in the task log.

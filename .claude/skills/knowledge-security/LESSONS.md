@@ -153,3 +153,17 @@ Full entry: `knowledge-devops/LESSONS.md`. A secret-scan allowlist must be prove
 
 ### LES-021 / LES-022 (pointer) — Credential forms and URL-fragment secrets
 Full entries: `knowledge-frontend/LESSONS.md`. Credential forms need `method="post"` plus hydration-gated submit; a cached one-time fragment secret is cleared when the last consumer unmounts (deferred one tick for Strict Mode).
+
+### LES-027 — Strict canonical base64url for MACs; forgery tests must mutate a significant character
+- Tags: [security]
+- Date: 2026-12-10
+- Task: MG-077
+- Component: opaque pagination cursor verifier (`src/server/shared/cursor.ts`)
+- Bug: A cursor whose MAC was re-encoded with different trailing characters still verified, so a non-canonical encoding of a valid MAC was accepted.
+- Root cause: Node's base64url decoder is lenient: it ignores spare low bits and stray characters, so several strings decode to the same MAC bytes.
+- Incorrect approach: Comparing decoded bytes only. Forgery tests that replace the last character (`.replace(/.$/, 'A')`) are flaky: about 1 in 16 runs leaves the cursor valid.
+- Verified solution: Re-encode the decoded MAC and require it to equal the input text (`cursor.ts:26-27`), then compare the bytes in constant time. Forgery tests mutate a significant character in the middle of the MAC and loop over 200 iterations.
+- Prevention: Accept only the canonical text form of any encoded MAC or token. Reject any other encoding before comparison. Forgery tests must mutate a character that changes the decoded bytes, not the last character.
+- Regression test: `tests/integration/staff/staff-admin-api.test.ts` (cursor-forgery test, 200 iterations; the file was flagged as flaky at line 142 before the fix).
+- Files: `src/server/shared/cursor.ts`, `tests/integration/staff/staff-admin-api.test.ts`
+- Verified by: security-engineer PASS (MG-077, 2026-12-10), no findings

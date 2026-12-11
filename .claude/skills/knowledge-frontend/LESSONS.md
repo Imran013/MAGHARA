@@ -45,3 +45,49 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: tests/integration/frontend/auth-forms.test.ts
 - Files: `src/components/auth/`
 - Verified by: security-engineer, qa-engineer (MG-073)
+
+### LES-025 — A visible UI defect class must be swept across the whole area, not fixed only at the reported symptom
+- Tags: [frontend, ux, qa]
+- Date: 2026-12-11
+- Task: MG-103 (also MG-096, MG-098)
+- Component: admin pages and shell (`src/components/admin/Admin.module.css`, `/admin` dashboard)
+- Bug: After implementer and QA passed, the owner still found unequal shortcut-card heights on `/admin` (MG-103), underlined role links, misaligned label columns and small-screen overflow (MG-096).
+- Root cause: The work was scoped to the reported symptom. No page was rendered in full, and no one checked the output of each tab and state. QA assertions covered only horizontal overflow.
+- Incorrect approach: Fixing the named symptom, asserting overflow only, then handing off.
+- Verified solution: Make the card `li` a grid and set the card height to 100% with `align-content: start` (MG-103). Add class-level e2e assertions in `tests/e2e/admin/responsive.spec.ts`.
+- Prevention (mandatory):
+  1. After any UI change, the frontend-engineer renders EVERY page of the affected area (all tabs, dialogs, drawers, empty, loading and error states) at 320, 375, 768, 1024 and 1440 px, views the screenshots before handoff, and lists in the report what was viewed.
+  2. A reported defect is a defect CLASS. Sweep the whole area for the same class (unequal card heights, underlined non-links, unaligned label columns, text wrapping) and fix every instance.
+  3. A design-consistency pass across sibling pages (same header, container, spacing, card and row patterns) is part of done.
+  4. QA views screenshots of every page, not only overflow assertions, and adds class-level assertions (equal heights in a row, no text-decoration on rows).
+  5. The Team Lead puts "full sweep + screenshots" in the acceptance criteria of every UI task.
+- Regression test: `tests/e2e/admin/responsive.spec.ts`
+- Files: `src/components/admin/Admin.module.css`, `src/app/admin/(shell)/page.tsx`
+- Verified by: qa-engineer (MG-103, MG-096)
+
+### LES-028 — Flex-wrap with a flex-basis for responsive admin top bars
+- Tags: [frontend]
+- Date: 2026-12-11
+- Task: MG-096
+- Component: admin top bar (`src/components/layout/AdminShell.module.css`)
+- Bug: At 320 px the admin top bar overflowed by 2 px and the breadcrumb collapsed to zero width.
+- Root cause: `min-width: 0` on a `flex: 1` sibling let the item shrink to nothing, which hid the overflow instead of wrapping.
+- Incorrect approach: Relying on `min-width: 0` alone.
+- Verified solution: Allow the bar to wrap (`flex-wrap: wrap`) and give the flexible item a basis (`flex: 1 1 8rem`).
+- Prevention: Let responsive bars wrap, give the flexible item a flex-basis, and assert `scrollWidth <= clientWidth` at 320 px.
+- Regression test: `tests/e2e/admin/responsive.spec.ts`
+- Files: `src/components/layout/AdminShell.module.css`
+- Verified by: qa-engineer (MG-096)
+
+### LES-029 — Vitest component project runs only `.test.tsx`; a `.test.ts` under `tests/components` never runs
+- Tags: [frontend, qa]
+- Date: 2026-12-11
+- Task: MG-098
+- Component: test configuration (`vitest.config.ts`)
+- Bug: A component test file written as `.test.ts` under `tests/components/` was never executed, so it passed silently.
+- Root cause: The `components` project includes only `src/**/*.test.tsx` and `tests/components/**/*.test.tsx`. The `unit` project includes only `src/**/*.test.ts` and `tests/integration/**/*.test.ts`. A `.test.ts` under `tests/components/` matches neither.
+- Incorrect approach: Assuming any test file in a directory runs.
+- Prevention: Name component tests `.test.tsx`. After adding a test file, check that it appears in the Vitest run output.
+- Regression test: not recorded in the MG-098 task file.
+- Files: `vitest.config.ts`
+- Verified by: qa-engineer (MG-098 verified_by)

@@ -85,3 +85,9 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 
 ### LES-018 (pointer) — A hook allow rule that overrides an owner prompt must validate the entire command
 Full entry: `knowledge-security/LESSONS.md`. Allow only a single literal segment with no expansion, wrappers or retargeting; for `git push` also read effective config and reject full-hex (null-OID) sources. Affects security and devops.
+
+### LES-025 (pointer) — A visible UI defect class must be swept across the whole area
+Full entry: `knowledge-frontend/LESSONS.md`. Tags: [ux, qa, frontend]. Render every page and state at 320–1440 px before handoff, sweep the defect class across the area, and check sibling pages for consistency.
+
+### LES-026 (pointer) — Map RESTRICT FK violations by SQLSTATE and compare effective derived values for step-up
+Full entry: `knowledge-backend/LESSONS.md`. Tags: [backend, database]. Treat SQLSTATE 23001 and 23503 as "referenced" (409 in-use); decide step-up on effective values, not on touched flags.
