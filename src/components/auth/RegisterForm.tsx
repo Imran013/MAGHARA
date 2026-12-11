@@ -151,7 +151,7 @@ export function RegisterForm() {
         </CheckboxField>
       </Form>
       <div className={styles.links}>
-        <Link href={localePath(locale, LOGIN)}>{t('haveAccount')}</Link>
+        <Link className="mg-link-nav" href={localePath(locale, LOGIN)}>{t('haveAccount')}</Link>
       </div>
     </>
   );

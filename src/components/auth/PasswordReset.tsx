@@ -101,7 +101,7 @@ function RequestForm({ sent, onSent }: { sent: boolean; onSent: () => void }) {
         />
       </Form>
       <div className={styles.links}>
-        <Link href={localePath(locale, LOGIN)}>{t('backToLogin')}</Link>
+        <Link className="mg-link-nav" href={localePath(locale, LOGIN)}>{t('backToLogin')}</Link>
       </div>
     </>
   );

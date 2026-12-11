@@ -135,12 +135,17 @@
   --mg-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --mg-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --mg-ease-cave: cubic-bezier(0.22, 0.8, 0.2, 1);    /* windows and reveals: fast out, long settle */
+  --mg-ease-stone: cubic-bezier(0.16, 1, 0.3, 1); /* heavy ease-out: reveals, route cave, underline */
   --mg-duration-instant: 80ms;
   --mg-duration-fast: 140ms;
   --mg-duration-base: 220ms;
   --mg-duration-slow: 360ms;
   --mg-duration-hover: 420ms;    /* window morph, push-in, lid lift */
   --mg-duration-reveal: 900ms;   /* hero window opening and layer settle (once) */
+  --mg-duration-route-in: 320ms; /* cave closes */
+  --mg-duration-route-out: 280ms; /* cave opens */
+  --mg-duration-underline: 320ms; /* link underline draw */
+  --mg-reveal-distance: 24px; /* reveal translate */
   --mg-parallax-max: 30;         /* px at depth 3; depths: 8 / 16 / 30. Pointer-driven, transform only */
 
   /* ---------- Breakpoints (reference; use in @media / @container as literal values) ----------
@@ -205,6 +210,10 @@
     --mg-duration-slow: 0.01ms;
     --mg-duration-hover: 0.01ms;
     --mg-duration-reveal: 0.01ms;
+    --mg-duration-route-in: 0.01ms;
+    --mg-duration-route-out: 0.01ms;
+    --mg-duration-underline: 0.01ms;
+    --mg-reveal-distance: 0px;
     --mg-parallax-max: 0;
   }
 }

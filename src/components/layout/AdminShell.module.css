@@ -165,3 +165,19 @@
     display: none;
   }
 }
+
+/* Restrained admin underline (MG-098): underline only, hover-capable pointers and keyboard focus. */
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--mg-ember-400);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.25em;
+  }
+}
+.link:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--mg-ember-400);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.25em;
+}

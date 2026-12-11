@@ -37,11 +37,6 @@
   min-height: 44px;
   text-decoration: none;
 }
-.cols a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--mg-ember-400);
-}
 .base {
   display: flex;
   flex-wrap: wrap;

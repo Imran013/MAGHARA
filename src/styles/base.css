@@ -77,3 +77,47 @@ button {
 [hidden] {
   display: none !important;
 }
+
+/* Animated underline link (MG-098). Opt in with class "mg-link" on an inline text link.
+   Rest: static 1px underline (WCAG 1.4.1). Hover/focus: ember bar draws from the left. */
+.mg-link,
+.mg-link-nav {
+  position: relative;
+}
+.mg-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+/* Nav variant: no rest underline, for short single-line links in centered flex boxes. */
+.mg-link-nav {
+  text-decoration: none;
+}
+.mg-link-nav::after {
+  bottom: calc(50% - 0.95em);
+}
+.mg-link::after,
+.mg-link-nav::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -0.15em;
+  height: 1.5px;
+  background: var(--mg-ember-400);
+  transform: scaleX(0);
+  transform-origin: right;
+  pointer-events: none;
+  transition: transform var(--mg-duration-underline) var(--mg-ease-stone);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mg-link:hover::after,
+  .mg-link-nav:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+.mg-link:focus-visible::after,
+.mg-link-nav:focus-visible::after {
+  transform: scaleX(1);
+  transition: none;
+}

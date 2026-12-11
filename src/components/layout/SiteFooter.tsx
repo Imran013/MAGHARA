@@ -29,17 +29,17 @@ export function SiteFooter({
               <h2>{t('shop')}</h2>
               <ul>
                 <li>
-                  <Link href="/hediyye-qutulari" prefetch={prefetch ?? null}>
+                  <Link className="mg-link-nav" href="/hediyye-qutulari" prefetch={prefetch ?? null}>
                     {n('giftBoxes')}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/kataloq" prefetch={prefetch ?? null}>
+                  <Link className="mg-link-nav" href="/kataloq" prefetch={prefetch ?? null}>
                     {n('gifts')}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/oz-qutunu-yarat" prefetch={prefetch ?? null}>
+                  <Link className="mg-link-nav" href="/oz-qutunu-yarat" prefetch={prefetch ?? null}>
                     {n('buildBox')}
                   </Link>
                 </li>
@@ -49,17 +49,17 @@ export function SiteFooter({
               <h2>{t('help')}</h2>
               <ul>
                 <li>
-                  <Link href="/catdirilma" prefetch={prefetch ?? null}>
+                  <Link className="mg-link-nav" href="/catdirilma" prefetch={prefetch ?? null}>
                     {t('delivery')}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/qaytarma-ve-deyisme" prefetch={prefetch ?? null}>
+                  <Link className="mg-link-nav" href="/qaytarma-ve-deyisme" prefetch={prefetch ?? null}>
                     {t('returns')}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/elaqe" prefetch={prefetch ?? null}>
+                  <Link className="mg-link-nav" href="/elaqe" prefetch={prefetch ?? null}>
                     {t('contact')}
                   </Link>
                 </li>
@@ -69,17 +69,17 @@ export function SiteFooter({
               <h2>{t('company')}</h2>
               <ul>
                 <li>
-                  <Link href="/haqqimizda" prefetch={prefetch ?? null}>
+                  <Link className="mg-link-nav" href="/haqqimizda" prefetch={prefetch ?? null}>
                     {t('about')}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/mexfilik-siyaseti" prefetch={prefetch ?? null}>
+                  <Link className="mg-link-nav" href="/mexfilik-siyaseti" prefetch={prefetch ?? null}>
                     {t('privacy')}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/istifade-sertleri" prefetch={prefetch ?? null}>
+                  <Link className="mg-link-nav" href="/istifade-sertleri" prefetch={prefetch ?? null}>
                     {t('terms')}
                   </Link>
                 </li>

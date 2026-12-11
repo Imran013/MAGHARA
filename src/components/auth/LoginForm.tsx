@@ -83,8 +83,8 @@ export function LoginForm() {
         />
       </Form>
       <div className={styles.links}>
-        <Link href={localePath(locale, RESET)}>{t('forgot')}</Link>
-        <Link href={localePath(locale, REGISTER)}>{t('noAccount')}</Link>
+        <Link className="mg-link-nav" href={localePath(locale, RESET)}>{t('forgot')}</Link>
+        <Link className="mg-link-nav" href={localePath(locale, REGISTER)}>{t('noAccount')}</Link>
       </div>
     </>
   );
