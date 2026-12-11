@@ -1,7 +1,7 @@
 # MAĞARA — Session Handoff (compact current state)
 
 > Read this first. History: `docs/archive/HANDOFF-2026-12-10-pre-optimization.md`. Task files (`.claude/team/tasks/`) and ADRs (`docs/architecture/adr/`, summaries in `.claude/skills/maghara-project-context/DECISIONS.md`) are authoritative; do not duplicate them here.
-> Last updated: session #12 end (2026-12-10) by Team Lead.
+> Last updated: session #13 (2026-12-11) by Team Lead.
 
 ## 1. Product and stack
 Azerbaijani-language e-commerce site for men's gifts and gift boxes (brief: `docs/product/owner-brief.md`). Modular monolith: Next.js 16 App Router + TypeScript 6 + PostgreSQL 18 + Drizzle (PGlite in tests), own DB sessions/argon2id/staff TOTP/RBAC, Vitest + Playwright + axe, Docker Compose + GitHub Actions. AI search/RAG out of scope until the owner authorizes it. Architecture: `docs/architecture/overview.md`; backlog M0..M11: `docs/product/backlog.md`.
@@ -13,8 +13,8 @@ M1 complete. **M2 (Catalog) in progress.**
 - MG-094 done (slice 1: categories + brands + conditional step-up): code-reviewer PASS, security MEDIUM fixed with tests; npm test 998 green; pushed `22b51c9`.
 
 ## 3. Next steps (exact)
-1. `git status`; `gh run list --branch main --workflow CI --limit 3`; fix anything red (CI for `22b51c9` unchecked).
-2. Slice 2 = **MG-095 attributes + options** (plan §3.3, §4 slice 2; owner backend-engineer on default Sonnet, verifier code-reviewer). Owned paths per plan. Next highest task id: MG-095.
+1. CI verified green through `61a1de9` (2026-12-11). Owner's weekly limit was ~98% used on 2026-12-11: resume after reset.
+2. Slice 2 = **MG-095 attributes + options**: task file `.claude/team/tasks/MG-095.md` written (status todo), NOT yet dispatched. Dispatch backend-engineer (default Sonnet), verifier code-reviewer. Next free task id: MG-096.
 3. Slices after: 3 media (sharp dep + uploads: security-engineer + code-reviewer), 4 inventory, 5 products/variants (step-up hunks: security-engineer). Strictly sequential; barrel files `admin-api/index.ts`, `catalog/index.ts` pass slice to slice.
 4. Follow-ups: `api-contracts.md` §5.4 additive edits (D4 idempotency, GET /admin/media/{id}, conflict codes); note plan deviations from MG-094 (flat GET /categories, 23001+23503 -> in-use, JS `Intl.Collator('az')` sort, no `imageMediaId` yet); admin UI + storefront S2.6-S2.8 later; DBA review of brand facet.
 5. Lessons: 7 drafts queued (>= 5): run `skills-engineer` (Haiku) batch curation. HANDOFF must stay <= 800 words.
