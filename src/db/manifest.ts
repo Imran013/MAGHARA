@@ -11,4 +11,5 @@ export const MIGRATION_MANIFEST: readonly { readonly tag: string; readonly when:
   { tag: '0008_catalog_triggers_registry_views_custom', when: 1796908521607 },
   { tag: '0009_catalog_create_products_inventory', when: 1796909573032 },
   { tag: '0010_catalog_products_triggers_views_custom', when: 1796909605082 },
+  { tag: '0011_gift_boxes_create_packaging_compositions', when: 1797357874793 },
 ];

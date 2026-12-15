@@ -11,6 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { productVariants } from './catalog';
 import { staffUsers } from './identity';
+import { packagingOptions } from './packaging';
 import { tstz } from './types';
 
 const id = () =>
@@ -19,8 +20,8 @@ const id = () =>
     .default(sql`uuidv7()`);
 
 /**
- * Stock per standard variant (schema.md section 6). Packaging stock (`packaging_option_id`) and its FK
- * arrive in M4; reservations in M5. Owner: inventory.
+ * Stock per standard variant (schema.md section 6). Packaging stock (`packaging_option_id`, FK to
+ * `packaging_options` since M4); reservations in M5. Owner: inventory.
  */
 export const inventoryItems = pgTable(
   'inventory_items',
@@ -47,6 +48,11 @@ export const inventoryItems = pgTable(
       name: 'inventory_items_variant_fk',
       columns: [t.variantId, t.variantKind],
       foreignColumns: [productVariants.id, productVariants.productKind],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'inventory_items_packaging_option_id_fk',
+      columns: [t.packagingOptionId],
+      foreignColumns: [packagingOptions.id],
     }).onDelete('restrict'),
     check('inventory_items_on_hand_ck', sql`${t.onHand} >= 0`),
     check('inventory_items_reserved_ck', sql`${t.reserved} >= 0`),
