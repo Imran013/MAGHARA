@@ -1,0 +1,20 @@
+/* Packaging list: seven short columns fit the content width from 768px, so the shared 46rem
+   minimum is lifted and the table never scrolls sideways at the tablet and laptop widths. */
+table.table {
+  min-width: 0;
+}
+/* Row actions wrap into two lines instead of widening the table. */
+@media (min-width: 768px) {
+  table.table .actionsCell {
+    inline-size: 11rem;
+  }
+  table.table .actionsCell > div {
+    flex-wrap: wrap;
+  }
+}
+/* The stock column is the first to go when the rail leaves little room (1024-1279px). */
+@media (min-width: 768px) and (max-width: 1279px) {
+  table.table .stockCol {
+    display: none;
+  }
+}

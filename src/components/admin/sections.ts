@@ -12,10 +12,19 @@ export interface AdminSection {
     | 'navBrands'
     | 'navAttributes'
     | 'navProducts'
+    | 'navPackaging'
     | 'navInventory';
   /** Key under `admin.home.cards` for the one-line description on the dashboard. */
   hint:
-    'users' | 'roles' | 'audit' | 'categories' | 'brands' | 'attributes' | 'products' | 'inventory';
+    | 'users'
+    | 'roles'
+    | 'audit'
+    | 'categories'
+    | 'brands'
+    | 'attributes'
+    | 'products'
+    | 'packaging'
+    | 'inventory';
   permission: string;
   /** Rail group; items without one sit at the top level. */
   group?: 'catalog';
@@ -49,6 +58,13 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     href: '/admin/atributlar',
     label: 'navAttributes',
     hint: 'attributes',
+    permission: 'catalog.read',
+    group: 'catalog',
+  },
+  {
+    href: '/admin/qablasdirma',
+    label: 'navPackaging',
+    hint: 'packaging',
     permission: 'catalog.read',
     group: 'catalog',
   },

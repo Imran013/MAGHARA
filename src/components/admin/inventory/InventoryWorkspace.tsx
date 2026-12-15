@@ -262,11 +262,15 @@ export function InventoryWorkspace({ canAdjust }: { canAdjust: boolean }) {
                 <tr key={row.id}>
                   <th scope="row" data-label={t('colProduct')} className={styles.cellName}>
                     <Link
-                      href={`/admin/mehsullar/${row.productId}`}
+                      href={
+                        row.productId === null
+                          ? `/admin/qablasdirma?q=${encodeURIComponent(row.sku)}`
+                          : `/admin/mehsullar/${row.productId}`
+                      }
                       data-stock-row={row.id}
                       className={styles.cellLink}
                     >
-                      {row.productName ?? t('unnamed')}
+                      {row.productName ?? (row.productId === null ? row.sku : t('unnamed'))}
                     </Link>
                   </th>
                   <td data-label={t('colSku')} className={styles.mono}>
