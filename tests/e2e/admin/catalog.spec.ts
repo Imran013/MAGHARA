@@ -63,14 +63,11 @@ for (const width of WIDTHS) {
       const crumbs = page.getByRole('navigation', { name: 'Naviqasiya' });
       await expect(crumbs.locator('[aria-current="page"]')).toHaveText('Brendlər');
       await shot(page, 'nav', width);
-      for (const [path, title] of [
-        ['kateqoriyalar', 'Kateqoriyalar'],
-        ['atributlar', 'Atributlar'],
-      ] as const) {
-        await page.goto(`${ADMIN}/admin/${path}`);
-        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-        await expect(page.getByText('Bu ekran hazırlanır.')).toBeVisible();
-      }
+      await page.goto(`${ADMIN}/admin/kateqoriyalar`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Kateqoriyalar' })).toBeVisible();
+      await expect(page.getByText('Bu ekran hazırlanır.')).toBeVisible();
+      await page.goto(`${ADMIN}/admin/atributlar`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Atributlar' })).toBeVisible();
     });
 
     test('create, name-taken, edit, delete with axe and keyboard checks', async ({ page }) => {

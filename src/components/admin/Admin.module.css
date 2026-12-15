@@ -593,6 +593,7 @@ summary.groupTitle:focus-visible {
 }
 .reorderRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--mg-space-3);
@@ -602,7 +603,7 @@ summary.groupTitle:focus-visible {
   border-radius: var(--mg-radius-sm);
 }
 .reorderContent {
-  flex: 1 1 auto;
+  flex: 1 1 12rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -631,6 +632,44 @@ summary.groupTitle:focus-visible {
 .moveButton:focus-visible {
   outline: 2px solid var(--mg-focus);
   outline-offset: 2px;
+}
+
+/* Row buttons after Up/Down (option edit, delete). */
+.reorderActions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--mg-space-2);
+}
+
+/* Options section inside the attribute editor. */
+.optionsSection {
+  display: grid;
+  gap: var(--mg-space-3);
+  min-width: 0;
+  padding-block-start: var(--mg-space-4);
+  border-top: 1px solid var(--mg-border);
+}
+.optionsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mg-space-3);
+}
+.optionsHeader .sectionTitle {
+  margin: 0;
+}
+.optionName {
+  display: block;
+  font-weight: var(--mg-weight-semibold);
+}
+.optionMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mg-space-1) var(--mg-space-3);
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
 }
 
 /* Editor action rows: the first (delete) button sits at the start, the rest at the end. */
@@ -729,4 +768,100 @@ summary.groupTitle:focus-visible {
   .stackTable .rowActions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ---- Attributes screen (docs/design/admin-catalog.md section 4). Existing tokens only. ---- */
+.attrLink {
+  align-items: flex-start;
+  white-space: normal;
+}
+.attrBody {
+  display: grid;
+  gap: var(--mg-space-1);
+  min-width: 0;
+  padding-block: var(--mg-space-1);
+}
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mg-space-1);
+}
+.emptyTitle {
+  margin: 0 0 var(--mg-space-1);
+  font-weight: var(--mg-weight-semibold);
+}
+.focusTarget:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.fieldPair {
+  display: grid;
+  gap: var(--mg-space-4);
+  align-items: start;
+  min-width: 0;
+}
+.fieldPair > * {
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .fieldPair {
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+}
+.readValue {
+  display: flex;
+  align-items: center;
+  min-height: var(--mg-target-admin);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.fieldset {
+  display: grid;
+  gap: var(--mg-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--mg-space-3) var(--mg-space-4);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
+}
+.legend {
+  padding-inline: var(--mg-space-1);
+  font-size: var(--mg-text-sm);
+  font-weight: var(--mg-weight-semibold);
+}
+.checkField {
+  display: grid;
+  gap: var(--mg-space-1);
+  min-width: 0;
+}
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mg-space-3);
+  min-height: var(--mg-target-admin);
+  cursor: pointer;
+}
+.checkRow input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
+.checkRow input:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.checkRow input:disabled + span {
+  color: var(--mg-text-muted);
+}
+.inlineActions {
+  margin-top: var(--mg-space-2);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .checkRow {
+    min-height: 2.75rem;
+  }
+}
+.emptyAction {
+  margin-top: var(--mg-space-3);
 }

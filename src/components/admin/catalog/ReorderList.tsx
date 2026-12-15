@@ -1,6 +1,13 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { moveItem, orderChanged } from './catalog-codes';
 import styles from '../Admin.module.css';
 
@@ -9,6 +16,8 @@ export interface ReorderItem {
   /** Plain name, used in button names and the live announcement. */
   label: string;
   content: ReactNode;
+  /** Row buttons after Up/Down (edit, delete); the owner disables them while an order is staged. */
+  actions?: ReactNode;
 }
 
 interface Move {
@@ -27,12 +36,15 @@ export function ReorderList({
   canReorder,
   onSave,
   banner,
+  onStagedChange,
 }: {
   items: readonly ReorderItem[];
   label: string;
   canReorder: boolean;
   onSave: (orderedIds: string[]) => Promise<boolean>;
   banner?: ReactNode;
+  /** Tells the owner whether an unsaved order exists (to disable other actions and guard leaving). */
+  onStagedChange?: (staged: boolean) => void;
 }) {
   const t = useTranslations('admin.catalog.reorder');
   const savedIds = items.map((item) => item.id);
@@ -52,6 +64,11 @@ export function ReorderList({
   const byId = new Map(items.map((item) => [item.id, item]));
   const rows = order.map((id) => byId.get(id)).filter((item): item is ReorderItem => !!item);
   const dirty = staged !== null && orderChanged(savedIds, staged);
+
+  useEffect(() => {
+    onStagedChange?.(dirty);
+  }, [dirty, onStagedChange]);
+  useEffect(() => () => onStagedChange?.(false), [onStagedChange]);
 
   useLayoutEffect(() => {
     const target = focusAfter.current;
@@ -144,6 +161,7 @@ export function ReorderList({
                 </button>
               </div>
             )}
+            {item.actions && <div className={styles.reorderActions}>{item.actions}</div>}
           </li>
         ))}
       </ol>
