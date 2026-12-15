@@ -40,12 +40,72 @@
     "title": "Ona deyil, ona uyğun hədiyyə.",
     "lead": "Kim üçün və hansı münasibətlə axtardığınızı deyin, uyğun məhsul və hazır qutuları göstərək.",
     "primaryCta": "Hədiyyə tap",
-    "secondaryCta": "Qutulara bax"
+    "secondaryCta": "Qutulara bax",
+    "recipientsTitle": "Kimə hədiyyə axtarırsınız?",
+    "recipientsLabel": "Alıcılar",
+    "recipientFather": "Ata üçün",
+    "recipientPartner": "Həyat yoldaşı üçün",
+    "recipientColleague": "İş yoldaşı üçün",
+    "recipientFriend": "Dost üçün",
+    "panelTitle": "Öz qutunuzu yığın",
+    "panelText": "Məhsulları özünüz seçin, biz qutuya yerləşdirək.",
+    "panelCta": "Qutu seç"
   },
   "notFound": {
     "title": "Səhifə tapılmadı",
-    "text": "Axtardığınız səhifə mövcud deyil və ya köçürülüb.",
+    "text": "Ünvanı yoxlayın və ya ana səhifəyə qayıdın.",
     "home": "Ana səhifəyə qayıt"
+  },
+  "pages": {
+    "sample": "Nümunə mətn",
+    "delivery": {
+      "title": "Çatdırılma",
+      "description": "MAĞARA sifarişlərinin çatdırılma qaydaları.",
+      "s1Title": "Çatdırılma müddəti",
+      "s1Body": "Sifariş təsdiqləndikdən sonra qutu hazırlanır və kuryerə təhvil verilir. Dəqiq müddət sifariş zamanı göstəriləcək.",
+      "s2Title": "Çatdırılma haqqı",
+      "s2Body": "Haqq ünvandan və sifarişin məbləğindən asılı olacaq. Ödənişdən əvvəl yekun məbləğ göstərilir."
+    },
+    "returns": {
+      "title": "Qaytarma və dəyişmə",
+      "description": "Məhsulun qaytarılması və dəyişdirilməsi şərtləri.",
+      "s1Title": "Qaytarma",
+      "s1Body": "İstifadə olunmamış və qablaşdırması pozulmamış məhsulu müəyyən müddət ərzində qaytarmaq mümkün olacaq.",
+      "s2Title": "Dəyişmə",
+      "s2Body": "Ölçü və ya model uyğun gəlmədikdə əlaqə vasitəsilə dəyişmə təşkil olunacaq."
+    },
+    "contact": {
+      "title": "Əlaqə",
+      "description": "MAĞARA ilə əlaqə yolları.",
+      "s1Title": "Bizə yazın",
+      "s1Body": "Sifariş və məhsul barədə suallarınızı e-poçt və ya telefonla göndərə bilərsiniz. Əlaqə məlumatları burada yerləşdiriləcək.",
+      "s2Title": "İş saatları",
+      "s2Body": "İş saatları və cavab müddəti burada göstəriləcək."
+    },
+    "about": {
+      "title": "Haqqımızda",
+      "description": "MAĞARA haqqında.",
+      "s1Title": "Biz kimik",
+      "s1Body": "MAĞARA kişilər üçün hədiyyə məhsulları və hazır qutular təqdim edir. Şirkət haqqında yekun mətn burada olacaq.",
+      "s2Title": "Yanaşmamız",
+      "s2Body": "Hər hədiyyə alıcıya uyğun seçilir. Seçim meyarları burada izah olunacaq."
+    },
+    "privacy": {
+      "title": "Məxfilik siyasəti",
+      "description": "Şəxsi məlumatların işlənməsi qaydaları.",
+      "s1Title": "Hansı məlumatlar toplanır",
+      "s1Body": "Sifariş üçün lazım olan ad, ünvan və əlaqə məlumatları. Yekun siyasət hüquqi mətn təsdiqləndikdən sonra dərc olunacaq.",
+      "s2Title": "Hüquqlarınız",
+      "s2Body": "Məlumatlarınıza baxmaq, düzəltmək və sildirmək hüququ burada təsvir olunacaq."
+    },
+    "terms": {
+      "title": "İstifadə şərtləri",
+      "description": "Saytdan istifadə şərtləri.",
+      "s1Title": "Ümumi şərtlər",
+      "s1Body": "Saytdan istifadə və sifariş vermə qaydaları burada olacaq. Yekun mətn hüquqi baxışdan sonra dərc olunacaq.",
+      "s2Title": "Məsuliyyət",
+      "s2Body": "Tərəflərin məsuliyyəti və mübahisələrin həlli qaydası burada göstəriləcək."
+    }
   },
   "admin": {
     "title": "İdarəetmə paneli",

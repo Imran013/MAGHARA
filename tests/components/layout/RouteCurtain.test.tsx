@@ -41,7 +41,7 @@ describe('RouteCurtain', () => {
     expect(screen.getAllByRole('status')[0]!.textContent).toBe('');
   });
 
-  it('closes on push, keeps covering at least 220ms after commit, then opens and returns to idle', async () => {
+  it('closes on push, keeps covering until 720ms after closing began, then opens and returns to idle', async () => {
     const view = renderAz(<RouteCurtain />);
     push('/kataloq');
     expect(root().dataset['state']).toBe('closing');
@@ -54,9 +54,11 @@ describe('RouteCurtain', () => {
     );
     await tick(100);
     expect(root().dataset['state']).toBe('closing');
+    await tick(500);
+    expect(root().dataset['state']).toBe('closing');
     await tick(100);
     expect(root().dataset['state']).toBe('opening');
-    await tick(600);
+    await tick(900);
     expect(root().dataset['state']).toBe('idle');
   });
 

@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { EarthLabel } from '@/components/layout/EarthLabel';
+import { EmberPanel } from '@/components/home/EmberPanel';
+import { HeroWindow } from '@/components/home/HeroWindow';
+import { Recipients } from '@/components/home/Recipients';
 import { StorefrontShell } from '@/components/layout/StorefrontShell';
 import { LOCALES } from '@/contracts/locales';
 import { alternatesFor, switcherTargets } from '@/i18n/alternates';
@@ -27,22 +30,28 @@ export default async function HomePage({ params }: Props) {
   if (!hasLocale(LOCALES, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations('home');
+  const tp = await getTranslations('pages');
   return (
     <StorefrontShell locale={locale} targets={switcherTargets('/')}>
       <section className={styles.hero} data-surface="deep" aria-labelledby="home-title">
-        <div className={styles.copy}>
-          <h1 id="home-title">{t('title')}</h1>
-          <p className={styles.lead}>{t('lead')}</p>
-          <div className={styles.cta}>
-            <Link className={styles.primary} href="/hediyye-tap">
-              {t('primaryCta')}
-            </Link>
-            <Link className={styles.tertiary} href="/hediyye-qutulari">
-              <EarthLabel>{t('secondaryCta')}</EarthLabel>
-            </Link>
+        <div className={styles.inner}>
+          <div className={styles.copy}>
+            <h1 id="home-title">{t('title')}</h1>
+            <p className={styles.lead}>{t('lead')}</p>
+            <div className={styles.cta}>
+              <Link className={styles.primary} href="/hediyye-tap">
+                {t('primaryCta')}
+              </Link>
+              <Link className={styles.tertiary} href="/hediyye-qutulari">
+                <EarthLabel>{t('secondaryCta')}</EarthLabel>
+              </Link>
+            </div>
           </div>
+          <HeroWindow sample={tp('sample')} />
         </div>
       </section>
+      <Recipients />
+      <EmberPanel />
     </StorefrontShell>
   );
 }

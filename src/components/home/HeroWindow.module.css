@@ -1,0 +1,67 @@
+.stage {
+  position: relative;
+  width: min(72%, 28rem, 48vh);
+  margin-inline: auto;
+  aspect-ratio: 4 / 5;
+}
+.rings {
+  position: absolute;
+  left: -17.5%;
+  top: -26%;
+  max-width: none;
+  width: 135%;
+  height: 126%;
+  overflow: visible;
+  pointer-events: none;
+}
+.window {
+  position: absolute;
+  inset: 0;
+  background: var(--mg-void-1000);
+  clip-path: polygon(50% 0, 100% var(--mg-cave-steep), 100% 100%, 0 100%, 0 var(--mg-cave-steep));
+}
+.cone {
+  position: absolute;
+  inset: 0;
+  background: var(--mg-cave-900);
+  clip-path: polygon(50% 6%, 98% 100%, 2% 100%);
+}
+.sample {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--mg-space-5);
+  text-align: center;
+  font-size: var(--mg-text-sm);
+  color: var(--mg-text-muted);
+}
+.stage[data-opening='true'] .window {
+  animation: open var(--mg-duration-reveal) var(--mg-ease-cave) backwards;
+}
+@keyframes open {
+  from {
+    clip-path: polygon(50% 0, 50% 0, 50% 0, 50% 0, 50% 0);
+  }
+}
+.stage[data-opening='true'] .cone {
+  animation: settle var(--mg-duration-reveal) var(--mg-ease-cave) backwards;
+}
+@keyframes settle {
+  from {
+    scale: 1.16;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-opening='true'] .window,
+  .stage[data-opening='true'] .cone {
+    animation: none;
+  }
+}
+@media (min-width: 60rem) {
+  .stage {
+    width: calc(100% - 3rem);
+    max-width: 28rem;
+    margin-inline: 0 3rem;
+    justify-self: end;
+    align-self: end;
+  }
+}

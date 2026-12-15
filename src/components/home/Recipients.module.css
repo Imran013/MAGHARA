@@ -1,0 +1,77 @@
+.band {
+  padding-block: var(--mg-space-8) var(--mg-section-gap);
+}
+.inner {
+  max-width: var(--mg-container-wide);
+  margin-inline: auto;
+  padding-inline: var(--mg-gutter);
+  display: grid;
+  gap: var(--mg-space-6);
+}
+.inner h2 {
+  font-size: var(--mg-text-3xl);
+  line-height: var(--mg-leading-display);
+  letter-spacing: var(--mg-tracking-display);
+  color: var(--mg-display-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--mg-border-strong);
+}
+.list li {
+  border-bottom: 1px solid var(--mg-border-strong);
+}
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  padding-block: var(--mg-space-4);
+  color: var(--mg-text-strong);
+  font-family: var(--mg-font-display);
+  font-size: var(--mg-text-xl);
+  font-weight: 600;
+  text-decoration: none;
+}
+.marker {
+  position: absolute;
+  inset-inline-start: 0;
+  width: 0.9em;
+  height: 0.8em;
+  background: var(--mg-ember-400);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  rotate: 90deg;
+  opacity: 0;
+  translate: -0.9em 0;
+  pointer-events: none;
+  transition:
+    opacity var(--mg-duration-hover) var(--mg-ease-cave),
+    translate var(--mg-duration-hover) var(--mg-ease-cave);
+}
+.label {
+  transition:
+    translate var(--mg-duration-hover) var(--mg-ease-cave),
+    color var(--mg-duration-hover) var(--mg-ease-cave);
+}
+.row:focus-visible .marker {
+  opacity: 1;
+  translate: 0 0;
+}
+.row:focus-visible .label {
+  color: var(--mg-ember-400);
+  translate: 1.5em 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .row:hover .marker {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .row:hover .label {
+    color: var(--mg-ember-400);
+    translate: 1.5em 0;
+  }
+}

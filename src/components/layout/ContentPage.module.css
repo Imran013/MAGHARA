@@ -1,0 +1,41 @@
+.page {
+  flex: 1;
+  width: 100%;
+  max-width: var(--mg-container);
+  margin-inline: auto;
+  padding: var(--mg-space-8) var(--mg-gutter) var(--mg-section-gap);
+  display: grid;
+  align-content: start;
+  gap: var(--mg-space-6);
+}
+.page h1 {
+  font-size: var(--mg-text-3xl);
+  line-height: var(--mg-leading-display);
+  letter-spacing: var(--mg-tracking-display);
+  color: var(--mg-display-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.prose {
+  max-width: 62ch;
+  display: grid;
+  gap: var(--mg-space-6);
+  font-family: var(--mg-font-text);
+  line-height: var(--mg-leading-prose);
+}
+.prose h2 {
+  font-size: var(--mg-text-xl);
+  line-height: var(--mg-leading-heading);
+  color: var(--mg-text-strong);
+  margin-block-end: var(--mg-space-2);
+}
+.prose p {
+  text-wrap: pretty;
+}
+.note {
+  max-width: 62ch;
+  padding-block-start: var(--mg-space-4);
+  border-top: 1px solid var(--mg-border-strong);
+  font-size: var(--mg-text-sm);
+  color: var(--mg-text-muted);
+}

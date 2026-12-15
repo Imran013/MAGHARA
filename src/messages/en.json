@@ -40,12 +40,72 @@
     "title": "Not just a gift. The right one for him.",
     "lead": "Tell us who it is for and the occasion, and we will show matching products and ready-made boxes.",
     "primaryCta": "Find a gift",
-    "secondaryCta": "Browse boxes"
+    "secondaryCta": "Browse boxes",
+    "recipientsTitle": "Who are you shopping for?",
+    "recipientsLabel": "Recipients",
+    "recipientFather": "For dad",
+    "recipientPartner": "For a partner",
+    "recipientColleague": "For a colleague",
+    "recipientFriend": "For a friend",
+    "panelTitle": "Build your own box",
+    "panelText": "Choose the products yourself and we will pack the box.",
+    "panelCta": "Choose a box"
   },
   "notFound": {
     "title": "Page not found",
-    "text": "The page you are looking for does not exist or has moved.",
+    "text": "Check the address or go back to the home page.",
     "home": "Back to the home page"
+  },
+  "pages": {
+    "sample": "Sample text",
+    "delivery": {
+      "title": "Delivery",
+      "description": "How MAĞARA orders are delivered.",
+      "s1Title": "Delivery time",
+      "s1Body": "Once an order is confirmed, the box is prepared and handed to the courier. The exact time will be shown at checkout.",
+      "s2Title": "Delivery fee",
+      "s2Body": "The fee will depend on the address and the order total. The final amount is shown before payment."
+    },
+    "returns": {
+      "title": "Returns and exchanges",
+      "description": "Conditions for returning and exchanging a product.",
+      "s1Title": "Returns",
+      "s1Body": "An unused product in its original packaging will be returnable within a set period.",
+      "s2Title": "Exchanges",
+      "s2Body": "If a size or model does not fit, an exchange will be arranged through the contact page."
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "How to reach MAĞARA.",
+      "s1Title": "Write to us",
+      "s1Body": "Send questions about orders and products by email or phone. Contact details will be placed here.",
+      "s2Title": "Opening hours",
+      "s2Body": "Opening hours and reply times will be shown here."
+    },
+    "about": {
+      "title": "About us",
+      "description": "About MAĞARA.",
+      "s1Title": "Who we are",
+      "s1Body": "MAĞARA offers gift products and ready-made boxes for men. The final company text will go here.",
+      "s2Title": "Our approach",
+      "s2Body": "Each gift is chosen to fit the person receiving it. The selection criteria will be explained here."
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "description": "How personal data is handled.",
+      "s1Title": "What data is collected",
+      "s1Body": "The name, address and contact details needed for an order. The final policy will be published once the legal text is approved.",
+      "s2Title": "Your rights",
+      "s2Body": "The right to view, correct and delete your data will be described here."
+    },
+    "terms": {
+      "title": "Terms of use",
+      "description": "Terms for using the site.",
+      "s1Title": "General terms",
+      "s1Body": "Rules for using the site and placing orders will go here. The final text will be published after legal review.",
+      "s2Title": "Liability",
+      "s2Body": "The responsibilities of each party and how disputes are resolved will be shown here."
+    }
   },
   "admin": {
     "title": "Admin panel",
