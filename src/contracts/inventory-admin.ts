@@ -43,10 +43,11 @@ export type AdjustBody = z.output<typeof adjustBody>;
 
 export interface InventoryItemDto {
   id: string;
-  variantId: string;
+  /** Null for a packaging item (`variantId` and `productId` are both null then). */
+  variantId: string | null;
   sku: string;
-  productId: string;
-  /** Product name: az, else en, else null. */
+  productId: string | null;
+  /** Product or packaging name: az, else en, else null. */
   productName: string | null;
   onHand: number;
   reserved: number;

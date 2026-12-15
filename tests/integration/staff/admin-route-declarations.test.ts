@@ -238,6 +238,17 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(inventory)) {
         HANDLERS[`inventory.${name}`] = [method, () => (env.inventory as never)[name]];
       }
+      const packaging: Record<string, string> = {
+        packagingList: 'GET',
+        packagingCreate: 'POST',
+        packagingGet: 'GET',
+        packagingPatch: 'PATCH',
+        packagingDelete: 'DELETE',
+      };
+      expect(Object.keys(env.packaging).sort()).toEqual(Object.keys(packaging).sort());
+      for (const [name, method] of Object.entries(packaging)) {
+        HANDLERS[`packaging.${name}`] = [method, () => (env.packaging as never)[name]];
+      }
       const media: Record<string, string> = {
         mediaUpload: 'POST',
         mediaGet: 'GET',

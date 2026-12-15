@@ -3,6 +3,8 @@ import { and, asc, eq, ilike, or, sql } from 'drizzle-orm';
 import {
   inventoryItems,
   inventoryMovements,
+  packagingOptions,
+  packagingOptionTranslations,
   productTranslations,
   productVariants,
   storeSettings,
@@ -60,13 +62,18 @@ const productName = (locale: string) =>
     string | null
   >`(SELECT pt.name FROM product_translations pt WHERE pt.product_id = ${productVariants.productId} AND pt.locale = ${locale})`;
 
+const packagingName = (locale: string) =>
+  sql<
+    string | null
+  >`(SELECT pt.name FROM packaging_option_translations pt WHERE pt.packaging_option_id = ${inventoryItems.packagingOptionId} AND pt.locale = ${locale})`;
+
 const itemColumns = {
   id: inventoryItems.id,
   variantId: productVariants.id,
-  sku: sql<string>`${productVariants.sku}::text`,
+  sku: sql<string>`coalesce(${productVariants.sku}, ${packagingOptions.sku})::text`,
   productId: productVariants.productId,
-  nameAz: productName('az'),
-  nameEn: productName('en'),
+  nameAz: sql<string | null>`coalesce(${productName('az')}, ${packagingName('az')})`,
+  nameEn: sql<string | null>`coalesce(${productName('en')}, ${packagingName('en')})`,
   onHand: inventoryItems.onHand,
   reserved: inventoryItems.reserved,
   available: sql<number>`${inventoryItems.available}`,
@@ -79,7 +86,8 @@ const itemBase = (db: Db) =>
   db
     .select(itemColumns)
     .from(inventoryItems)
-    .innerJoin(productVariants, eq(productVariants.id, inventoryItems.variantId));
+    .leftJoin(productVariants, eq(productVariants.id, inventoryItems.variantId))
+    .leftJoin(packagingOptions, eq(packagingOptions.id, inventoryItems.packagingOptionId));
 
 type ItemRow = Awaited<ReturnType<ReturnType<typeof itemBase>['limit']>>[number];
 
@@ -125,8 +133,9 @@ export async function listInventory(
   if (query.q) {
     const pattern = `%${escapeLike(query.q)}%`;
     const match = or(
-      ilike(sql`${productVariants.sku}::text`, pattern),
+      ilike(sql`coalesce(${productVariants.sku}, ${packagingOptions.sku})::text`, pattern),
       sql`EXISTS (SELECT 1 FROM ${productTranslations} pt WHERE pt.product_id = ${productVariants.productId} AND pt.name ILIKE ${pattern})`,
+      sql`EXISTS (SELECT 1 FROM ${packagingOptionTranslations} pot WHERE pot.packaging_option_id = ${inventoryItems.packagingOptionId} AND pot.name ILIKE ${pattern})`,
     );
     if (match) conds.push(match);
   }
