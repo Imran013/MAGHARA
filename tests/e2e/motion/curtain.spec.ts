@@ -70,6 +70,8 @@ test.describe('cave curtain', () => {
     // Back to the page already shown while another push is pending, then browser back.
     await navLink(page).click();
     await page.goBack();
+    // The catalog page is real now, so a repeat click can leave a duplicate history entry.
+    if (page.url() !== HOME) await page.goBack();
     await expect(page).toHaveURL(HOME);
     await expect.poll(() => state(page), { timeout: 5000 }).toBe('idle');
     await page.waitForTimeout(1500);
@@ -93,10 +95,10 @@ test.describe('cave curtain', () => {
     await page.goto(HOME);
     await delayTarget(page, 2600);
     await navLink(page).click();
-    const status = page.getByRole('status').filter({ hasText: /./ });
-    await expect(status).toHaveText('Səhifə yüklənir…', { timeout: 2500 });
+    const status = page.getByRole('status').filter({ hasText: 'Səhifə yüklənir…' });
+    await expect(status).toBeVisible({ timeout: 2500 });
     expect(await state(page)).not.toBe('closing');
-    await expect(page.getByRole('status').first()).toHaveText('', { timeout: 5000 });
+    await expect(status).toHaveCount(0, { timeout: 5000 });
   });
 
   test('traverse (back) resets without animation', async ({ page }) => {

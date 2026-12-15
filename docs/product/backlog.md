@@ -76,6 +76,8 @@ Visual design review (ui-ux-designer, real browser) is part of verification for 
 
 ## M3 — Search and discovery
 
+> **Owner decision 2026-12-15:** M3 moves to the END of the plan (after M4–M11 core), and search will be built directly as RAG-based search (AI search is now authorized for that milestone; ADR-007 seam). The S3.1 Postgres-trigram AC below is superseded by that decision when M3 is planned. Immediate priority: a presentable initial site design.
+
 **E5 Search**
 - **S3.1 Search API and page.** AC: query 1–100 chars; matches name/description/attributes/category/SKU; `hediyye` finds `hədiyyə`; one-letter typos in words of ≥ 5 letters still match (trigram similarity threshold, tuned on seed data); results ranked; `noindex`; zero-result page suggests categories; rate-limited. ADR-022: `en` site searches `en` + `az` documents (best row per item, `en` boost); `hediyye` also matches on `/en`; reindex covers all locales.
 - **S3.2 Suggestions.** AC: ≤ 8 suggestions within p95 150 ms on seed data; keyboard accessible combobox.

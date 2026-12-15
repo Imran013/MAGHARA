@@ -170,7 +170,9 @@ export interface CreateStaffInput {
 }
 
 let counter = 0;
-export const uniqueEmail = (prefix = 'staff') => `${prefix}${++counter}@example.invalid`;
+// Per-process run id: a persistent PostgreSQL test DB keeps rows between runs, so a bare counter collides.
+const runId = Math.random().toString(36).slice(2, 8);
+export const uniqueEmail = (prefix = 'staff') => `${prefix}${runId}-${++counter}@example.invalid`;
 
 /** Inserts a staff user directly (tests only; production creates staff through the CLIs). */
 export async function createStaff(
