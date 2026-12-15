@@ -8,8 +8,9 @@ export const TEAM_AGENTS = new Set([
   'frontend-engineer', 'backend-engineer', 'ai-engineer', 'database-administrator',
   'devops-engineer', 'security-engineer', 'qa-engineer', 'code-reviewer',
   'seo-engineer', 'documentation-agent',
+  'mobile-engineer', 'ios-engineer', 'android-engineer', 'mobile-qa-engineer',
 ]);
-export const VERIFIERS = new Set(['qa-engineer', 'code-reviewer', 'security-engineer']);
+export const VERIFIERS = new Set(['qa-engineer', 'mobile-qa-engineer', 'code-reviewer', 'security-engineer']);
 export const STATUSES = new Set(['todo', 'in_progress', 'in_review', 'changes_requested', 'verified', 'done', 'blocked']);
 
 export function paths(root) {
@@ -24,6 +25,72 @@ export function paths(root) {
     tasks: path.join(team, 'tasks'),
     skills: path.join(root, '.claude', 'skills'),
   };
+}
+
+// Claude preloads the full body of every frontmatter skill. Expose names only until needed.
+export function roleSkills(root, role) {
+  const policy = readJson(path.join(root, '.claude', 'hooks', 'skill-policy.json'), {});
+  const row = policy?.[role];
+  if (!Array.isArray(row?.team) || !Array.isArray(row.project)) return [];
+  return [...row.team, ...row.project];
+}
+
+const lessonAreas = {
+  'frontend-engineer': ['frontend'], 'backend-engineer': ['backend'], 'database-administrator': ['database'],
+  'security-engineer': ['security'], 'devops-engineer': ['devops'], 'ui-ux-designer': ['design', 'ux', 'frontend'],
+  'mobile-engineer': ['mobile'], 'ios-engineer': ['ios', 'mobile'], 'android-engineer': ['android', 'mobile'],
+  'mobile-qa-engineer': ['qa', 'mobile', 'ios', 'android'], 'qa-engineer': ['qa'], 'ai-engineer': ['ai'],
+  'seo-engineer': ['seo'], 'documentation-agent': ['documentation'], 'prompt-engineer': ['prompt', 'ai'],
+  'software-architect': ['architecture'],
+};
+
+// Could an owned path and a lesson glob name the same file? Heuristic: regex test when one side is
+// literal, otherwise the literal head and tail must be compatible. [slug] is literal on both sides.
+function pathsOverlap(a, b) {
+  const wild = /[*?{]/;
+  // Three or more star runs can backtrack for seconds; those fall through to the head/tail check.
+  const safe = g => (g.match(/\*+/g) || []).length <= 2;
+  if (!wild.test(a) && safe(b)) return globToRegex(b, { literalBrackets: true }).test(a);
+  if (!wild.test(b) && safe(a)) return globToRegex(a, { literalBrackets: true }).test(b);
+  const head = g => g.split(wild)[0];
+  const tail = g => g.split(/[*?}]/).pop().replace(/^\//, '');
+  const fits = (x, y, end) => x[end](y) || y[end](x);
+  return fits(head(a), head(b), 'startsWith') && fits(tail(a), tail(b), 'endsWith');
+}
+
+// Match the existing Markdown index, not lesson bodies. Never inject free text from the index.
+// Order: critical lessons of the role's area, then title matches, then path overlap with owned_paths.
+export function relatedLessons(skills, role, task = {}) {
+  const words = s => new Set(s.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter(w => !/^(the|and|for|with|from|not|must|this|that|are)$/.test(w)));
+  const terms = words(String(task.title || ''));
+  const owned = (task.owned || []).map(String).filter(p => p.length <= 200).flatMap(p => expandBraces(p)).slice(0, 64);
+  // Verifiers check another role's work, so that role's areas decide what applies.
+  // hasOwn: an owner such as `constructor` must not reach Object.prototype.
+  const areasOf = k => (Object.hasOwn(lessonAreas, k) ? lessonAreas[k] : undefined);
+  const own = VERIFIERS.has(role) ? [...(areasOf(task.owner) || []), ...(areasOf(role) || [])] : areasOf(role);
+  const critical = VERIFIERS.has(role) ? areasOf(task.owner) || areasOf(role) : areasOf(role);
+  let text;
+  try { text = fs.readFileSync(path.join(skills, 'knowledge-shared', 'INDEX.md'), 'utf8'); } catch { return []; }
+  const matches = [];
+  for (const line of text.split('\n')) {
+    if (line.length > 1000) continue;
+    // A pipe inside a backtick span (`||`) is text, not a column separator.
+    const cells = line.replace(/`[^`]*`/g, s => s.replaceAll('|', ' ')).split('|').map(s => s.trim());
+    const [, id, topic, areas, , , , status, applies = '', level = ''] = cells;
+    if (!/^LES-\d+$/.test(id) || status !== 'active') continue;
+    const tags = areas.split(/,\s*/);
+    const direct = !own?.length || tags.some(t => own.includes(t));
+    if (!direct && !tags.some(t => t === 'shared' || t === 'process')) continue;
+    const must = level === 'critical' && !!critical && tags.some(t => critical.includes(t));
+    const score = [...words(topic)].filter(w => terms.has(w)).length;
+    // Deepest matching glob wins ties: a narrow lesson beats a `src/**` one.
+    let depth = 0;
+    for (const g of applies.split(/,\s*/).filter(g => g && g.length <= 200))
+      if (owned.some(p => pathsOverlap(p, g))) depth = Math.max(depth, g.split(/[*?]/)[0].length + 1);
+    if (must || score >= 2 || depth) matches.push({ id, must, title: score >= 2 ? score : 0, depth, direct, n: +id.slice(4) });
+  }
+  matches.sort((a, b) => b.must - a.must || b.direct - a.direct || b.title - a.title || b.depth - a.depth || (a.depth ? b.n - a.n : 0));
+  return [...new Set(matches.map(m => m.id))].slice(0, 3);
 }
 
 // ---------- sanitizing ----------

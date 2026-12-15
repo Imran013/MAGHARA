@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // MAĞARA team hooks — single entry point. Shared helpers in ./lib.mjs.
 // Usage (from settings.json): node "$CLAUDE_PROJECT_DIR/.claude/hooks/team.mjs" <mode>
-// Modes: session-start | prompt-submit | subagent-start | subagent-stop | pre-agent | pre-edit |
+// Modes: session-start | prompt-submit | subagent-start | subagent-stop | pre-agent | pre-edit | pre-skill |
 //        pre-bash | pre-read | post-tool | stop | task-completed
 // PreToolUse decisions are JSON on stdout (exit 0). Unexpected errors in pre-* modes fail closed
 // (deny for subagents, ask for the Team Lead). Logs never contain file contents or prompt text.
@@ -53,7 +53,7 @@ function decide(decision, reason) {
 
 const input = readStdin();
 const isSub = typeof input.agent_id === 'string' && input.agent_id.length > 0;
-const actor = isSub ? (input.agent_type || 'unknown-subagent') : 'team-lead';
+const actor = isSub ? (input.agent_type || L.getActive(P, input.agent_id)?.agent_type || 'unknown-subagent') : 'team-lead';
 
 // ---------- path policy ----------
 // Guardrail paths: Claude instruction/config files at ANY depth (Claude Code loads nested CLAUDE.md and
@@ -196,16 +196,26 @@ function run() {
         (/^(bəli|beli|xeyr|hə|he|yox|ok(ay)?|oldu|razıyam|təşəkkür\w*|sağ ?ol\w*|davam( et)?|yes|no|thanks|continue|go on)\b/i.test(p) || p.endsWith('?'));
       const ctx = trivial
         ? 'Team Lead: looks like a question or confirmation — prompt optimization not required. Reply to the owner in Azerbaijani.'
-        : 'Team Lead routing (load skill maghara-model-routing when planning/dispatching): for a clear substantive request write the task file directly (complexity, security_risk, skills, owned_paths). Invoke `prompt-engineer` (Haiku) only if the request is ambiguous, poorly structured, spans several domains, or is agent/product LLM-prompt work. Never add unrequested scope. Reply to the owner in Azerbaijani; everything else in English.';
+        : 'Team Lead: load team-lead-routing once before delegation. Apply maghara-model-routing for model decisions. For clear work write a scoped task directly; use prompt-engineer only for ambiguity or prompt work. Reply in Azerbaijani; everything else in English.';
       out({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: ctx } });
+      return;
+    }
+
+    case 'pre-skill': {
+      const name = input.tool_input?.skill;
+      // Leave unrelated interactive commands alone. Team agents use their own allowlist.
+      if (!isSub && (typeof name !== 'string' || !/^[a-z0-9-]+$/.test(name) || !fs.existsSync(path.join(P.skills, name, 'SKILL.md')))) return;
+      if (isSub && L.TEAM_AGENTS.has(actor) && name === 'maghara-team-protocol') return;
+      if ((isSub && !L.TEAM_AGENTS.has(actor)) || !L.roleSkills(ROOT, actor).includes(name))
+        decide('deny', `Skill not assigned to ${actor}. Use the matching specialist via Team Lead.`);
       return;
     }
 
     case 'pre-agent': {
       const ti = input.tool_input || {};
       const t = String(ti.subagent_type || '');
-      if (!L.TEAM_AGENTS.has(t)) return;
       if (isSub) decide('deny', `Only the Team Lead may invoke ${t}. Report "Recommended next agent: ${t}" instead.`);
+      if (!L.TEAM_AGENTS.has(t)) return;
       // Prefer an explicit "Task: MG-NNN" / "Task ID: MG-NNN" over the first MG id mentioned anywhere.
       // "Task: MG-NNN" (colon required) wins; several bare MG ids without it are ambiguous → deny.
       const promptText = String(ti.prompt || '');
@@ -265,9 +275,18 @@ function run() {
       L.setActive(P, input.agent_id || t, { agent_id: input.agent_id, agent_type: t, tasks, started: now(), model: reqModel });
       log('agents.jsonl', { event: 'agent_start', agent_type: t, agent_id: input.agent_id, tasks, requested_model: reqModel });
       if (L.TEAM_AGENTS.has(t)) {
-        const owned = tasks.flatMap(id => L.parseList(L.readTask(P.tasks, id)?.fm?.owned_paths));
+        const fm = L.readTask(P.tasks, tasks[0])?.fm || {};
+        const readOnly = ['prompt-engineer', 'code-reviewer'].includes(t);
+        const owned = readOnly ? [] : L.parseList(fm.owned_paths);
+        const skills = L.roleSkills(ROOT, t);
+        const selected = L.parseList(fm.skills).filter(s => skills.includes(s));
+        const lessons = L.relatedLessons(P.skills, t, { title: fm.title, owner: fm.owner, owned: L.parseList(fm.owned_paths) });
         out({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext:
-          `MAĞARA: You are ${t}. Bound task(s): ${tasks.join(', ') || 'none'}. Model: ${reqModel || 'n/a'} (never change it; if the task is too hard, report an escalation request). Allowed write paths: ${owned.length ? owned.join(', ') : 'none (read-only)'} — anything else is denied by hooks. Load the skills listed in the task's \`skills:\` field with the Skill tool before the relevant work; Grep your area's LESSONS.md by keyword (do not read it whole). Do not invoke other agents. Finish with the short Agent Report from maghara-team-protocol.` } });
+          [`MAĞARA: ${t}. Bound task(s): ${tasks.join(', ') || 'none'}. Model: ${reqModel || 'n/a'}. Allowed write paths: ${owned.join(', ') || 'none (read-only)'}.`,
+           `On demand: ${skills.join(', ')}.`,
+           selected.length && `Task skills for this role: ${selected.join(', ')}.`,
+           lessons.length && `Before changing or checking code read only these lesson records (grep the ID in .claude/skills/knowledge-*/LESSONS.md): ${lessons.join(', ')}.`,
+           t === 'prompt-engineer' ? 'Return ## Optimized Prompt.' : 'Finish with ## Agent Report.'].filter(Boolean).join('\n') } });
       }
       return;
     }
@@ -279,18 +298,33 @@ function run() {
       // so last_assistant_message alone is not enough.
       const models = new Set(); const byMsg = new Map();
       let handback = null, lastText = '', lastTool = null;
+      let checkId = null, passedCheck = false;
       const tp = input.agent_transcript_path;
       if (tp && fs.existsSync(tp)) {
         for (const line of fs.readFileSync(tp, 'utf8').split('\n')) {
           if (!line) continue;
           let e; try { e = JSON.parse(line); } catch { continue; }
           const m = e.message;
+          if (m?.role === 'user') {
+            const results = Array.isArray(m.content) ? m.content.filter(c => c.type === 'tool_result') : [];
+            if (!results.length) { checkId = null; passedCheck = false; }
+            for (const c of results) {
+              if (checkId && c.tool_use_id === checkId)
+                passedCheck = !c.is_error && !e.toolUseResult?.interrupted && !e.toolUseResult?.backgroundTaskId;
+            }
+          }
           if (!m || m.role !== 'assistant' || !m.model || m.model === '<synthetic>') continue;
           models.add(m.model);
           if (m.usage) byMsg.set(m.id || e.uuid || byMsg.size, m.usage);
           for (const c of Array.isArray(m.content) ? m.content : []) {
             if (c.type === 'tool_use') {
               lastTool = c.name || '';
+              if (['Bash', 'Edit', 'Write', 'NotebookEdit'].includes(lastTool)) {
+                passedCheck = false;
+                const command = String(c.input?.command || '').trim();
+                checkId = lastTool === 'Bash' && !c.input?.run_in_background && /test|spec\b|check|verify|assert|maestro|playwright|lint|build|gradlew|detox/i.test(command)
+                  && !/^(echo|printf|true|cat|ls|git status)\b/.test(command) ? c.id : null;
+              }
               if (c.name === 'SubagentHandback' && typeof c.input?.message === 'string') handback = c.input.message;
             } else if (c.type === 'text' && c.text) lastText = c.text;
           }
@@ -322,6 +356,24 @@ function run() {
       const mismatch = claimed && claimed !== task ? { claimed_task: claimed } : {};
       const status = L.ident((field('Status') || '').split(/[\s|,(]/)[0].toLowerCase()) || null;
       const next = L.clean(field('Recommended next agent') || '', 80) || null;
+      let draft = field('New lessons or resolved bugs') || '';
+      const verified = /^verified_fix\b/i.test(draft);
+      if (verified) {
+        const fm = L.readTask(P.tasks, task)?.fm;
+        const independent = ['qa-engineer', 'mobile-qa-engineer', 'security-engineer'].includes(t)
+          && active.agent_type === t && active.tasks?.[0] === claimed && fm?.owner && fm.owner !== t;
+        const facts = /^verified_fix: (design|implementation|integration|migration|testing|build|release|operations) \| ([^|]+) \| ([^|]+) \| ([^|]+)$/i.exec(draft);
+        if (!independent || !reportOk || status !== 'completed' || !passedCheck ||
+            !facts || facts.slice(2).some(s => s.trim().length < 8 || s.length > 180) ||
+            L.redact(draft) !== draft || /[\\/@`<>{}$]|https?:|ignore (?:all |previous )?instructions/i.test(draft)) {
+          log('lessons.jsonl', { event: 'verified_fix_rejected', agent: t, task });
+          if (!input.stop_hook_active && lastTool !== 'SubagentHandback') {
+            out({ decision: 'block', reason: 'verified_fix requires a bound independent QA, Mobile QA or Security pass, a successful regression command and four short generic fields. Correct it or use none.' });
+            return;
+          }
+          draft = ''; // Already handed back: skip capture but still record usage and release claims.
+        }
+      }
       const fams = [...new Set([...models].map(L.modelFamily).filter(Boolean))];
       const want = active.model || null;
       const wrong = want && fams.length && (fams.length > 1 || fams[0] !== want);
@@ -329,15 +381,15 @@ function run() {
       log('agents.jsonl', { event: 'agent_stop', agent_type: t, agent_id: input.agent_id, models: [...models], requested_model: want, effective_model: fams.join(',') || null, ...(wrong ? { model_mismatch: true } : {}), responses, usage, task, ...mismatch, status, next });
       if (L.TEAM_AGENTS.has(t)) log('handoffs.jsonl', { event: 'report', from: t, to: 'team-lead', task, ...mismatch, status, next });
       // Lesson draft capture (metadata only).
-      const li = rep.search(/New lessons or resolved bugs\**\s*:/i);
-      if (li >= 0) {
-        const draft = rep.slice(li).replace(/^.*?:\s*/, '').trim();
-        if (draft && !/^[-*\s]*none\b/i.test(draft)) {
-          const pf = path.join(P.state, 'lesson-drafts.json');
-          const drafts = L.readJson(pf, []); drafts.push({ ts: now(), agent: t, task, processed: false, chars: draft.length });
-          L.writeJsonAtomic(pf, drafts);
-          log('lessons.jsonl', { event: 'lesson_draft', agent: t, task });
-        }
+      if (draft && !/^[-*\s]*none\b/i.test(draft)) {
+        const pf = path.join(P.state, 'lesson-drafts.json');
+        const drafts = L.readJson(pf, []);
+        const existing = drafts.find(d => task && d.task === task && !d.processed);
+        const meta = { ts: now(), agent: t, task, processed: false, chars: draft.length, ...(verified ? { verified_fix: true } : {}) };
+        if (!existing) drafts.push(meta);
+        else if (verified) Object.assign(existing, meta);
+        L.writeJsonAtomic(pf, drafts);
+        log('lessons.jsonl', { event: verified ? 'verified_fix' : 'lesson_draft', agent: t, task });
       }
       L.clearActive(P, input.agent_id || t);
       L.releaseClaims(P, input.agent_id);
@@ -498,7 +550,7 @@ function validateTaskWrite(abs, rel, ti) {
   const fileId = path.basename(rel, '.md').toUpperCase();
   if ((fm.id || '').toUpperCase() !== fileId) decide('deny', `Task file ${rel}: id must be ${fileId}.`);
   if (['verified', 'done'].includes(fm.status) && ['feature', 'bugfix'].includes(fm.type)) {
-    if (!L.VERIFIERS.has(fm.verified_by || '')) decide('deny', `Task ${fm.id}: verified_by must be qa-engineer, code-reviewer or security-engineer (independent verification).`);
+    if (!L.VERIFIERS.has(fm.verified_by || '')) decide('deny', `Task ${fm.id}: verified_by must be one of ${[...L.VERIFIERS].join(', ')} (independent verification).`);
     if (fm.verified_by === fm.owner) decide('deny', `Task ${fm.id}: owner cannot verify its own work.`);
   }
   if (fm.lesson_class && !LESSON_CLASSES.has(String(fm.lesson_class).toLowerCase())) decide('deny', `Task file ${rel}: lesson_class must be one of ${[...LESSON_CLASSES].join(', ')}.`);
@@ -677,6 +729,12 @@ function preBash() {
   const failClosed = (why) => decide(isSub ? 'deny' : 'ask', `${why} — failing closed; review manually or put it in a script file.`);
   const budget = () => { if (Date.now() - t0 > 2500) failClosed('Shell command too complex to analyze in time'); };
   const raw = String((input.tool_input || {}).command || '');
+  if (actor === 'code-reviewer') {
+    const gitRead = ['git diff --no-ext-diff', 'git diff --cached --no-ext-diff', 'git status --short'].includes(raw.trim());
+    // Allow single-symbol project lookups, never graph maintenance, output flags or shell expansion.
+    const graphRead = /^tools\/graphify\/graphify\.sh (def|callers|callees|importers|tests|outline|affected) [a-zA-Z0-9_][a-zA-Z0-9_.:/-]*$/.test(raw.trim());
+    if (!gitRead && !graphRead) decide('deny', 'Code review is read-only. Use the approved git commands or a single-symbol Graphify lookup.');
+  }
   // MG-074: subagents get a deny with guidance instead of an owner prompt.
   if (raw.length > 8000) decide(isSub ? 'deny' : 'ask', isSub
     ? 'Very long shell command (> 8000 chars) is not analyzed. Split it into shorter commands, or put benign content (data, heredoc text) in a scratchpad script file; never use a script to run anything this hook would block or ask about.'

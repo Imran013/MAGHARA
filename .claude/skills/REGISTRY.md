@@ -1,10 +1,10 @@
 # MAĞARA Skill Registry
 
-Maintained by the Skills Engineer. Last update: 2026-12-08 (MG-017).
-Agent assignments are defined in `docs/team/agent-skill-matrix.md` (P = preload in agent frontmatter, O = on-demand).
+Maintained by the Skills Engineer. Last update: 2026-12-15 (AI Team sync).
+Agent assignments are defined in `.claude/hooks/skill-policy.json` and documented in `docs/team/agent-skill-matrix.md`.
 
 Rules:
-- Upstream skills are copied verbatim; each has a `.upstream` file (source, path, commit, license, install date). Where the upstream skill directory had no license file, the repository root license was added as `UPSTREAM-LICENSE`. Never edit upstream files; project additions go into custom or `knowledge-*` skills.
+- `.upstream` records the pinned source and adaptations. Preserve licenses, original guides and references; short entry points are local adaptations. Only Skills Engineer updates pinned content after review.
 - Custom, knowledge, and protocol skills have no `.upstream` file.
 - Update this file whenever a skill is added, removed, upgraded (new commit), or reassigned.
 
@@ -12,92 +12,112 @@ Rules:
 
 ### Upstream (19)
 
-| Name | Source | Commit | License | Purpose | Agents |
-|---|---|---|---|---|---|
-| frontend-design | [anthropics/skills](https://github.com/anthropics/skills) `skills/frontend-design` | c82f95bc9d46711013adb11f692bcd915f559ce0 | Apache-2.0 | Intentional, non-templated visual design: token plan, typography, layout, restraint, UI copy | ui-ux-designer (P), frontend-engineer (O) |
-| webapp-testing | [anthropics/skills](https://github.com/anthropics/skills) `skills/webapp-testing` | c82f95bc9d46711013adb11f692bcd915f559ce0 | Apache-2.0 | Browser verification of local web apps with Playwright (Python); `scripts/with_server.py` manages local servers | qa-engineer (P), frontend-engineer (O) |
-| performance | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) `skills/performance` | afa8da942115f2961fdbfa80807ea0b232ff6c00 | MIT | Evidence-led web performance: budgets, critical path, images, fonts, caching, runtime, third parties | frontend-engineer (O), seo-engineer (O), qa-engineer (O) |
-| core-web-vitals | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) `skills/core-web-vitals` | afa8da942115f2961fdbfa80807ea0b232ff6c00 | MIT | LCP/INP/CLS diagnosis and fixes with field + lab data (references `performance/references/MEASUREMENT.md`; keep both installed) | frontend-engineer (O), seo-engineer (O), qa-engineer (O) |
-| accessibility | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) `skills/accessibility` | afa8da942115f2961fdbfa80807ea0b232ff6c00 | MIT | WCAG 2.2 audit and remediation patterns | ui-ux-designer (P), frontend-engineer (O), qa-engineer (O), code-reviewer (O) |
-| seo | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) `skills/seo` | afa8da942115f2961fdbfa80807ea0b232ff6c00 | MIT | Technical/on-page SEO, structured data, sitemaps, AI discoverability | seo-engineer (P) |
-| web-design-guidelines | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) `skills/web-design-guidelines` | 5a37a6329fbad3666c3207392a6a7c0110e92efb | MIT (declared in repo README; no license file upstream) | UI code review checklist (a11y, focus, forms, motion, content, i18n); rules bundled and pinned (SHA-256 verified), no network fetch | ui-ux-designer (O), frontend-engineer (O), code-reviewer (O) |
-| responsive-design | [wshobson/agents](https://github.com/wshobson/agents) `plugins/ui-design/skills/responsive-design` | e66c24f24d475dff3d34cc3042038b4003ced44e | MIT | Mobile-first layouts, container queries, fluid type, breakpoint strategy (CSS-level, framework-neutral) | frontend-engineer (P), ui-ux-designer (O) |
-| owasp-security | [agamm/claude-code-owasp](https://github.com/agamm/claude-code-owasp) `.claude/skills/owasp-security` | 1ae29cb22518560e3625d77f2ae64f61647d9201 | MIT | Security review + secure implementation: OWASP Top 10:2025, ASVS 5.0, LLM Top 10 (2026), Agentic Top 10, config/supply chain, 20+ languages | security-engineer (P), code-reviewer (O), backend-engineer (O), ai-engineer (O), devops-engineer (O), database-administrator (O) |
-| security-threat-model | [openai/skills](https://github.com/openai/skills) `skills/.curated/security-threat-model` | 49f948faa9258a0c61caceaf225e179651397431 | Apache-2.0 | Repository-grounded threat modeling (trust boundaries, abuse paths, mitigations) | security-engineer (O), software-architect (O) |
-| find-bugs | [getsentry/skills](https://github.com/getsentry/skills) `skills/find-bugs` | a582c51ee29d0f35e6ac321340796f77d43da733 | Apache-2.0 | Structured diff review for bugs and security issues with pre-conclusion audit (uses `git`/`gh` to get the diff) | code-reviewer (P), security-engineer (O) |
-| skill-scanner | [getsentry/skills](https://github.com/getsentry/skills) `skills/skill-scanner` | a582c51ee29d0f35e6ac321340796f77d43da733 | Apache-2.0 | Security vetting of third-party skills (static scan script + manual review phases) | skills-engineer (P), security-engineer (O) |
-| prompt-optimizer | [getsentry/skills](https://github.com/getsentry/skills) `skills/prompt-optimizer` | a582c51ee29d0f35e6ac321340796f77d43da733 | Apache-2.0 | Eval-driven creation/optimization of system, agent, and product LLM prompts; model-family adapters | prompt-engineer (P), ai-engineer (O) |
-| systematic-debugging | [obra/superpowers](https://github.com/obra/superpowers) `skills/systematic-debugging` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Root-cause-first debugging process (4 phases), tracing, defense-in-depth | all implementers + qa-engineer (O) |
-| test-driven-development | [obra/superpowers](https://github.com/obra/superpowers) `skills/test-driven-development` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Red-green-refactor discipline; writing tests that catch real breaks | frontend-engineer (P), backend-engineer (P), ai-engineer (O), qa-engineer (O), database-administrator (O) |
-| verification-before-completion | [obra/superpowers](https://github.com/obra/superpowers) `skills/verification-before-completion` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Evidence before completion claims; applies to agent reports | team-lead, all implementers (P), qa-engineer (P) |
-| receiving-code-review | [obra/superpowers](https://github.com/obra/superpowers) `skills/receiving-code-review` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Technically rigorous handling of review feedback (status `changes_requested`) | implementers (O) |
-| dispatching-parallel-agents | [obra/superpowers](https://github.com/obra/superpowers) `skills/dispatching-parallel-agents` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Splitting independent work across parallel agents with precise context | team-lead only |
-| property-based-testing | [trailofbits/skills](https://github.com/trailofbits/skills) `plugins/property-based-testing/skills/property-based-testing` | 149d7b21f4067765b82e67029730b42d228ef4b4 | CC-BY-SA-4.0 | Property-based tests (roundtrip, idempotence, invariants) — useful for normalization, tokenization, ranking, serialization | qa-engineer (O), backend-engineer (O), ai-engineer (O) |
+| Name | Source | Commit | License | Purpose |
+|---|---|---|---|---|
+| frontend-design | [anthropics/skills](https://github.com/anthropics/skills) `skills/frontend-design` | c82f95bc9d46711013adb11f692bcd915f559ce0 | Apache-2.0 | Intentional, non-templated visual design: token plan, typography, layout, restraint, UI copy |
+| webapp-testing | [anthropics/skills](https://github.com/anthropics/skills) `skills/webapp-testing` | c82f95bc9d46711013adb11f692bcd915f559ce0 | Apache-2.0 | Browser verification of local web apps with Playwright (Python); `scripts/with_server.py` manages local servers |
+| performance | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) `skills/performance` | afa8da942115f2961fdbfa80807ea0b232ff6c00 | MIT | Evidence-led web performance: budgets, critical path, images, fonts, caching, runtime, third parties |
+| core-web-vitals | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) `skills/core-web-vitals` | afa8da942115f2961fdbfa80807ea0b232ff6c00 | MIT | LCP/INP/CLS diagnosis and fixes with field + lab data (references `performance/references/MEASUREMENT.md`; keep both installed) |
+| accessibility | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) `skills/accessibility` | afa8da942115f2961fdbfa80807ea0b232ff6c00 | MIT | WCAG 2.2 audit and remediation patterns |
+| seo | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) `skills/seo` | afa8da942115f2961fdbfa80807ea0b232ff6c00 | MIT | Technical/on-page SEO, structured data, sitemaps, AI discoverability |
+| web-design-guidelines | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) `skills/web-design-guidelines` | 5a37a6329fbad3666c3207392a6a7c0110e92efb | MIT (declared in repo README; no license file upstream) | UI code review checklist (a11y, focus, forms, motion, content, i18n); rules bundled and pinned (SHA-256 verified), no network fetch |
+| responsive-design | [wshobson/agents](https://github.com/wshobson/agents) `plugins/ui-design/skills/responsive-design` | e66c24f24d475dff3d34cc3042038b4003ced44e | MIT | Mobile-first layouts, container queries, fluid type, breakpoint strategy (CSS-level, framework-neutral) |
+| owasp-security | [agamm/claude-code-owasp](https://github.com/agamm/claude-code-owasp) `.claude/skills/owasp-security` | 1ae29cb22518560e3625d77f2ae64f61647d9201 | MIT | Security review + secure implementation: OWASP Top 10:2025, ASVS 5.0, LLM Top 10 (2026), Agentic Top 10, config/supply chain, 20+ languages |
+| security-threat-model | [openai/skills](https://github.com/openai/skills) `skills/.curated/security-threat-model` | 49f948faa9258a0c61caceaf225e179651397431 | Apache-2.0 | Repository-grounded threat modeling (trust boundaries, abuse paths, mitigations) |
+| find-bugs | [getsentry/skills](https://github.com/getsentry/skills) `skills/find-bugs` | a582c51ee29d0f35e6ac321340796f77d43da733 | Apache-2.0 | Structured diff review for bugs and security issues with pre-conclusion audit (uses `git`/`gh` to get the diff) |
+| skill-scanner | [getsentry/skills](https://github.com/getsentry/skills) `skills/skill-scanner` | a582c51ee29d0f35e6ac321340796f77d43da733 | Apache-2.0 | Security vetting of third-party skills (static scan script + manual review phases) |
+| prompt-optimizer | [getsentry/skills](https://github.com/getsentry/skills) `skills/prompt-optimizer` | a582c51ee29d0f35e6ac321340796f77d43da733 | Apache-2.0 | Eval-driven creation/optimization of system, agent, and product LLM prompts; model-family adapters |
+| systematic-debugging | [obra/superpowers](https://github.com/obra/superpowers) `skills/systematic-debugging` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Root-cause-first debugging process (4 phases), tracing, defense-in-depth |
+| test-driven-development | [obra/superpowers](https://github.com/obra/superpowers) `skills/test-driven-development` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Red-green-refactor discipline; writing tests that catch real breaks |
+| verification-before-completion | [obra/superpowers](https://github.com/obra/superpowers) `skills/verification-before-completion` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Evidence before completion claims; applies to agent reports |
+| receiving-code-review | [obra/superpowers](https://github.com/obra/superpowers) `skills/receiving-code-review` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Technically rigorous handling of review feedback (status `changes_requested`) |
+| dispatching-parallel-agents | [obra/superpowers](https://github.com/obra/superpowers) `skills/dispatching-parallel-agents` | 22f0b463e7a5e579904dd6211a520321035526f7 | MIT | Splitting independent work across parallel agents with precise context |
+| property-based-testing | [trailofbits/skills](https://github.com/trailofbits/skills) `plugins/property-based-testing/skills/property-based-testing` | 149d7b21f4067765b82e67029730b42d228ef4b4 | CC-BY-SA-4.0 | Property-based tests (roundtrip, idempotence, invariants) — useful for normalization, tokenization, ranking, serialization |
 
 Notes on upstream skills:
 - obra/superpowers skills reference sibling skills as `superpowers:<name>`; in this project those resolve to the identically named local skills (`test-driven-development`, `verification-before-completion`). References to `superpowers:writing-skills` point to a skill that is intentionally not installed.
-- skill-scanner: its SKILL.md text contains the literal sequence ``!`command` `` while documenting load-time command syntax. If the harness expands it, it can only run the no-op shell builtin `command`. Its `scripts/scan_skill.py` is read-only (stdout JSON) and needs `pyyaml` (via `uv run`, which downloads it from PyPI); if unavailable, use the manual phases.
+- skill-scanner: its GUIDE.md text contains the literal sequence ``!`command` `` while documenting load-time command syntax. If the harness expands it, it can only run the no-op shell builtin `command`. Its `scripts/scan_skill.py` is read-only (stdout JSON) and needs `pyyaml` (via `uv run`, which downloads it from PyPI); if unavailable, use the manual phases.
 - webapp-testing: example scripts write screenshots to `/tmp` and `/mnt/user-data/outputs`; agents must write artifacts to the session scratchpad or a project-owned path instead. Requires Python Playwright (to be installed only after the test tooling decision).
 - find-bugs: Phase 1 uses `gh repo view` to find the default branch; with no GitHub remote, use `git diff main...HEAD`.
 - owasp-security: version claims verified on 2026-12-07 (OWASP LLM Top 10 2026 edition, published Aug 2026, LLM01–LLM05 order matches the OWASP GenAI project README).
 
-### Upstream, unmodified (4) — ponytail, MG-067
+### Pinned guides (4) — ponytail, MG-067
 
-| Name | Source | Commit | License | Purpose | Agents |
-|---|---|---|---|---|---|
-| ponytail | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) tag v5.3.3 `skills/ponytail/SKILL.md` (blob d64edd32265ba21cbf5270158f04e97d96925f27) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | Trim unrequested extras while building | backend-engineer, frontend-engineer, software-architect, database-administrator, devops-engineer (P) |
-| ponytail-review | same, `skills/ponytail-review/SKILL.md` (blob a50e3ac6ded6fccc9edae34ce37877bbce11e3fa) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | Review a diff for over-engineering | code-reviewer (P) |
-| ponytail-audit | same, `skills/ponytail-audit/SKILL.md` (blob ff9a95480700600fe2664d2d0906a4d750b2da0b) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | Audit for simplification opportunities | code-reviewer, software-architect (P) |
-| ponytail-debt | same, `skills/ponytail-debt/SKILL.md` (blob 3124f520a65d2a4fa75a2f5db6225c38ebdb8620) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | List `shortcut:` debt (read-only git grep) | code-reviewer (P) |
+| Name | Source | Commit | License | Purpose |
+|---|---|---|---|---|
+| ponytail | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) tag v5.3.3 `skills/ponytail/SKILL.md` (blob d64edd32265ba21cbf5270158f04e97d96925f27) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | Trim unrequested extras while building |
+| ponytail-review | same, `skills/ponytail-review/SKILL.md` (blob a50e3ac6ded6fccc9edae34ce37877bbce11e3fa) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | Review a diff for over-engineering |
+| ponytail-audit | same, `skills/ponytail-audit/SKILL.md` (blob ff9a95480700600fe2664d2d0906a4d750b2da0b) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | Audit for simplification opportunities |
+| ponytail-debt | same, `skills/ponytail-debt/SKILL.md` (blob 3124f520a65d2a4fa75a2f5db6225c38ebdb8620) | 7801d061243d7b753bad0e0b3c057cd250b11755 | MIT | List `shortcut:` debt (read-only git grep) |
 
-Notes: skills-only install; upstream plugin, hooks, band webhook, config writes and commands are NOT installed. Each skill dir holds SKILL.md (byte-identical, verified by `git hash-object`) plus upstream MIT `LICENSE`. No auto-update; upgrade = re-vet + new pin. `ponytail-gain` and `ponytail-help` deliberately skipped (describe plugin mechanics absent here). Local rules: custom skill `maghara-ponytail-precedence` (preloaded wherever any ponytail* skill is; ponytail loses every conflict). Security verdict: MG-067 (approve with conditions).
+Notes: skills-only install; upstream plugin, hooks, band webhook, config writes and commands are NOT installed. Each skill dir holds a compact SKILL.md, GUIDE.md plus upstream MIT `LICENSE`. No auto-update; upgrade = re-vet + new pin. `ponytail-gain` and `ponytail-help` deliberately skipped (describe plugin mechanics absent here). Local rules: custom skill `maghara-ponytail-precedence` (required with each ponytail skill; ponytail loses every conflict). Security verdict: MG-067 (approve with conditions).
 
 ### Upstream derivative (1) — modified copy, MG-066
 
-| Name | Source | Commit | License | Purpose | Agents |
-|---|---|---|---|---|---|
-| graphify | [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) tag v0.9.129 (`graphify/skill.md`, PyPI graphifyy 0.9.129) | 10e7522ede1b4ddd1421bdc6c710988dfe9bc35a | Apache-2.0 | Query the local repo code knowledge graph (def/callers/importers/affected/query) via the guarded wrapper `tools/graphify/graphify.sh`; install, clone/add/watch, hook and subagent flows removed (see `.claude/skills/graphify/UPSTREAM.md`). Tool and MCP/hook sources: `tools/graphify/`. Security conditions C1-C10 in MG-066. | software-architect, backend-engineer, code-reviewer, security-engineer, qa-engineer, database-administrator (P) |
+| Name | Source | Commit | License | Purpose |
+|---|---|---|---|---|
+| graphify | [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) tag v0.9.129 (`graphify/skill.md`, PyPI graphifyy 0.9.129) | 10e7522ede1b4ddd1421bdc6c710988dfe9bc35a | Apache-2.0 | Query the local repo code knowledge graph (def/callers/importers/affected/query) via the guarded wrapper `tools/graphify/graphify.sh`; install, clone/add/watch, hook and subagent flows removed (see `.claude/skills/graphify/UPSTREAM.md`). Tool and MCP/hook sources: `tools/graphify/`. Security conditions C1-C10 in MG-066. |
 
-### Custom (16 + project context)
+### Custom (17)
 
-| Name | Type | Purpose | Agents |
-|---|---|---|---|
-| prompt-request-optimization | custom | Azerbaijani/mixed-language owner requests → English task prompts with scope, testable acceptance criteria, ambiguity glossary | prompt-engineer (P), team-lead (O) |
-| rag-retrieval-engineering | custom | Vendor-neutral RAG pipeline rules: chunking, embeddings versioning, true hybrid retrieval + RRF, reranking, ACL filtering, grounding/citations, Azerbaijani text handling | ai-engineer (P), database-administrator (O), software-architect (O), code-reviewer (O) |
-| rag-evaluation | custom | Golden sets, retrieval/generation metrics, LLM-as-judge calibration, regression gates, online signals | ai-engineer (P), qa-engineer (O), prompt-engineer (O) |
-| database-engineering-practices | custom | Engine-agnostic schema, constraints, expand/contract migrations, plan-driven indexing, transactions, vector storage, backup/restore drills | database-administrator (P), backend-engineer (O), devops-engineer (O), software-architect (O), code-reviewer (O) |
-| api-design-standards | custom | HTTP API contract rules: RFC 9457 errors, cursor pagination, idempotency keys, versioning, rate limits, tracing, SSE streaming for AI answers | backend-engineer (P), frontend-engineer (O), ai-engineer (O), software-architect (O), code-reviewer (O), security-engineer (O), documentation-agent (O) |
-| delivery-pipeline-baseline | custom | Platform-agnostic Docker hardening, CI stages/gates, artifact promotion, secrets, migration ordering, rollout/rollback, observability minimum | devops-engineer (P), security-engineer (O), software-architect (O) |
-| seo-search-site | custom | SEO specific to search-centric sites: internal search/facet indexation, curated landing pages, rendering, hreflang, AI crawler policy | seo-engineer (P) |
-| documentation-conventions | custom | Doc types and locations (Diátaxis), required sections, style, docs definition-of-done | documentation-agent (P), software-architect (O) |
-| nextjs-app-router | custom (stack) | Next.js 16.5 App Router rules: RSC boundaries, proxy.ts, thin route handlers, Cache Components, CSP nonce, instrumentation.ts, no Server Actions. Source: nextjs.org/docs | frontend-engineer (P), backend-engineer (P), code-reviewer (O), qa-engineer (O) |
-| drizzle-postgres | custom (stack) | Drizzle 0.45 / drizzle-kit 0.31 / PG 18 / PGlite 0.6: schema, queries, transactions, reviewed migrations, driver factory. Source: orm.drizzle.team, pglite.dev | database-administrator (P), backend-engineer (P), code-reviewer (O) |
-| typescript-strict-zod | custom (stack) | TS 6.0 strict config, Zod 4.6 contract schemas, RFC 9457 mapping, zod-openapi 6. Source: zod.dev, typescriptlang.org | backend-engineer (P), frontend-engineer (O), code-reviewer (O) |
-| secure-session-auth | custom (stack) | ADR-005 recipes: hashed session tokens, __Host- cookies, CSRF guard, argon2id, TOTP + recovery codes, enumeration safety, ASVS 5.0 mapping. Source: thecopenhagenbook.com, OWASP | backend-engineer (P), security-engineer (O), code-reviewer (O) |
-| playwright-e2e-ts | custom (stack) | Playwright 1.65 TS suite: config, fixtures, auth state + TOTP, axe, traces, snapshot policy. Source: playwright.dev | qa-engineer (P), frontend-engineer (O) |
-| vitest-pglite-testing | custom (stack) | Vitest 5.1 + PGlite 0.6: template-clone DB, in-process handler tests, TEST_DATABASE_URL switch, fast-check, coverage. Source: vitest.dev, pglite.dev | backend-engineer (P), qa-engineer (P), database-administrator (O) |
-| react-aria-components | custom (stack) | RAC 1.23 patterns with CSS Modules + tokens: combobox, dialog, menu, tabs, DnD reorder, forms. Source: react-aria docs | frontend-engineer (P), ui-ux-designer (O) |
-| maghara-project-context | custom (context) | Living record of project decisions; `DECISIONS.md` ADR log (empty; no stack chosen) | team-lead, prompt-engineer (P), software-architect (P), documentation-agent (O) |
-| maghara-ponytail-precedence | custom (policy) | Precedence rules for ponytail skills: team protocol, acceptance criteria, tests, security always win (MG-067) | backend-engineer, frontend-engineer, software-architect, database-administrator, devops-engineer, code-reviewer (P) |
+| Name | Type | Purpose |
+|---|---|---|
+| prompt-request-optimization | custom | Azerbaijani/mixed-language owner requests → English task prompts with scope, testable acceptance criteria, ambiguity glossary |
+| rag-retrieval-engineering | custom | Vendor-neutral RAG pipeline rules: chunking, embeddings versioning, true hybrid retrieval + RRF, reranking, ACL filtering, grounding/citations, Azerbaijani text handling |
+| rag-evaluation | custom | Golden sets, retrieval/generation metrics, LLM-as-judge calibration, regression gates, online signals |
+| database-engineering-practices | custom | Engine-agnostic schema, constraints, expand/contract migrations, plan-driven indexing, transactions, vector storage, backup/restore drills |
+| api-design-standards | custom | HTTP API contract rules: RFC 9457 errors, cursor pagination, idempotency keys, versioning, rate limits, tracing, SSE streaming for AI answers |
+| delivery-pipeline-baseline | custom | Platform-agnostic Docker hardening, CI stages/gates, artifact promotion, secrets, migration ordering, rollout/rollback, observability minimum |
+| seo-search-site | custom | SEO specific to search-centric sites: internal search/facet indexation, curated landing pages, rendering, hreflang, AI crawler policy |
+| documentation-conventions | custom | Doc types and locations (Diátaxis), required sections, style, docs definition-of-done |
+| nextjs-app-router | custom (stack) | Next.js 16.5 App Router rules: RSC boundaries, proxy.ts, thin route handlers, Cache Components, CSP nonce, instrumentation.ts, no Server Actions. Source: nextjs.org/docs |
+| drizzle-postgres | custom (stack) | Drizzle 0.45 / drizzle-kit 0.31 / PG 18 / PGlite 0.6: schema, queries, transactions, reviewed migrations, driver factory. Source: orm.drizzle.team, pglite.dev |
+| typescript-strict-zod | custom (stack) | TS 6.0 strict config, Zod 4.6 contract schemas, RFC 9457 mapping, zod-openapi 6. Source: zod.dev, typescriptlang.org |
+| secure-session-auth | custom (stack) | ADR-005 recipes: hashed session tokens, __Host- cookies, CSRF guard, argon2id, TOTP + recovery codes, enumeration safety, ASVS 5.0 mapping. Source: thecopenhagenbook.com, OWASP |
+| playwright-e2e-ts | custom (stack) | Playwright 1.65 TS suite: config, fixtures, auth state + TOTP, axe, traces, snapshot policy. Source: playwright.dev |
+| vitest-pglite-testing | custom (stack) | Vitest 5.1 + PGlite 0.6: template-clone DB, in-process handler tests, TEST_DATABASE_URL switch, fast-check, coverage. Source: vitest.dev, pglite.dev |
+| react-aria-components | custom (stack) | RAC 1.23 patterns with CSS Modules + tokens: combobox, dialog, menu, tabs, DnD reorder, forms. Source: react-aria docs |
+| maghara-project-context | custom (context) | Living record of project decisions; `DECISIONS.md` ADR log |
+| maghara-ponytail-precedence | custom (policy) | Precedence rules for ponytail skills: team protocol, acceptance criteria, tests, security always win (MG-067) |
 
 ### Knowledge (7) — verified project lessons, `user-invocable: false`
 
-| Name | Area | Agents |
-|---|---|---|
-| knowledge-frontend | UI, client state, styling | frontend-engineer (P), ui-ux-designer (P) |
-| knowledge-backend | API, server logic, integrations | backend-engineer (P) |
-| knowledge-database | schema, migrations, queries, vectors-as-storage | database-administrator (P), backend-engineer (O) |
-| knowledge-ai | RAG, embeddings, retrieval, reranking, prompts, evals | ai-engineer (P), prompt-engineer (O) |
-| knowledge-devops | CI/CD, infra, build, deploy, env | devops-engineer (P) |
-| knowledge-security | vulnerabilities, authN/Z, secrets handling | security-engineer (P) |
-| knowledge-shared | cross-cutting + UX/SEO/QA/review/docs/process; holds `INDEX.md` (next id LES-001) | all agents (P for team-lead, prompt-engineer, skills-engineer, architect, qa, reviewer, seo, docs; O for others) |
+| Name | Area |
+|---|---|
+| knowledge-frontend | UI, client state, styling |
+| knowledge-backend | API, server logic, integrations |
+| knowledge-database | schema, migrations, queries, vectors-as-storage |
+| knowledge-ai | RAG, embeddings, retrieval, reranking, prompts, evals |
+| knowledge-devops | CI/CD, infra, build, deploy, env |
+| knowledge-security | vulnerabilities, authN/Z, secrets handling |
+| knowledge-shared | cross-cutting + UX/SEO/QA/review/docs/process; holds `INDEX.md` |
 
-### Protocol (2) — pre-existing, owned by Team Lead
+### Protocol (3) — pre-existing, owned by Team Lead
 
-| Name | Purpose | Agents |
+| Name | Purpose |
+|---|---|
+| maghara-team-protocol | Task IDs, statuses, ownership, mandatory report, language policy |
+| maghara-lessons-protocol | Lesson lifecycle, routing, record format |
+| maghara-model-routing | Claude model escalation and risk policy |
+
+### AI Team additions (14)
+
+| Skill | Purpose | Source |
 |---|---|---|
-| maghara-team-protocol | Task IDs, statuses, ownership, mandatory report, language policy | all agents (P) |
-| maghara-lessons-protocol | Lesson lifecycle, routing, record format | skills-engineer (P), team-lead; others (O) when drafting/verifying bugfix lessons |
+| android-compose | Adaptive Compose layouts, state restoration and frame drops. | [skills](android-compose/.upstream) · 3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9 · Apache-2.0 |
+| android-test-strategy | Select JVM or device tests for Android behavior. | [skills](android-test-strategy/.upstream) · 3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9 · Apache-2.0 |
+| eas-app-stores | EAS builds, TestFlight and Google Play release checks. | [skills](eas-app-stores/.upstream) · 6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f · MIT |
+| expo-data-fetching | Mobile cache, refresh and offline request states. | [skills](expo-data-fetching/.upstream) · 6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f · MIT |
+| expo-native-ui | Mobile screen layout, gestures and platform controls. | [skills](expo-native-ui/.upstream) · 6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f · MIT |
+| expo-router | Expo Router screens, links and back stacks. | [skills](expo-router/.upstream) · 6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f · MIT |
+| maestro-mobile-testing | Maestro mobile E2E flows and flaky test diagnosis. | [maestro-mobile-testing-skill](maestro-mobile-testing/.upstream) · 0233c6b7f38dceede83d23f6b43c7c2bf3cb1329 · MIT |
+| react-native-best-practices | Profile React Native startup, scrolling and memory. | [agent-skills](react-native-best-practices/.upstream) · 59e9d17446a248b21d86f078fcd0bd2d36db1ca4 · MIT |
+| swift-concurrency | Swift actor isolation, cancellation and Sendable errors. | [Swift-Concurrency-Agent-Skill](swift-concurrency/.upstream) · 3b1580d8398e0b5408b3bf0bada0e941a1cfc642 · MIT |
+| swiftui-expert-skill | SwiftUI ownership, identity and view updates. | [SwiftUI-Agent-Skill](swiftui-expert-skill/.upstream) · 62bd760f005093d1e2e4de5db156e456a5f96400 · MIT |
+| ui-ux-pro-max | Choose UI tokens, type, palettes, charts and platform patterns from local design data. | [ui-ux-pro-max-skill](ui-ux-pro-max/.upstream) · dc798091282c826f85948d65968ac75492e62b9d · MIT |
+| unslop | Polish an existing interface using the product's own data, language and visual identity. | Condensed adaptation of [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky · CC BY 4.0 |
+| team-lead-routing | Team Lead only. Decompose work, select the least costly qualified profile and verify handoffs. | Local |
+| lesson-curation | Curate an independently verified bug fix into a reusable, indexed prevention rule. | Local |
 
 ### Provenance note (MG-017)
 The seven `custom (stack)` skills were authored from the official documentation of the pinned versions; no upstream skill was installed for them. No upstream candidate was evaluated or scanned in this run (no network access to upstream repos from this session), so none was adopted. API/option names are from knowledge of the documented APIs and were not executed against the pinned packages; implementers must confirm against the pinned-version docs and report drift to the Skills Engineer. Deferred: `maghara-backend-conventions` (after M0 scaffold), `next-intl-az` (before M0 S0.11), `docker-compose-node` (before M0 S0.8/S0.9), `pg-boss-jobs` (before M5), `sharp-media-pipeline` (before M2 S2.4).

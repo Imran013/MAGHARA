@@ -7,9 +7,7 @@ user-invocable: false
 # MAĞARA Project Context
 
 ## Current state (update when it changes)
-- Product: production-grade website with AI-powered search and a RAG system.
-- Phase: engineering team setup. **No technology stack, architecture, hosting, CI provider, database, model provider, or design system has been chosen.**
-- Consequence: do not assume any framework, language, database, vector store, or vendor. If a task needs one, the task must be preceded by an accepted decision in `DECISIONS.md`; otherwise report `blocked` and recommend `software-architect`.
+- Check `HANDOFF.md` for the current milestone and `DECISIONS.md` for accepted stack choices. Neither the presence of mobile specialists nor AI skills authorizes a new product surface. Refer unsettled technology decisions to `software-architect` through the lead.
 
 ## Rules
 1. `DECISIONS.md` in this directory is the single source of truth for accepted project decisions. Other documents link to entries; they do not restate or contradict them.

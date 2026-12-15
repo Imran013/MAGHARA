@@ -5,3 +5,6 @@ license: MIT (declared in repo README)
 installed: 2026-12-07
 installed_by: skills-engineer (MG-001)
 modified: no (files copied verbatim; this .upstream file added)
+
+OpenCode port: GUIDE.md preserves the installed source entry; SKILL.md is a local concise adaptation under the source license.
+guide_sha256: 360b1240acfffa95e76373db9f837a1f28aba8f6d4c361e3d588be0eaefaa070

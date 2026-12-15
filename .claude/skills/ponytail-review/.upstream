@@ -1,0 +1,7 @@
+source_repo: https://github.com/DietrichGebert/ponytail
+path_in_repo: skills/ponytail-review
+commit: 7801d061243d7b753bad0e0b3c057cd250b11755
+license: MIT (LICENSE)
+
+OpenCode port: GUIDE.md preserves the installed source entry; SKILL.md is a local concise adaptation under the source license.
+guide_sha256: 33fe4ebe22a460924e5d4a261e223df22e409cc94ab76182bee9fb91a3ef022e

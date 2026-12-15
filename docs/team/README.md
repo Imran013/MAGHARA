@@ -16,14 +16,18 @@ Persistent multi-agent setup built on native Claude Code (v2.1.339 CLI; VS Code 
 | Prompt Engineer | `prompt-engineer.md` | haiku (fixed) | none (read-only) | — |
 | Skills Engineer | `skills-engineer.md` | haiku (fixed) | `.claude/skills/**`, matrix | — |
 | Software Architect | `software-architect.md` | sonnet, max opus | `docs/architecture/**` | design reviews |
-| UI/UX Designer | `ui-ux-designer.md` | haiku, max sonnet | `docs/design/**` | — |
-| Frontend Engineer | `frontend-engineer.md` | haiku, max sonnet | assigned frontend paths | — |
+| UI/UX Designer | `ui-ux-designer.md` | sonnet, max opus | web/mobile specs, design tokens | — |
+| Frontend Engineer | `frontend-engineer.md` | sonnet, max opus | assigned frontend paths | — |
+| Mobile Engineer | `mobile-engineer.md` | sonnet, max opus | shared React Native and Expo | — |
+| iOS Engineer | `ios-engineer.md` | sonnet, max opus | Swift, SwiftUI, UIKit | — |
+| Android Engineer | `android-engineer.md` | sonnet, max opus | Kotlin, Compose, Views | — |
+| Mobile QA Engineer | `mobile-qa-engineer.md` | sonnet, max opus | device tests and fixtures | ✔ independent |
 | Backend Engineer | `backend-engineer.md` | sonnet, max opus | assigned backend paths | — |
 | AI Engineer | `ai-engineer.md` | sonnet, max opus | assigned AI/RAG/eval paths | — |
 | Database Administrator | `database-administrator.md` | sonnet (fixed) | assigned schema/migration paths | — |
 | DevOps Engineer | `devops-engineer.md` | sonnet (fixed) | Docker/CI/deploy configs | — |
 | Security Engineer | `security-engineer.md` | sonnet, max opus | `docs/security/**`, assigned fixes | ✔ independent |
-| QA Engineer | `qa-engineer.md` | haiku, max sonnet | tests only | ✔ independent |
+| QA Engineer | `qa-engineer.md` | sonnet, max opus | tests only | ✔ independent |
 | Code Reviewer | `code-reviewer.md` | sonnet (fixed) | none (read-only) | ✔ independent |
 | SEO Engineer | `seo-engineer.md` | haiku, max sonnet | SEO configs, `docs/seo/**` | — |
 | Documentation Agent | `documentation-agent.md` | haiku (fixed) | `README.md`, `docs/**`, `CHANGELOG.md` | — |
@@ -32,9 +36,11 @@ Model integrity (MG-078): `.claude/hooks/model-policy.json` is the single source
 
 ## Responsibility matrix (RACI-style)
 
+Mobile: the lead assigns shared work to Mobile and native changes to iOS or Android, with independent Mobile QA verification. UX owns mobile interaction specs, DevOps owns signing and distribution. For browser layouts use Frontend and web QA.
+
 | Activity | Lead | Prompt | Skills | Arch | UX | FE | BE | AI | DBA | DevOps | Sec | QA | Review | SEO | Docs |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Owner request intake | A | R | | | | | | | | | | | | | |
+| Owner request intake | R/A | C | | | | | | | | | | | | | |
 | Task planning & dispatch | R/A | | | C | | | | | | | | | | | |
 | Architecture / ADRs | A | | | R | C | C | C | C | C | C | C | | | C | |
 | UX / design specs | A | | | C | R | C | | | | | | | | C | |

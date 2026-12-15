@@ -1,0 +1,5 @@
+https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+dc798091282c826f85948d65968ac75492e62b9d
+MIT, see UPSTREAM-LICENSE
+src/ui-ux-pro-max: data/, scripts/*.py and OpenCode template (no quick reference).
+Local adaptations: project-root CLI paths, -B, read-only CSV workflow.

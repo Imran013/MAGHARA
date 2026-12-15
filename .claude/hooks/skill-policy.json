@@ -1,0 +1,21 @@
+{
+  "team-lead": {"team": ["team-lead-routing", "dispatching-parallel-agents", "lesson-curation", "knowledge-shared"], "project": ["maghara-model-routing", "maghara-lessons-protocol", "maghara-project-context", "graphify"]},
+  "ai-engineer": {"team": ["rag-retrieval-engineering", "rag-evaluation", "prompt-optimizer", "knowledge-ai", "owasp-security", "property-based-testing", "systematic-debugging"], "project": ["typescript-strict-zod"]},
+  "android-engineer": {"team": ["android-compose", "android-test-strategy", "systematic-debugging", "accessibility"], "project": []},
+  "backend-engineer": {"team": ["api-design-standards", "database-engineering-practices", "knowledge-backend", "owasp-security", "property-based-testing", "systematic-debugging", "test-driven-development", "receiving-code-review", "ponytail"], "project": ["nextjs-app-router", "typescript-strict-zod", "drizzle-postgres", "secure-session-auth", "vitest-pglite-testing", "graphify", "maghara-ponytail-precedence"]},
+  "code-reviewer": {"team": ["find-bugs", "ponytail-review", "ponytail-audit", "ponytail-debt", "owasp-security", "knowledge-shared"], "project": ["graphify", "maghara-ponytail-precedence", "nextjs-app-router", "drizzle-postgres", "secure-session-auth", "typescript-strict-zod"]},
+  "database-administrator": {"team": ["database-engineering-practices", "knowledge-database", "property-based-testing", "systematic-debugging", "test-driven-development", "ponytail"], "project": ["drizzle-postgres", "vitest-pglite-testing", "graphify", "maghara-ponytail-precedence"]},
+  "devops-engineer": {"team": ["delivery-pipeline-baseline", "knowledge-devops", "owasp-security", "systematic-debugging", "ponytail", "eas-app-stores"], "project": ["maghara-ponytail-precedence"]},
+  "documentation-agent": {"team": ["documentation-conventions", "knowledge-shared"], "project": ["maghara-project-context"]},
+  "frontend-engineer": {"team": ["frontend-design", "responsive-design", "accessibility", "core-web-vitals", "performance", "web-design-guidelines", "webapp-testing", "knowledge-frontend", "systematic-debugging", "test-driven-development", "ponytail", "unslop", "ui-ux-pro-max"], "project": ["nextjs-app-router", "typescript-strict-zod", "secure-session-auth", "playwright-e2e-ts", "react-aria-components", "maghara-ponytail-precedence"]},
+  "ios-engineer": {"team": ["swiftui-expert-skill", "swift-concurrency", "systematic-debugging", "accessibility"], "project": []},
+  "mobile-engineer": {"team": ["expo-router", "expo-data-fetching", "expo-native-ui", "react-native-best-practices", "systematic-debugging"], "project": []},
+  "mobile-qa-engineer": {"team": ["maestro-mobile-testing", "android-test-strategy", "accessibility", "verification-before-completion"], "project": []},
+  "prompt-engineer": {"team": ["prompt-optimizer", "prompt-request-optimization", "knowledge-ai"], "project": ["maghara-project-context"]},
+  "qa-engineer": {"team": ["knowledge-shared", "property-based-testing", "webapp-testing", "accessibility", "rag-evaluation", "systematic-debugging", "test-driven-development", "verification-before-completion"], "project": ["playwright-e2e-ts", "vitest-pglite-testing", "graphify", "nextjs-app-router"]},
+  "security-engineer": {"team": ["owasp-security", "security-threat-model", "knowledge-security", "find-bugs", "skill-scanner", "delivery-pipeline-baseline", "verification-before-completion"], "project": ["graphify", "secure-session-auth"]},
+  "seo-engineer": {"team": ["seo", "seo-search-site", "core-web-vitals", "performance", "knowledge-shared"], "project": ["nextjs-app-router"]},
+  "skills-engineer": {"team": ["skill-scanner", "lesson-curation", "knowledge-shared"], "project": ["maghara-lessons-protocol"]},
+  "software-architect": {"team": ["api-design-standards", "database-engineering-practices", "security-threat-model", "rag-retrieval-engineering", "documentation-conventions", "knowledge-shared", "ponytail"], "project": ["maghara-project-context", "graphify", "maghara-ponytail-precedence"]},
+  "ui-ux-designer": {"team": ["frontend-design", "responsive-design", "accessibility", "web-design-guidelines", "knowledge-frontend", "unslop", "ui-ux-pro-max", "expo-native-ui"], "project": ["react-aria-components"]}
+}

@@ -6,17 +6,18 @@ Single dependency-free Node script. Logs contain metadata only (no file contents
 
 | Event | Mode | Purpose |
 |---|---|---|
-| SessionStart | `session-start` | Reset runtime state; inject open tasks and pending lesson drafts into Team Lead context |
-| UserPromptSubmit | `prompt-submit` | Inject routing rule (Prompt Engineer first for substantive requests; reply in Azerbaijani) |
-| SubagentStart | `subagent-start` | Track active agents; inject "consult your knowledge skill, stay in owned_paths, report to Team Lead" |
+| SessionStart | `session-start` | Retain fresh bindings; inject open tasks and pending lesson drafts into Team Lead context |
+| UserPromptSubmit | `prompt-submit` | Route clear requests directly; reply in Azerbaijani |
+| SubagentStart | `subagent-start` | Bind agent to task, show assigned skill names and up to two relevant local lesson IDs |
+| PreToolUse `Skill` | `pre-skill` | Check assigned skills in `.claude/hooks/skill-policy.json`. The protocol is shared; role skills are loaded on demand. |
 | SubagentStop | `subagent-stop` | Enforce `## Agent Report` (one retry, loop-guarded; read from the final text **or** the `SubagentHandback` message that background agents end with — a handed-back agent is never blocked, a missing report is logged as `report_missing`); log models + token usage from the agent transcript; log handoff; capture lesson drafts; release file claims |
-| PreToolUse `Agent` | `pre-agent` | Deny model overrides for team agents, deny agent→agent dispatch, require an existing task file; deny a second same-type dispatch while one is still pending (5-min TTL), so each start binds to exactly one task's `owned_paths`; log dispatch |
-| PreToolUse `Edit\|Write\|NotebookEdit` | `pre-edit` | Protect secrets; guardrail files incl. `CLAUDE.md`/`CLAUDE.local.md` and `.claude/` dirs **at any depth** (Claude Code loads nested ones); config/agents/skills/hooks write ownership; task files only via Write/Edit with a validated `type`; upstream skills read-only; task status machine (verified/done only by Team Lead, independent verifier, bugfix needs existing LES-NNN); concurrent-file conflict detection |
+| PreToolUse `Agent` | `pre-agent` | Enforce Claude model policy and escalation limits, deny agent→agent dispatch, require an existing task file except for prompt clarification; deny a second same-type task while one is still pending (5-min TTL); log dispatch |
+| PreToolUse `Edit\|Write\|NotebookEdit` | `pre-edit` | Protect secrets; guardrail files incl. `CLAUDE.md`/`CLAUDE.local.md` and `.claude/` dirs **at any depth** (Claude Code loads nested ones); config/agents/skills/hooks write ownership; task files only via Write/Edit with a validated `type`; upstream skills read-only; task status machine (verified/done only by Team Lead, independent verifier, bugfix lesson classification); concurrent-file conflict detection |
 | PreToolUse `Bash` | `pre-bash` | Deny destructive ops (`rm -rf /`, force-push, `reset --hard`, `git clean -f`, destructive SQL via DB clients, `sudo`, `curl \| sh`, reading `.env`, touching `~/.claude`, subagent shell writes to guardrail paths, remote code via `$(curl …)`/`<(curl …)`, abbreviated git long options). A single-pass lexer tracks quotes, comments, nested `$(…)`/backticks/`<(…)`, here-strings and heredocs (bodies fed to interpreters, `source` or `.` are analyzed as code); commands that exceed the size/time budget fail closed. Deny always wins over ask in compound commands; ask for `git push`, publish, recursive delete in the project, infra apply, anything piped into a shell/interpreter |
 | PreToolUse `Read\|Grep\|Glob` | `pre-read` | Deny secrets (`.env*` except `.example/.sample/.template`, keys, `id_*`, `secrets/`, `.netrc`), resolved through symlinks and case-insensitively. Grep `glob` values that can reach a secret are denied (incl. `*`, `**/*`, braces, char classes) because ripgrep globs override hidden/gitignore filtering; Glob patterns are denied only when they target secrets (names only). Residual: a Grep `path` pointing at a directory relies on ripgrep skipping hidden/gitignored files |
 | PostToolUse (edit/bash/skill/agent/web) | `post-tool` | Tool log, skill invocation/update log; per-file Prettier/ESLint/Ruff **only if** installed in the project (cheap, never blocks) |
 | Stop | `stop` | Completion gate: verified bugfix without lesson, unprocessed lesson drafts for verified tasks, `in_review` without verifier |
-| TaskCompleted | `task-completed` | Native task marked complete with "bug/bugfix" in subject must reference `LES-NNN` |
+| TaskCompleted | `task-completed` | A native bugfix task must reference an existing `LES-NNN`, `lesson: queued` or `lesson: none (reason)` |
 
 Every PreToolUse hook sets `"onFailure": "block"` (Claude Code ≥ 2.1.295): a hook that times out, crashes or prints invalid output **blocks** the tool call instead of letting it through (the documented default is to continue). `pre-bash` additionally keeps its own 2.5 s analysis budget and fails closed before the 10 s timeout.
 
@@ -46,13 +47,12 @@ Operating notes:
 
 ## Continuous learning
 
-1. Implementer fixes a bug and puts a lesson draft in `New lessons or resolved bugs`. `subagent-stop` records the draft in `.claude/team/state/lesson-drafts.json`.
-2. Verifier confirms fix + regression test.
-3. Team Lead dispatches `skills-engineer` to write the verified lesson (`LES-NNN`) into the right `knowledge-*` skill (`LESSONS.md`) and `knowledge-shared/INDEX.md`, deduplicating and cross-linking.
-4. Team Lead sets `lesson: LES-NNN` and `status: done`. The `pre-edit` hook refuses `done` unless that lesson ID exists in a knowledge file; the `stop` hook refuses to end the turn while a verified bugfix lacks a lesson.
-5. Every agent preloads its `knowledge-*` skill, and `subagent-start` reminds it to check lessons before changing code. So the team keeps what it learned without relying on chat history.
+1. An author may suggest a draft. QA, Mobile QA or Security reports `verified_fix` in `New lessons or resolved bugs` after independently checking the fix. The stop hook checks the task binding, reporter, status, field format and latest relevant tool result. Invalid submissions are rejected; completed background handbacks cannot be resumed, so check `lessons.jsonl` for `verified_fix_rejected`.
+2. The draft queue holds metadata only. Team Lead checks actual evidence, records sanitized facts in the task log and can supply an independent verification directly after testing another author's fix.
+3. Classify before closure: `none` needs a reason, `covered` an existing ID, `new` an ID or `queued`, and `critical` a recorded ID. Dispatch `skills-engineer` through the lead for reusable cases with assigned knowledge paths. Keep one canonical record, tag by cause and update the index in the same task.
+4. `subagent-start` matches task titles to active local index rows by role, preferring specific matches over shared ones. Only IDs enter context; use targeted searches for additional evidence.
 
-Routing table and record format: skill `maghara-lessons-protocol`. Upstream skills stay unmodified (`.upstream` marker + hook); project knowledge lives only in `knowledge-*` and `maghara-project-context`.
+Routing and record format: `maghara-lessons-protocol` and `lesson-curation`. Pinned skills have a protected `.upstream` marker; project lessons live in `knowledge-*`.
 
 Hooks cannot judge whether a lesson is *correct*. That judgment stays with the verifier and Skills Engineer. The hooks only guarantee that the workflow is followed.
 
