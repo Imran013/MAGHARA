@@ -1188,13 +1188,28 @@
     "title": "Hədiyyə qutuları",
     "lead": "Hazır yığılmış qutular: içində nə olduğu qiymətlə birlikdə göstərilir.",
     "metaDescription": "Hazır hədiyyə qutuları: içindəkilər və qiymət bir yerdə.",
+    "detailMetaDescription": "{name}: MAĞARA-nın hazır hədiyyə qutusu, içindəkilər və qiymət.",
     "list": "Hədiyyə qutuları",
-    "count": "{count, plural, one {# qutu} other {# qutu}}",
+    "shown": "{total} qutudan {shown} göstərilir",
     "items": "{count, plural, one {# məhsul} other {# məhsul}}",
     "emptyTitle": "Qutular tezliklə",
     "emptyText": "Hazır hədiyyə qutuları hələ əlavə olunmayıb. Bu arada tək-tək hədiyyələrə baxa bilərsiniz.",
     "toCatalog": "Hədiyyələrə bax",
-    "loading": "Qutular yüklənir…"
+    "loadMore": "Daha çox göstər",
+    "loading": "Qutular yüklənir…",
+    "loadingOne": "Qutu yüklənir…",
+    "kind": "Hədiyyə qutusu",
+    "contents": "Qutunun içində",
+    "packaging": "Qablaşdırma",
+    "quantity": "Say",
+    "times": "× {count}",
+    "low": "Son {count} qutu qalıb",
+    "reason": {
+      "stock": "Bu qutu hazırda stokda yoxdur.",
+      "component": "Qutudakı məhsullardan biri hazırda stokda yoxdur.",
+      "packaging": "Bu qutunun qablaşdırması hazırda stokda yoxdur.",
+      "no-contents": "Bu qutunun tərkibi hələ hazır deyil."
+    }
   },
   "product": {
     "loading": "Məhsul yüklənir…",

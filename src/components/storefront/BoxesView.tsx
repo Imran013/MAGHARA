@@ -1,17 +1,22 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import type { BoxListItem } from '@/lib/storefront/boxes';
+import type { CardView } from '@/lib/storefront/cards';
 import list from './ListingView.module.css';
+import { ProductCard } from './ProductCard';
 import styles from './BoxesView.module.css';
 
 export interface BoxesViewProps {
-  /** Box list slot. Empty until M4 provides box data. */
-  boxes: readonly BoxListItem[];
+  /** Box cards in list order; the contents count sits in the small line above the name. */
+  cards: readonly CardView[];
+  /** Number of published boxes (first page of the API). */
+  total: number;
   crumbs: readonly { name: string; href: string }[];
   catalogHref: string;
+  /** Link that shows one more page of boxes; null when the list is complete. */
+  moreHref: string | null;
 }
 
-export function BoxesView({ boxes, crumbs, catalogHref }: BoxesViewProps) {
+export function BoxesView({ cards, total, crumbs, catalogHref, moreHref }: BoxesViewProps) {
   const t = useTranslations('boxes');
   const l = useTranslations('listing');
   return (
@@ -35,24 +40,26 @@ export function BoxesView({ boxes, crumbs, catalogHref }: BoxesViewProps) {
         <h1>{t('title')}</h1>
         <p className={list.lead}>{t('lead')}</p>
       </header>
-      {boxes.length > 0 ? (
-        <section aria-label={t('list')}>
+      {cards.length > 0 ? (
+        <section aria-labelledby="boxes-list">
+          <h2 id="boxes-list" className={list.vh}>
+            {t('list')}
+          </h2>
           <p className={styles.count} role="status" aria-live="polite">
-            {t('count', { count: boxes.length })}
+            {t('shown', { shown: cards.length, total })}
           </p>
-          <ul className={styles.grid}>
-            {boxes.map((b) => (
-              <li key={b.id}>
-                <Link className={styles.card} href={b.href} prefetch={false}>
-                  <h2>{b.name}</h2>
-                  <span className={styles.meta}>
-                    <span>{t('items', { count: b.itemCount })}</span>
-                    <span className={styles.price}>{b.price}</span>
-                  </span>
-                </Link>
-              </li>
+          <ul className={list.grid}>
+            {cards.map((c, i) => (
+              <ProductCard key={c.id} card={c} priority={i < 4} />
             ))}
           </ul>
+          {moreHref ? (
+            <div className={styles.more}>
+              <Link className={list.btn} href={moreHref} prefetch={false} scroll={false}>
+                {t('loadMore')}
+              </Link>
+            </div>
+          ) : null}
         </section>
       ) : (
         <section className={styles.empty} aria-labelledby="boxes-empty">
@@ -85,7 +92,11 @@ export function BoxesSkeleton() {
         {t('loading')}
       </p>
       <div className={list.skHead} />
-      <div className={styles.skPanel} aria-hidden="true" />
+      <ul className={list.grid} aria-hidden="true">
+        {Array.from({ length: 4 }, (_, i) => (
+          <li key={i} className={list.skCard} />
+        ))}
+      </ul>
     </div>
   );
 }

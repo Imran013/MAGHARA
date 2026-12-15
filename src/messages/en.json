@@ -1188,13 +1188,28 @@
     "title": "Gift boxes",
     "lead": "Ready-made boxes: what is inside is shown together with the price.",
     "metaDescription": "Ready-made gift boxes: contents and price in one place.",
+    "detailMetaDescription": "{name}: a ready-made MAĞARA gift box, contents and price.",
     "list": "Gift boxes",
-    "count": "{count, plural, one {# box} other {# boxes}}",
+    "shown": "Showing {shown} of {total} boxes",
     "items": "{count, plural, one {# item} other {# items}}",
     "emptyTitle": "Boxes are coming soon",
     "emptyText": "Ready-made gift boxes have not been added yet. Meanwhile, you can browse single gifts.",
     "toCatalog": "Browse gifts",
-    "loading": "Loading boxes…"
+    "loadMore": "Show more",
+    "loading": "Loading boxes…",
+    "loadingOne": "Loading box…",
+    "kind": "Gift box",
+    "contents": "Inside the box",
+    "packaging": "Packaging",
+    "quantity": "Quantity",
+    "times": "× {count}",
+    "low": "Only {count} left",
+    "reason": {
+      "stock": "This box is out of stock right now.",
+      "component": "One of the items in this box is out of stock right now.",
+      "packaging": "The packaging for this box is out of stock right now.",
+      "no-contents": "The contents of this box are not ready yet."
+    }
   },
   "product": {
     "loading": "Loading product…",
