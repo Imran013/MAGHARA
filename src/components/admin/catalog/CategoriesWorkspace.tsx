@@ -191,6 +191,11 @@ export function CategoriesWorkspace({
     setExpanded(next);
   }
   const anyChildren = tree.some((n) => n.children.length > 0);
+  const canReorder = (() => {
+    const counts = new Map<string | null, number>();
+    for (const c of items ?? []) counts.set(c.parentId, (counts.get(c.parentId) ?? 0) + 1);
+    return [...counts.values()].some((n) => n > 1);
+  })();
   const allParents = () =>
     new Set(
       flattenTree(tree)
@@ -403,7 +408,7 @@ export function CategoriesWorkspace({
               >
                 {t('collapseAll')}
               </button>
-              {canWrite && items.length > 1 && (
+              {canWrite && canReorder && (
                 <button
                   type="button"
                   className={styles.button}
