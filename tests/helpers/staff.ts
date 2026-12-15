@@ -8,6 +8,7 @@ import {
   createAdminAuthRoutes,
   createAdminCatalogAttributeRoutes,
   createAdminCatalogTaxonomyRoutes,
+  createAdminInventoryRoutes,
   createAdminMediaRoutes,
   createAdminStaffRoutes,
 } from '@/server/admin-api';
@@ -72,6 +73,8 @@ export interface StaffEnv {
   catalog: ReturnType<typeof createAdminCatalogTaxonomyRoutes>;
   /** Catalog attribute routes (attributes, options). */
   attributes: ReturnType<typeof createAdminCatalogAttributeRoutes>;
+  /** Inventory routes (stock list, adjustments, movements). */
+  inventory: ReturnType<typeof createAdminInventoryRoutes>;
   /** Media routes (upload, get, alt, delete); files go to a temp directory. */
   media: ReturnType<typeof createAdminMediaRoutes>;
   /** Directory the media routes write to. */
@@ -113,6 +116,7 @@ export async function createStaffEnv(
   });
   const catalog = createAdminCatalogTaxonomyRoutes({ deps: made.deps });
   const attributes = createAdminCatalogAttributeRoutes({ deps: made.deps });
+  const inventory = createAdminInventoryRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const mediaRoot = await mkdtemp(join(tmpdir(), 'mg-media-'));
   const media = createAdminMediaRoutes({ deps: made.deps, mediaRoot });
   const guarded = defineRoute({
@@ -138,6 +142,7 @@ export async function createStaffEnv(
     admin,
     catalog,
     attributes,
+    inventory,
     media,
     mediaRoot,
     mail,

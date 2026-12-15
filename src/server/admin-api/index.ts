@@ -10,3 +10,4 @@ export {
   type AdminCatalogAttributeRouteOptions,
 } from './catalog-attribute-routes';
 export { createAdminMediaRoutes, type AdminMediaRouteOptions } from './media-routes';
+export { createAdminInventoryRoutes, type AdminInventoryRouteOptions } from './inventory-routes';

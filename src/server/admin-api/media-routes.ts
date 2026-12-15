@@ -59,9 +59,14 @@ export function createAdminMediaRoutes(options: AdminMediaRouteOptions = {}) {
       // hold a slot; checked before any body byte is read and always released below.
       const releaseOpen = openCap.tryEnter(staff.userId);
       if (!releaseOpen) {
-        throw new AppError('rate-limited', 'Too many uploads in progress. Try again shortly.', undefined, {
-          retryAfterSeconds: BUSY_RETRY_SECONDS,
-        });
+        throw new AppError(
+          'rate-limited',
+          'Too many uploads in progress. Try again shortly.',
+          undefined,
+          {
+            retryAfterSeconds: BUSY_RETRY_SECONDS,
+          },
+        );
       }
       try {
         const wait = limiter.hit(staff.userId, ctx.now());

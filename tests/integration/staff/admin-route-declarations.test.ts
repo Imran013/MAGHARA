@@ -212,6 +212,15 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(attributes)) {
         HANDLERS[`attributes.${name}`] = [method, () => (env.attributes as never)[name]];
       }
+      const inventory: Record<string, string> = {
+        inventoryList: 'GET',
+        inventoryAdjust: 'POST',
+        inventoryMovements: 'GET',
+      };
+      expect(Object.keys(env.inventory).sort()).toEqual(Object.keys(inventory).sort());
+      for (const [name, method] of Object.entries(inventory)) {
+        HANDLERS[`inventory.${name}`] = [method, () => (env.inventory as never)[name]];
+      }
       const media: Record<string, string> = {
         mediaUpload: 'POST',
         mediaGet: 'GET',
@@ -244,10 +253,13 @@ describe('admin API route declarations (SEC-43)', () => {
     ) => {
       const id = crypto.randomUUID();
       const optionId = crypto.randomUUID();
-      const path = template.replace('{id}', id).replace('{optionId}', optionId);
+      const path = template
+        .replace('{id}', id)
+        .replace('{itemId}', id)
+        .replace('{optionId}', optionId);
       const init = { method: method as 'GET', cookie, ...(method === 'GET' ? {} : { body: {} }) };
       return handler(adminRequest(path, init), {
-        params: Promise.resolve({ id, optionId }),
+        params: Promise.resolve({ id, itemId: id, optionId }),
       } as never);
     };
 
