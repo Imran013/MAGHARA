@@ -1,5 +1,5 @@
 'use client';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import styles from './SiteHeader.module.css';
 
 /** Disclosure for the small-screen menu: a button with aria-expanded controlling a nav region. */
@@ -16,9 +16,21 @@ export function MobileMenu({
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      btn.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
   return (
     <>
       <button
+        ref={btn}
         type="button"
         className={`${styles.iconBtn} ${styles.menuBtn}`}
         aria-expanded={open}

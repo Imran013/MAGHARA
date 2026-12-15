@@ -21,7 +21,7 @@ Basis: read of `src/app/[locale]/page.tsx` + `page.module.css`, `src/components/
 - Change (visual-polish scope only): a shared static "content page" layout (base surface, `h1` 3xl ember-400, prose max 62ch in Source Serif 4, `h2` xl bone-100) with a short placeholder body per route and a visible `Nümunə mətn` note. Until each exists, keep the 404 but make it useful: H1 "Səhifə tapılmadı", text "Ünvanı yoxlayın və ya ana səhifəyə qayıdın.", link "Ana səhifəyə qayıt" focused-first target after route change.
 - Acceptance: each footer link resolves to a page with one `h1`, `main` landmark, and focus moved to `h1` on route change (motion.md "Page transitions"); no link in the footer ends on 404 unless explicitly listed as unbuilt in HANDOFF.
 
-## 4. Listing, product page and boxes: confirm one coherent state set (P1)
+## 4. Listing, product page and boxes: confirm one coherent state set (P1) - DONE (MG-147)
 - Files: `src/app/[locale]/kataloq/[[...slug]]`, `mehsul/[slug]`, `src/lib/storefront/boxes-page.*` (read-only audit here; fixes go to a Frontend task).
 - Gap: three screens share no verified empty, loading or error pattern. Define once and apply to all three:
   - Empty listing: centred single line, "Bu filtrlərə uyğun məhsul tapılmadı." plus tertiary link "Filtrləri sıfırla". Focus stays on the filter control that was changed; result count in a polite live region ("12 məhsul").
@@ -30,7 +30,7 @@ Basis: read of `src/app/[locale]/page.tsx` + `page.module.css`, `src/components/
   - Prices follow brand.md section 9 (`49,90 ₼`, NBSP before the symbol, `tabular-nums`).
 - Acceptance: each of the three states is reachable and screenshot-verified at 375 and 1440 on listing, PDP (stock) and boxes; axe has no serious findings; no state relies on colour alone.
 
-## 5. Header and footer polish at the seams (P1)
+## 5. Header and footer polish at the seams (P1) - DONE (MG-147)
 - Files: `SiteHeader.module.css`, `SiteFooter.module.css`, `StorefrontShell.module.css`.
 - Gap: header has a 1px hairline but nothing marks the current page except an ember bottom border that the earth effect removes on hover; at < 72rem the header is a wrapping flex row with a full-width menu panel but no scrim or Escape-close spec in the CSS reviewed. Skip link (`.skip`) is correct; focus ring colour on the deep surface is untested.
 - Change: (a) mobile menu: `Escape` closes and returns focus to the menu button; `aria-expanded` mirrors state; open panel never exceeds `100dvh - header` and scrolls inside; (b) footer: columns collapse to one column below 40rem with 44px link rows; language switcher keeps its visible-text accessible name (MG-140); (c) current-page indicator must also be exposed to forced-colors (system underline already specified).
@@ -48,3 +48,7 @@ This repo's mobile client is not covered by this audit; the same tokens, copy an
 ## MG-145 implementation notes
 - Items 1, 2, 3, 6 done. Recipient rows all link to `/kataloq` (no recipient filter exists in the catalogue contract). The ember-panel button is "Qutu seç" to `/hediyye-qutulari`: `/oz-qutunu-yarat` and the hero `/hediyye-tap` have no pages yet (still 404, listed as unbuilt; the footer "Qutunu yarat" and nav links too).
 - Footer help and company links (six) resolve to placeholder content pages with a `Nümunə mətn` note.
+
+## MG-147 notes
+- Item 4: listing empty/error (role alert, count live region), PDP and card out-of-stock text, and boxes empty already existed; error heading now uses the error token. Boxes has no data source before M4 (no load-error state possible); PDP load failures resolve to not-found/route error. No contract change.
+- Item 5: added Escape-close with focus return, open panel max-height `100dvh - header` with inner scroll, footer link columns one column below 40rem, forced-colors underline for the current nav link. aria-expanded and 44px rows already existed.

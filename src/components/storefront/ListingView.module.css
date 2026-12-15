@@ -242,6 +242,9 @@
   font-size: var(--mg-text-xl);
   color: var(--mg-text-strong);
 }
+.state[role='alert'] h2 {
+  color: var(--mg-error);
+}
 .btn {
   display: inline-flex;
   align-items: center;

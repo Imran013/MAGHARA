@@ -59,6 +59,12 @@
     }
   }
 }
+@media (forced-colors: active) {
+  .list a[aria-current='page'] {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+  }
+}
 /* Stone hand-tool cursor on the desktop nav tabs (MG-142, motion.md Revision 4 section 3). Fine pointers only. */
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   .list a {
@@ -93,6 +99,9 @@
   order: 10;
   border-top: 1px solid var(--mg-border);
   margin-inline: calc(var(--mg-gutter) * -1);
+  max-height: calc(100dvh - var(--mg-header-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .mnavInner {
   padding-inline: var(--mg-gutter);
