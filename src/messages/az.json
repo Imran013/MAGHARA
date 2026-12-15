@@ -1123,6 +1123,18 @@
     "errorRetry": "Yenidən cəhd et",
     "loading": "Məhsullar yüklənir…"
   },
+  "boxes": {
+    "title": "Hədiyyə qutuları",
+    "lead": "Hazır yığılmış qutular: içində nə olduğu qiymətlə birlikdə göstərilir.",
+    "metaDescription": "Hazır hədiyyə qutuları: içindəkilər və qiymət bir yerdə.",
+    "list": "Hədiyyə qutuları",
+    "count": "{count, plural, one {# qutu} other {# qutu}}",
+    "items": "{count, plural, one {# məhsul} other {# məhsul}}",
+    "emptyTitle": "Qutular tezliklə",
+    "emptyText": "Hazır hədiyyə qutuları hələ əlavə olunmayıb. Bu arada tək-tək hədiyyələrə baxa bilərsiniz.",
+    "toCatalog": "Hədiyyələrə bax",
+    "loading": "Qutular yüklənir…"
+  },
   "product": {
     "loading": "Məhsul yüklənir…",
     "metaDescription": "{name}: MAĞARA-da kişilər üçün hədiyyə.",

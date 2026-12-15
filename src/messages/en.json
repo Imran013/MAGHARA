@@ -1123,6 +1123,18 @@
     "errorRetry": "Try again",
     "loading": "Loading products…"
   },
+  "boxes": {
+    "title": "Gift boxes",
+    "lead": "Ready-made boxes: what is inside is shown together with the price.",
+    "metaDescription": "Ready-made gift boxes: contents and price in one place.",
+    "list": "Gift boxes",
+    "count": "{count, plural, one {# box} other {# boxes}}",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "emptyTitle": "Boxes are coming soon",
+    "emptyText": "Ready-made gift boxes have not been added yet. Meanwhile, you can browse single gifts.",
+    "toCatalog": "Browse gifts",
+    "loading": "Loading boxes…"
+  },
   "product": {
     "loading": "Loading product…",
     "metaDescription": "{name}: a gift for men from MAĞARA.",
