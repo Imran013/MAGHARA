@@ -236,7 +236,7 @@ No stone is drawn, nothing shakes or bounces. Cracks and dent are invisible at r
 
 ### 3. Stone hand-tool cursor
 
-**Target.** No gift-box promo surface is live, so this is TEMPORARY: the hero `/hediyye-qutulari` CTA (`.tertiary` in `src/app/[locale]/page.tsx`) and, from MG-142, the desktop header nav tabs (`.list a` in `SiteHeader.module.css`, own copy of the asset; fine pointers only). Footer links stay on the system cursor (confirm with owner). Record this in the handoff. When a real promo surface is built, move the cursor to it (the surface and its own links) and remove it from the CTA. Never on the whole hero, footer links, mobile menus, or category and product cards.
+**Target.** No gift-box promo surface is live, so this is TEMPORARY: the hero `/hediyye-qutulari` CTA (`.tertiary` in `src/app/[locale]/page.tsx`) and, from MG-142, the desktop header nav tabs (`.list a` in `SiteHeader.module.css`, own copy of the asset; fine pointers only). From MG-143 the footer link columns (`.cols a` in `SiteFooter.module.css`) use it too, same media guard. Record this in the handoff. When a real promo surface is built, move the cursor to it (the surface and its own links) and remove it from the CTA. Never on the whole hero, mobile menus, or category and product cards.
 
 **Asset.** `src/app/[locale]/stone-tool.svg`: a rough pointed stone head with a short bound handle. Colours are literal because a cursor image cannot read CSS variables.
 ```

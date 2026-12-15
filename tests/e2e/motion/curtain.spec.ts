@@ -193,8 +193,8 @@ test.describe('earth and impact', () => {
       'pointer',
     );
     expect(await cursor(navLink(page))).toMatch(/stone-tool.*\.svg"\) 2 2, pointer$/);
-    expect(await cursor(page.locator('footer').getByRole('link').first())).not.toContain(
-      'stone-tool',
+    expect(await cursor(page.locator('footer a.mg-link-nav').first())).toMatch(
+      /stone-tool.*\.svg"\) 2 2, pointer$/,
     );
     const asset = await page.evaluate((c) => c.match(/url\("([^"]+)"\)/)?.[1], await cursor(cta));
     expect((await page.request.get(asset!)).status()).toBe(200);

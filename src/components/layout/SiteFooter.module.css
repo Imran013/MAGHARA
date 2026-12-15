@@ -48,6 +48,13 @@
   font-size: var(--mg-text-sm);
   color: var(--mg-text-muted);
 }
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .cols a {
+    cursor:
+      url('./stone-tool.svg') 2 2,
+      pointer;
+  }
+}
 @media (min-width: 40rem) {
   .cols {
     grid-template-columns: repeat(3, 1fr);
