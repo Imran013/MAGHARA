@@ -4,9 +4,18 @@
 export interface AdminSection {
   href: string;
   /** Key under `admin` for the section name. */
-  label: 'navUsers' | 'navRoles' | 'navAudit' | 'navCategories' | 'navBrands' | 'navAttributes';
+  label:
+    | 'navUsers'
+    | 'navRoles'
+    | 'navAudit'
+    | 'navCategories'
+    | 'navBrands'
+    | 'navAttributes'
+    | 'navProducts'
+    | 'navInventory';
   /** Key under `admin.home.cards` for the one-line description on the dashboard. */
-  hint: 'users' | 'roles' | 'audit' | 'categories' | 'brands' | 'attributes';
+  hint:
+    'users' | 'roles' | 'audit' | 'categories' | 'brands' | 'attributes' | 'products' | 'inventory';
   permission: string;
   /** Rail group; items without one sit at the top level. */
   group?: 'catalog';
@@ -15,7 +24,13 @@ export interface AdminSection {
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { href: '/admin/istifadeciler', label: 'navUsers', hint: 'users', permission: 'staff.read' },
   { href: '/admin/rollar', label: 'navRoles', hint: 'roles', permission: 'staff.read' },
-  // Reserved, not rendered until built: Məhsullar, Media (first two items of this group).
+  {
+    href: '/admin/mehsullar',
+    label: 'navProducts',
+    hint: 'products',
+    permission: 'catalog.read',
+    group: 'catalog',
+  },
   {
     href: '/admin/kateqoriyalar',
     label: 'navCategories',
@@ -35,6 +50,13 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     label: 'navAttributes',
     hint: 'attributes',
     permission: 'catalog.read',
+    group: 'catalog',
+  },
+  {
+    href: '/admin/stok',
+    label: 'navInventory',
+    hint: 'inventory',
+    permission: 'inventory.read',
     group: 'catalog',
   },
   { href: '/admin/audit', label: 'navAudit', hint: 'audit', permission: 'audit.read' },

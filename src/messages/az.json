@@ -357,7 +357,9 @@
         "audit": "Əməliyyat və təhlükəsizlik qeydləri",
         "categories": "Kateqoriya ağacı və sıralama",
         "brands": "Məhsul brendləri",
-        "attributes": "Atributlar və seçimlər"
+        "attributes": "Atributlar və seçimlər",
+        "products": "Məhsullar, variantlar və şəkillər",
+        "inventory": "Anbar qalığı və hərəkətlər"
       }
     },
     "stepUp": {
@@ -375,6 +377,7 @@
       "signOut": "Çıxış"
     },
     "navCatalog": "Kataloq",
+    "navProducts": "Məhsullar",
     "navCategories": "Kateqoriyalar",
     "navBrands": "Brendlər",
     "navAttributes": "Atributlar",
@@ -628,7 +631,57 @@
         "conflictForm": "Bu qeyd başqa istifadəçi tərəfindən dəyişdirilib. Yeni versiya yükləndi, sizin dəyişikliklər saxlanıb.",
         "conflictList": "Bu qeyd başqa istifadəçi tərəfindən dəyişdirilib. Yeni versiya yükləndi, heç nə silinmədi.",
         "serverChanged": "Serverdə dəyişib: {value}"
+      },
+      "products": {
+        "title": "Məhsullar",
+        "newProduct": "Yeni məhsul",
+        "searchLabel": "Məhsul axtar",
+        "statusLabel": "Status",
+        "statusAll": "Hamısı",
+        "statusDraft": "Qaralama",
+        "statusPublished": "Dərc olunub",
+        "statusArchived": "Arxivlənib",
+        "kindLabel": "Növ",
+        "kindAll": "Hamısı",
+        "kindStandard": "Standart",
+        "kindGiftBox": "Hədiyyə qutusu",
+        "categoryLabel": "Kateqoriya",
+        "categoryAll": "Hamısı",
+        "brandLabel": "Brend",
+        "brandAll": "Hamısı",
+        "missingEn": "İngilis tərcüməsi yoxdur",
+        "sortLabel": "Sıralama",
+        "sortUpdated": "Son yenilənənlər",
+        "sortName": "Ada görə",
+        "clearFilters": "Filtrləri təmizlə",
+        "filtersButton": "Filtrlər",
+        "filtersButtonCount": "Filtrlər ({count})",
+        "filtersGroup": "Filtrlər",
+        "count": "{count} məhsul",
+        "countMore": "{count} məhsul və daha çoxu",
+        "tableLabel": "Məhsullar cədvəli",
+        "colName": "Ad",
+        "colVariants": "Variant",
+        "colPrice": "Qiymət",
+        "colStatus": "Status",
+        "colBrand": "Brend",
+        "colSlug": "Keçid",
+        "colUpdated": "Yeniləndi",
+        "edit": "Redaktə et",
+        "unnamed": "(adsız)",
+        "noEn": "EN yoxdur",
+        "giftBox": "Hədiyyə qutusu",
+        "loadMore": "Daha çox yüklə",
+        "loadingMore": "Yüklənir…",
+        "loadedRows": "{count} yeni sətir yükləndi.",
+        "emptyFirst": "Hələ məhsul yoxdur.",
+        "emptyFirstHint": "İlk məhsulu yaradın, sonra variant və şəkil əlavə edin.",
+        "emptyFilter": "Heç nə tapılmadı."
       }
+    },
+    "navInventory": "Stok",
+    "inventory": {
+      "title": "Stok"
     }
   },
   "forms": {

@@ -14,7 +14,7 @@ M1 complete. **M2 (Catalog) in progress.** Plan `docs/architecture/m2-catalog-ad
 - **Stone cursor is TEMPORARILY on the hero `/hediyye-qutulari` CTA** (`docs/design/motion.md` Rev. 4); owner also wants it on header nav tabs (UX.2). Owner should click-test.
 
 ## 3. Next steps (exact)
-1. **Spec** (`ui-ux-designer`): products (list, editor, variants, publish), media and inventory screens; extend or add beside `docs/design/admin-catalog.md`. Then frontend slices (code + unit tests only; QA runs e2e and the 5-width sweep, LES-025). Resume agents via SendMessage for fix rounds; do trivial fixes yourself.
+1. **Spec done** (MG-122, `docs/design/admin-products.md`, slices F6-F13, 9 open points on spec defaults). **F6-F7 done** (MG-123: nav, api helpers, product list; nav in `sections.ts` added by Team Lead). **Next: F8** product create + editor core, then F9 variants, F10 media, F11 lifecycle/step-up, F12 inventory, F13 QA e2e + 5-width sweep (LES-025). Code + unit tests only for frontend; include `sections.ts` in owned_paths if touched. Resume agents via SendMessage for fix rounds; do trivial fixes yourself.
 2. Storefront S2.6-S2.8 plus a demo seed so pages look filled (owner shows design locally; no prod).
 3. Before M2 closes: `test:pg` (Docker) incl. `products.pg.test.ts` (never run); full `npm test`, Playwright, lint, typecheck.
 4. Backlog (`docs/product/backlog.md` "Polish backlog"): UX.1 curtain holds longer; UX.2 stone cursor on nav tabs (confirm footer).

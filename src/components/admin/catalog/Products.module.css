@@ -1,0 +1,70 @@
+/* Products list only; everything else reuses Admin.module.css (docs/design/admin-products.md 3.1). */
+
+/* The filter panel is always visible from 768px; below it collapses behind the "Filtrlər" button. */
+.filterToggle {
+  display: none;
+}
+.filterPanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mg-space-3);
+  min-width: 0;
+}
+.filterPanel > * {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+.filterPanel > .checkOnly {
+  flex: 1 1 100%;
+}
+.sortField,
+.clearField {
+  flex: 0 1 12rem;
+}
+@media (max-width: 767px) {
+  .filterToggle {
+    display: inline-flex;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .filterPanel {
+    display: none;
+  }
+  .filterPanel[data-open='true'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Cards on phones keep Ad, Status, Qiymət and Variant only (design 3.1). */
+@media (max-width: 767px) {
+  .hideCard {
+    display: none;
+  }
+}
+
+.nameCell {
+  display: grid;
+  gap: var(--mg-space-1);
+  justify-items: start;
+}
+.priceCell {
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .priceCell {
+    white-space: normal;
+  }
+}
+
+.loadMore {
+  display: flex;
+  justify-content: center;
+}
+
+.wrap {
+  display: grid;
+  gap: var(--mg-space-3);
+  min-width: 0;
+}

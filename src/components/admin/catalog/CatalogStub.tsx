@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import styles from '../Admin.module.css';
 
 /** Placeholder page for a catalog area whose screens are built in a later slice. */
-export function CatalogStub({ area }: { area: 'categories' | 'attributes' }) {
+export function CatalogStub({ area }: { area: 'categories' | 'attributes' | 'products' }) {
   const t = useTranslations('admin.catalog');
   return (
     <section className={styles.page} aria-labelledby="catalog-stub-title">

@@ -357,7 +357,9 @@
         "audit": "Audit log of actions and security events",
         "categories": "Category tree and ordering",
         "brands": "Product brands",
-        "attributes": "Attributes and options"
+        "attributes": "Attributes and options",
+        "products": "Products, variants and images",
+        "inventory": "Stock levels and movements"
       }
     },
     "stepUp": {
@@ -375,6 +377,7 @@
       "signOut": "Sign out"
     },
     "navCatalog": "Catalog",
+    "navProducts": "Products",
     "navCategories": "Categories",
     "navBrands": "Brands",
     "navAttributes": "Attributes",
@@ -628,7 +631,57 @@
         "conflictForm": "This record was changed by another user. The new version is loaded and your changes are kept.",
         "conflictList": "This record was changed by another user. The new version is loaded; nothing was deleted.",
         "serverChanged": "Changed on the server: {value}"
+      },
+      "products": {
+        "title": "Products",
+        "newProduct": "New product",
+        "searchLabel": "Search products",
+        "statusLabel": "Status",
+        "statusAll": "All",
+        "statusDraft": "Draft",
+        "statusPublished": "Published",
+        "statusArchived": "Archived",
+        "kindLabel": "Kind",
+        "kindAll": "All",
+        "kindStandard": "Standard",
+        "kindGiftBox": "Gift box",
+        "categoryLabel": "Category",
+        "categoryAll": "All",
+        "brandLabel": "Brand",
+        "brandAll": "All",
+        "missingEn": "English translation missing",
+        "sortLabel": "Sort by",
+        "sortUpdated": "Recently updated",
+        "sortName": "Name",
+        "clearFilters": "Clear filters",
+        "filtersButton": "Filters",
+        "filtersButtonCount": "Filters ({count})",
+        "filtersGroup": "Filters",
+        "count": "{count, plural, one {# product} other {# products}}",
+        "countMore": "{count, plural, one {# product} other {# products}} and more",
+        "tableLabel": "Products table",
+        "colName": "Name",
+        "colVariants": "Variants",
+        "colPrice": "Price",
+        "colStatus": "Status",
+        "colBrand": "Brand",
+        "colSlug": "Slug",
+        "colUpdated": "Updated",
+        "edit": "Edit",
+        "unnamed": "(unnamed)",
+        "noEn": "No EN",
+        "giftBox": "Gift box",
+        "loadMore": "Load more",
+        "loadingMore": "Loading…",
+        "loadedRows": "{count} new rows loaded.",
+        "emptyFirst": "No products yet.",
+        "emptyFirstHint": "Create the first product, then add variants and images.",
+        "emptyFilter": "Nothing found."
       }
+    },
+    "navInventory": "Inventory",
+    "inventory": {
+      "title": "Inventory"
     }
   },
   "forms": {
