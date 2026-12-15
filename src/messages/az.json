@@ -1122,5 +1122,24 @@
     "errorTitle": "Məhsulları yükləmək mümkün olmadı.",
     "errorRetry": "Yenidən cəhd et",
     "loading": "Məhsullar yüklənir…"
+  },
+  "product": {
+    "loading": "Məhsul yüklənir…",
+    "metaDescription": "{name}: MAĞARA-da kişilər üçün hədiyyə.",
+    "gallery": "Məhsul şəkilləri",
+    "thumbnails": "Şəkil miniatürləri",
+    "showImage": "Şəkil {n} / {total}",
+    "counter": "{n} / {total}",
+    "noImage": "{name}: şəkil yoxdur",
+    "sale": "Endirim",
+    "wasPrice": "Əvvəlki qiymət",
+    "inStock": "Stokda var",
+    "outOfStock": "Stokda yoxdur",
+    "variant": "Seçim",
+    "age": "18+",
+    "description": "Təsvir",
+    "specs": "Xüsusiyyətlər",
+    "yes": "Bəli",
+    "no": "Xeyr"
   }
 }

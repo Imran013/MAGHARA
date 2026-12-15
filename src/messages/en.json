@@ -1122,5 +1122,24 @@
     "errorTitle": "Products could not be loaded.",
     "errorRetry": "Try again",
     "loading": "Loading products…"
+  },
+  "product": {
+    "loading": "Loading product…",
+    "metaDescription": "{name}: a gift for men from MAĞARA.",
+    "gallery": "Product images",
+    "thumbnails": "Image thumbnails",
+    "showImage": "Image {n} of {total}",
+    "counter": "{n} / {total}",
+    "noImage": "{name}: no image",
+    "sale": "Sale",
+    "wasPrice": "Previous price",
+    "inStock": "In stock",
+    "outOfStock": "Out of stock",
+    "variant": "Option",
+    "age": "18+",
+    "description": "Description",
+    "specs": "Details",
+    "yes": "Yes",
+    "no": "No"
   }
 }

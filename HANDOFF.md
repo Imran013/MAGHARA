@@ -12,11 +12,11 @@ M1 complete. **M2 (Catalog) in progress.** Plan `docs/architecture/m2-catalog-ad
 - **Admin UI done:** F0-F5 (shared components, "Kataloq" nav, brands, attributes, options, categories); QA e2e green. Spec `docs/design/admin-catalog.md` covers only those three areas.
 - **Public catalog API done and pushed** (MG-135, `c3af836`): `GET /products`, `/categories`, `/products/{slug}`; code-reviewer clean. Gaps: no attribute facets (no `category_facets` table), `position` sort = newest, no stock qty, no public cache (no-store).
 - **Demo seed done and pushed** (MG-136, `6c9ebe9`): `npm run db:seed:demo` (40 products, idempotent, dev/test only). CLI not yet run on the owner's real dev DB.
-- **Listing UI MG-137 verified by QA (e2e 26/26) and pushed** (az `/kataloq/...`, en `/en/catalog/...`). Not built: PDP `/mehsul/{slug}` (S2.7), boxes index `/hediyye-qutulari` shell (S2.8).
+- **Listing UI MG-137 verified by QA (e2e 26/26) and pushed** (az `/kataloq/...`, en `/en/catalog/...`). Not built: boxes index `/hediyye-qutulari` shell (S2.8).
 - **Stone cursor is TEMPORARILY on the hero `/hediyye-qutulari` CTA** (`docs/design/motion.md` Rev. 4); owner also wants it on header nav tabs (UX.2). Owner should click-test.
 
 ## 3. Next steps (exact)
-1. **Next build: MG-138 PDP S2.7** (`/mehsul/{slug}`, en `/en/product/{slug}`): variant select updates price/availability, out-of-stock not addable, JSON-LD Product/Offer AZN, 404 unpublished; spec `docs/design/pages/product.md`. Then S2.8 boxes index shell. Dispatch one frontend task after QA ends (e2e port 3100: one server at a time).
+1. **MG-138 PDP S2.7 done** (QA-verified, e2e 28/28; gaps: no cart so no qty/add-to-cart, variant radio is one flat group, no stock qty/delivery/Qulluq, no box/similar shelves). **Next: S2.8 boxes index shell `/hediyye-qutulari`.** Dispatch one frontend task after QA ends (e2e port 3100: one server at a time).
 2. MG-137 leftovers: pages call route handlers in-process (a typed service export from `src/server/catalog-public` would be cleaner); numbered pages cost N queries (keyset only); unknown category returns 200 + not-found UI because of `loading.tsx`; header/footer axe `label-content-name-mismatch` (language switcher aria-label "Azərbaycanca" vs "AZ"; owner: `src/components/layout`, predates MG-137); no "Daha çox göstər", no price slider; `listing` messages added to `src/messages/*.json`.
 3. Before M2 closes: `test:pg` (Docker) incl. `products.pg.test.ts` (never run); full `npm test`, Playwright, lint, typecheck.
 4. Backlog (`docs/product/backlog.md` "Polish backlog"): UX.1 curtain holds longer; UX.2 stone cursor on nav tabs (confirm footer).
