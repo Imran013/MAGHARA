@@ -25,7 +25,7 @@ export function LanguageSwitcher({
           href={targets[l]}
           lang={l}
           hrefLang={l}
-          aria-label={t(l)}
+          aria-label={`${l.toUpperCase()} – ${t(l)}`}
           aria-current={l === current ? 'true' : undefined}
         >
           {l.toUpperCase()}
