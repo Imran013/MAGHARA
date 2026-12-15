@@ -40,6 +40,28 @@ test.describe('cave curtain', () => {
     await expect(page.locator('[data-state]').first()).toBeHidden();
   });
 
+  test('drop and rise are both visibly animated (about 600ms each, with a hold)', async ({
+    page,
+  }) => {
+    await page.goto(HOME);
+    await page.waitForLoadState('networkidle');
+    const slabY = () =>
+      page.evaluate(() => {
+        const slab = document.querySelector('[data-state] > div')!;
+        return new DOMMatrix(getComputedStyle(slab).transform).m42;
+      });
+    await navLink(page).click();
+    await expect.poll(() => state(page)).toBe('closing');
+    await page.waitForTimeout(150);
+    const mid = await slabY();
+    expect(mid).toBeGreaterThan(-200); // still travelling, not yet covered
+    await expect.poll(() => state(page), { timeout: 3000 }).toBe('opening');
+    await page.waitForTimeout(150);
+    const rise = await slabY();
+    expect(rise).toBeLessThan(800); // mid-rise: some travel remains
+    await expect.poll(() => state(page), { timeout: 3000 }).toBe('idle');
+  });
+
   test('never shows for first load, skip link or hash change', async ({ page }) => {
     await page.goto(HOME);
     expect(await state(page)).toBe('idle');
@@ -153,7 +175,7 @@ test.describe('earth and impact', () => {
     expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
   });
 
-  test('hero CTA: earth replaces the underline; stone cursor only on this link', async ({
+  test('hero CTA: earth replaces the underline; stone cursor on this link and the nav tabs', async ({
     page,
   }) => {
     await page.goto(HOME);
@@ -170,7 +192,10 @@ test.describe('earth and impact', () => {
     expect(await cursor(page.locator('#main').getByRole('link', { name: 'Hədiyyə tap' }))).toBe(
       'pointer',
     );
-    expect(await cursor(navLink(page))).not.toContain('stone-tool');
+    expect(await cursor(navLink(page))).toMatch(/stone-tool.*\.svg"\) 2 2, pointer$/);
+    expect(await cursor(page.locator('footer').getByRole('link').first())).not.toContain(
+      'stone-tool',
+    );
     const asset = await page.evaluate((c) => c.match(/url\("([^"]+)"\)/)?.[1], await cursor(cta));
     expect((await page.request.get(asset!)).status()).toBe(200);
   });

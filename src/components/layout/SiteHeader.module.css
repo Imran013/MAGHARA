@@ -59,6 +59,14 @@
     }
   }
 }
+/* Stone hand-tool cursor on the desktop nav tabs (MG-142, motion.md Revision 4 section 3). Fine pointers only. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .list a {
+    cursor:
+      url('./stone-tool.svg') 2 2,
+      pointer;
+  }
+}
 .iconBtn {
   display: inline-flex;
   align-items: center;

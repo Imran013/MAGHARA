@@ -2,6 +2,9 @@
    the data-state attribute set in RouteCurtain.tsx; the CSP forbids inline style attributes. */
 .root {
   --g: min(28vw, 14rem);
+  /* MG-142: long enough that both the drop and the rise are perceived (owner brief), local to the curtain. */
+  --curtain-down: 600ms;
+  --curtain-up: 600ms;
   position: fixed;
   inset: 0;
   z-index: var(--mg-z-toast);
@@ -34,10 +37,10 @@
 }
 .root[data-state='closing'] :is(.slab, .echo) {
   transform: translateY(calc(-1 * var(--g)));
-  transition: transform var(--mg-duration-route-in) var(--mg-ease-stone);
+  transition: transform var(--curtain-down) var(--mg-ease-stone);
 }
 .root[data-state='opening'] :is(.slab, .echo) {
-  transition: transform var(--mg-duration-route-out) var(--mg-ease-stone);
+  transition: transform var(--curtain-up) var(--mg-ease-stone);
 }
 
 /* Centre art: does not move with the slab. */
@@ -59,20 +62,20 @@
   transition: opacity var(--mg-duration-instant) var(--mg-ease-settle);
 }
 .model {
-  width: min(clamp(7rem, 28vw, 10rem), 32vh);
+  width: min(clamp(10.5rem, 42vw, 15rem), 38vh);
   height: auto;
 }
-.name > span {
-  font-size: 2rem;
+.art .name > span {
+  font-size: clamp(2.5rem, 12vw, 3rem);
 }
 
-/* CSS failsafe: if the script faults, a non-idle state still hides itself after 2s. One keyframe name per
+/* CSS failsafe: if the script faults, a non-idle state still hides itself after 3s. One keyframe name per
    state so a state change restarts the clock. */
 .root[data-state='closing'] {
-  animation: hideClosing 0s 2s forwards;
+  animation: hideClosing 0s 3s forwards;
 }
 .root[data-state='opening'] {
-  animation: hideOpening 0s 2s forwards;
+  animation: hideOpening 0s 3s forwards;
 }
 @keyframes hideClosing {
   to {

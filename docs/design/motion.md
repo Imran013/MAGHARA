@@ -142,7 +142,7 @@ Storefront only. Owner brief: `magara-animasiya-promptu.md`. No new tokens, libr
 - Root: `position: fixed; inset: 0; z-index: var(--mg-z-toast); overflow: hidden; pointer-events: none; visibility: hidden` at idle. `aria-hidden="true"`, no focusable content.
 - Slab: height `calc(100lvh + G)`, `G = min(28vw, 14rem)`, `top: 0`, fill `--mg-cave-900`, `clip-path: polygon(50% 0, 100% G, 100% 100%, 0 100%, 0 G)` (static, never animated). A `--mg-cave-800` echo of the same shape leads it by 12px.
 - Positions: idle `translateY(100lvh)`; covered `translateY(calc(-1 * G))`.
-- Centre (does not move with the slab): the cave model above the wordmark, gap `--mg-space-4`. Model width `min(clamp(7rem, 28vw, 10rem), 32vh)`. Wordmark is the existing `<Wordmark />` at 2rem.
+- Centre (does not move with the slab): the cave model above the wordmark, gap `--mg-space-4`. Model width `min(clamp(10.5rem, 42vw, 15rem), 38vh)` (MG-142, 1.5x). Wordmark is the existing `<Wordmark />` at `clamp(2.5rem, 12vw, 3rem)`.
 ```
 <svg viewBox="-48 -120 496 620" aria-hidden="true" focusable="false">
   <g fill="none" stroke-width="1.5">
@@ -158,14 +158,14 @@ Storefront only. Owner brief: `magara-animasiya-promptu.md`. No new tokens, libr
 **Timing** (CSS transitions, so an interrupted phase reverses from where it is):
 | Phase | Change | Timing |
 |---|---|---|
-| Closing | Slab to covered | `--mg-duration-route-in`, `--mg-ease-stone` |
+| Closing | Slab to covered | 600ms (`--curtain-down`, local to the curtain; MG-142), `--mg-ease-stone` |
 | Closing, centre art | Opacity 0 to 1 | `--mg-duration-fast`, delay `--mg-duration-instant` |
-| Opening | Slab to idle | `--mg-duration-route-out`, `--mg-ease-stone` |
+| Opening | Slab to idle | 600ms (`--curtain-up`), `--mg-ease-stone` |
 | Opening, centre art | Opacity 1 to 0 | `--mg-duration-instant` |
 
 - Navigation starts at once; never `preventDefault` or hold the router.
-- Opening starts when the new pathname has committed AND `--mg-duration-base` (220ms) has passed since closing began. No other logo hold.
-- Hard cap: if nothing has committed 1200ms after closing began, open anyway and show the old page.
+- Opening starts when the new pathname has committed AND 720ms have passed since closing began (600ms drop plus a 120ms hold), so the cover is fully seen before it rises. No other logo hold.
+- Hard cap (unchanged at 1200ms): if nothing has committed 1200ms after closing began, open anyway and show the old page.
 
 **Trigger.** A client-side `push` from a storefront page to a different pathname (header, mobile menu, footer, wordmark, in-content and CTA links). Recommended single hook: `onRouterTransitionStart(url, navigationType)` in a new `src/instrumentation-client.ts`, acting only on `push`. Compare `new URL(url, location.href).pathname` with `location.pathname`.
 
@@ -183,7 +183,7 @@ Storefront only. Owner brief: `magara-animasiya-promptu.md`. No new tokens, libr
 | `traverse`, or `pageshow` with `persisted` | Reset to idle without animation |
 | 404 or route error boundary | A committed page like any other: open |
 | Failed fetch with a hard reload | The new document has no curtain |
-| Script fault | CSS failsafe: a zero-duration animation delayed 2s sets `visibility: hidden` on non-idle states |
+| Script fault | CSS failsafe: a zero-duration animation delayed 3s sets `visibility: hidden` on non-idle states |
 
 **Slow page (also under reduced motion).** If nothing has committed at 1200ms, show a static 2px `--mg-ember-400` line across the top of the viewport (`aria-hidden`, no looping) and put az "Səhifə yüklənir…" / en "Loading page…" (`common.pageLoading`) into an always-mounted, visually hidden `role="status"`. Clear both on commit, `traverse`, or after 10s. No second curtain. No separate error or empty state.
 
@@ -236,7 +236,7 @@ No stone is drawn, nothing shakes or bounces. Cracks and dent are invisible at r
 
 ### 3. Stone hand-tool cursor
 
-**Target.** No gift-box promo surface is live, so this is TEMPORARY: only the hero `/hediyye-qutulari` CTA (`.tertiary` in `src/app/[locale]/page.tsx`). Record this in the handoff. When a real promo surface is built, move the cursor to it (the surface and its own links) and remove it from the CTA. Never on the whole hero, header or footer links to the same URL, menus, or category and product cards.
+**Target.** No gift-box promo surface is live, so this is TEMPORARY: the hero `/hediyye-qutulari` CTA (`.tertiary` in `src/app/[locale]/page.tsx`) and, from MG-142, the desktop header nav tabs (`.list a` in `SiteHeader.module.css`, own copy of the asset; fine pointers only). Footer links stay on the system cursor (confirm with owner). Record this in the handoff. When a real promo surface is built, move the cursor to it (the surface and its own links) and remove it from the CTA. Never on the whole hero, footer links, mobile menus, or category and product cards.
 
 **Asset.** `src/app/[locale]/stone-tool.svg`: a rough pointed stone head with a short bound handle. Colours are literal because a cursor image cannot read CSS variables.
 ```

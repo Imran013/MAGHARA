@@ -7,14 +7,14 @@ import { ROUTE_EVENT, type RouteEventDetail } from './routeEvent';
 import { Wordmark } from './Wordmark';
 import styles from './RouteCurtain.module.css';
 
-/** Time the old page stays covered at least, measured from the moment closing began (--mg-duration-base). */
-const MIN_COVER_MS = 220;
+/** Old page stays covered at least this long from the moment closing began: 600ms drop plus a 120ms hold. */
+const MIN_COVER_MS = 720;
 /** If nothing has committed this long after closing began, open anyway and show the slow-page signal. */
 const CAP_MS = 1200;
 /** The slow-page signal is dropped after this long even if the page never commits. */
 const SLOW_CLEAR_MS = 10_000;
-/** Fallback for a missing transitionend (route-out is 280ms). */
-const OPEN_FALLBACK_MS = 600;
+/** Fallback for a missing transitionend (rise is 600ms). */
+const OPEN_FALLBACK_MS = 900;
 
 type Phase = 'idle' | 'closing' | 'opening';
 
