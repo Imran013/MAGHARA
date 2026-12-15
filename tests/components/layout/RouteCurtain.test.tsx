@@ -38,7 +38,7 @@ describe('RouteCurtain', () => {
     renderAz(<RouteCurtain />);
     expect(root().dataset['state']).toBe('idle');
     expect(root().getAttribute('aria-hidden')).toBe('true');
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(screen.getAllByRole('status')[0]!.textContent).toBe('');
   });
 
   it('closes on push, keeps covering at least 220ms after commit, then opens and returns to idle', async () => {
@@ -65,7 +65,7 @@ describe('RouteCurtain', () => {
     push('/kataloq');
     await tick(1200);
     expect(root().dataset['state']).toBe('opening');
-    expect(screen.getByRole('status').textContent).toBe('Səhifə yüklənir…');
+    expect(screen.getAllByRole('status')[0]!.textContent).toBe('Səhifə yüklənir…');
     pathname = '/kataloq';
     view.rerender(
       <NextIntlClientProvider locale="az" messages={messages}>
@@ -73,7 +73,7 @@ describe('RouteCurtain', () => {
       </NextIntlClientProvider>,
     );
     await tick(0);
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(screen.getAllByRole('status')[0]!.textContent).toBe('');
   });
 
   it('a second push while closing does not extend the cap', async () => {
@@ -111,9 +111,9 @@ describe('RouteCurtain', () => {
     push('/kataloq');
     expect(root().dataset['state']).toBe('idle');
     await tick(1200);
-    expect(screen.getByRole('status').textContent).toBe('Səhifə yüklənir…');
+    expect(screen.getAllByRole('status')[0]!.textContent).toBe('Səhifə yüklənir…');
     await tick(10_000);
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(screen.getAllByRole('status')[0]!.textContent).toBe('');
   });
 });
 

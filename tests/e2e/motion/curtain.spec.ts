@@ -96,7 +96,7 @@ test.describe('cave curtain', () => {
     const status = page.getByRole('status').filter({ hasText: /./ });
     await expect(status).toHaveText('Səhifə yüklənir…', { timeout: 2500 });
     expect(await state(page)).not.toBe('closing');
-    await expect(page.getByRole('status')).toHaveText('', { timeout: 5000 });
+    await expect(page.getByRole('status').first()).toHaveText('', { timeout: 5000 });
   });
 
   test('traverse (back) resets without animation', async ({ page }) => {

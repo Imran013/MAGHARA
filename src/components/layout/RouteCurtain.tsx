@@ -2,6 +2,7 @@
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { RouteAnnouncer } from './RouteAnnouncer';
 import { ROUTE_EVENT, type RouteEventDetail } from './routeEvent';
 import { Wordmark } from './Wordmark';
 import styles from './RouteCurtain.module.css';
@@ -200,6 +201,7 @@ export function RouteCurtain() {
       <div role="status" className={styles.status}>
         {slow ? t('pageLoading') : ''}
       </div>
+      <RouteAnnouncer />
     </>
   );
 }

@@ -12,8 +12,14 @@ const barScale = (l: Locator) =>
     return m === 'none' ? 0 : Number(m.slice(7).split(',')[0]);
   });
 const settle = (l: Locator) =>
-  l.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => 0))));
-const box = (l: Locator) => l.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height }; });
+  l.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => 0))),
+  );
+const box = (l: Locator) =>
+  l.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height };
+  });
 
 test.describe('storefront links', () => {
   test('footer: bar on hover and keyboard focus, no layout shift', async ({ page }) => {
@@ -49,7 +55,9 @@ test.describe('storefront links', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(HOME);
     const link = page.getByRole('contentinfo').locator('a.mg-link-nav').first();
-    const ms = await link.evaluate((el) => parseFloat(getComputedStyle(el, '::after').transitionDuration) * 1000);
+    const ms = await link.evaluate(
+      (el) => parseFloat(getComputedStyle(el, '::after').transitionDuration) * 1000,
+    );
     expect(ms).toBeLessThan(1);
     await link.hover();
     await expect.poll(() => barScale(link)).toBe(1);
