@@ -65,7 +65,6 @@ for (const width of WIDTHS) {
       await shot(page, 'nav', width);
       await page.goto(`${ADMIN}/admin/kateqoriyalar`);
       await expect(page.getByRole('heading', { level: 1, name: 'Kateqoriyalar' })).toBeVisible();
-      await expect(page.getByText('Bu ekran hazırlanır.')).toBeVisible();
       await page.goto(`${ADMIN}/admin/atributlar`);
       await expect(page.getByRole('heading', { level: 1, name: 'Atributlar' })).toBeVisible();
     });

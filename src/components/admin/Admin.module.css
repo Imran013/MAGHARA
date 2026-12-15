@@ -189,6 +189,13 @@
 /* Nested tables (audit drawer diff) fit their container. */
 .dialogBody .table {
   min-width: 0;
+  width: 100%;
+  table-layout: fixed;
+}
+.dialogBody .table th,
+.dialogBody .table td {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .table th,
 .table td {
@@ -201,8 +208,13 @@
 .table.tableWide {
   min-width: 64rem;
 }
-.table td.nowrap {
-  white-space: nowrap;
+.table td.defsStack {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--mg-space-1);
+}
+.defsStack dd {
+  margin-bottom: var(--mg-space-2);
+  overflow-wrap: normal;
 }
 .table th {
   white-space: nowrap;
@@ -339,6 +351,10 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.nowrap {
+  white-space: nowrap;
+}
+
 /* Phones: stack drawer terms over values and tighten the diff table so nothing spills the padding. */
 @media (max-width: 479px) {
   .drawer .defs {
@@ -864,4 +880,192 @@ summary.groupTitle:focus-visible {
 }
 .emptyAction {
   margin-top: var(--mg-space-3);
+}
+
+/* Category tree (design 2): nested plain lists, one row per node. */
+.treeTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mg-space-2);
+}
+.treeSearch {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 24rem;
+}
+.tree,
+.treeChildren {
+  display: grid;
+  gap: var(--mg-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.treeChildren {
+  margin-block-start: var(--mg-space-1);
+  margin-inline-start: var(--mg-space-3);
+  padding-inline-start: var(--mg-space-3);
+  border-inline-start: 1px solid var(--mg-border);
+}
+.treeNode {
+  min-width: 0;
+}
+.treeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mg-space-1) var(--mg-space-2);
+  min-width: 0;
+  padding: var(--mg-space-1) var(--mg-space-2);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
+}
+.treeRow[data-selected='true'] {
+  background: var(--mg-bg-raised);
+  border-color: var(--mg-border-control);
+  box-shadow: inset 3px 0 0 var(--mg-ember-400);
+}
+.treeToggle,
+.treeSpacer {
+  flex: none;
+  width: var(--mg-target-admin);
+  height: var(--mg-target-admin);
+}
+.treeToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--mg-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.treeToggle:hover {
+  background: var(--mg-bg-raised);
+}
+.treeToggle:focus-visible,
+.menuButton:focus-visible,
+.menuItem:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.treeName {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.treeName:disabled {
+  color: var(--mg-text-muted);
+  cursor: not-allowed;
+}
+.treeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mg-space-1) var(--mg-space-2);
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.treeEnd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mg-space-1);
+  margin-inline-start: auto;
+}
+.menuWrap {
+  position: relative;
+}
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--mg-target-admin);
+  height: var(--mg-target-admin);
+  border: 1px solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.menuButton:disabled {
+  color: var(--mg-text-muted);
+  cursor: not-allowed;
+}
+.menuList {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 5;
+  display: grid;
+  min-width: 12rem;
+  margin: var(--mg-space-1) 0 0;
+  padding: var(--mg-space-1);
+  list-style: none;
+  border: 1px solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  background: var(--mg-cave-900);
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  min-height: var(--mg-target-admin);
+  padding: 0 var(--mg-space-3);
+  border: 0;
+  border-radius: var(--mg-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--mg-cave-800);
+}
+.menuItemDanger {
+  color: var(--mg-error);
+}
+.treeSelect option {
+  white-space: pre;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .treeToggle,
+  .treeSpacer,
+  .menuButton,
+  .menuItem {
+    min-height: 2.75rem;
+  }
+  .treeToggle,
+  .treeSpacer {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .menuButton {
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+@media (max-width: 479px) {
+  .treeChildren {
+    margin-inline-start: var(--mg-space-1);
+    padding-inline-start: var(--mg-space-2);
+  }
+  .treeEnd {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    margin-inline-start: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .layout.treeLayout {
+    grid-template-columns: minmax(18rem, 28rem) 1fr;
+  }
 }

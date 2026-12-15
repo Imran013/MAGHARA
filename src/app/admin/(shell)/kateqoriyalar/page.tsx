@@ -1,12 +1,17 @@
 import { Forbidden } from '@/components/admin/Forbidden';
-import { CatalogStub } from '@/components/admin/catalog/CatalogStub';
+import { CategoriesWorkspace } from '@/components/admin/catalog/CategoriesWorkspace';
 import { staffPermissions } from '../staff-gate';
 
 export const dynamic = 'force-dynamic';
 
-/** Route stub until its slice ships (`/admin/kateqoriyalar`). Needs catalog.read. */
+/** Categories (`/admin/kateqoriyalar`). Needs catalog.read; editing needs catalog.write. */
 export default async function CategoriesPage() {
   const permissions = await staffPermissions();
   if (!permissions.has('catalog.read')) return <Forbidden />;
-  return <CatalogStub area="categories" />;
+  return (
+    <CategoriesWorkspace
+      canWrite={permissions.has('catalog.write')}
+      canPublish={permissions.has('catalog.publish')}
+    />
+  );
 }
