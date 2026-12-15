@@ -91,3 +91,49 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: not recorded in the MG-098 task file.
 - Files: `vitest.config.ts`
 - Verified by: qa-engineer (MG-098 verified_by)
+
+### LES-030 — A layout switched by viewport must latch while an editor holds unsaved input
+- Date: 2026-12-15
+- Task: MG-117
+- Component: admin attribute workspace (inline table vs drawer editor chosen via matchMedia)
+- Stage: implementation
+- Bug: Resizing the viewport while an editor held typed input remounted the editor and dropped the input. Clicking another inline row or "new" with a dirty form silently discarded it.
+- Root cause: The layout was recomputed on every viewport change and remounted the editor subtree. The inline row switch had no unsaved-changes guard.
+- Incorrect approach: Recomputing the layout from matchMedia on each change. A read-only component test did not cover the editing path.
+- Verified solution: Latch the layout while an editor is open (switch only when no editor is open). Guard inline row switch and "new" with an unsaved-changes check.
+- Prevention: A breakpoint-driven layout that wraps a stateful editor must not remount it on resize while it holds state. Guard any navigation away from dirty input and cover it with an e2e case.
+- Regression test: e2e unsaved-input guard case in `tests/e2e/admin/**` added in MG-117 (e2e 30 pass, 3 skip; vitest 27 pass)
+- Files: `src/components/admin/catalog/AttributesWorkspace.tsx`
+- Verified by: qa-engineer (MG-117, re-review after fix)
+
+### LES-031 — A native dialog with a form inside a parent form nests forms and reloads on submit
+- Date: 2026-12-15
+- Task: MG-130
+- Component: product editor dialogs (variant dialog, media upload dialog) rendered inside the editor form
+- Stage: implementation
+- Bug: Submitting a dialog form inside the product editor reloaded the page through a native GET.
+- Root cause: The dialog, with its own `<form>`, was rendered inside the editor's `<form>`. HTML does not allow nested forms, so the inner submit fell through to the outer form's native GET.
+- Incorrect approach: Unit tests did not catch it because they do not perform a native submit. Only a real-browser run showed the reload.
+- Verified solution: Portal dialogs to `document.body` (`Detached` component) and stop synthetic submit events from bubbling to the parent form. Focus return is kept after the portal.
+- Prevention: Never render a `<form>` inside another `<form>`. Portal any dialog that contains a form. Assert in a real-browser e2e that submit does not reload and the URL is unchanged.
+- Regression test: `tests/e2e/admin-products.spec.ts` (12/12 green at 5 widths in the Team Lead run for MG-134)
+- Files: `src/components/admin/catalog/Detached.tsx`, `src/components/admin/catalog/VariantsSection.tsx`, `src/components/admin/catalog/MediaSection.tsx`
+- Verified by: team-lead (MG-130 follow-up; e2e evidence supplied for MG-134, not an independent QA report)
+- See also: LES-021 (native GET submit of credential forms before hydration)
+
+### LES-033 — Admin overflow at small widths: CSS override specificity, implicit grid columns, and an unpositioned srOnly child
+- Date: 2026-12-15
+- Task: MG-130
+- Component: admin product pages (tables, grids, visually hidden labels)
+- Stage: implementation
+- Bug: Admin pages overflowed horizontally at 320 to 1440 px. Three separate causes were found and fixed.
+- Root cause: (a) A CSS module rule loaded later with the same single class overrode the intended single-class override. (b) A grid with implicit `auto` columns sized its tracks from content min-width. (c) An absolutely positioned visually hidden span inside an `overflow: auto` wrapper that was not `position: relative` escaped the wrapper and widened the whole page.
+- Incorrect approach: Overriding with the same single-class selector. Relying on `overflow: auto` to contain absolutely positioned children.
+- Verified solution: (a) Double the class selector for the override. (b) Use `grid-template-columns: minmax(0, 1fr)`. (c) Make the overflow wrapper `position: relative`.
+- Prevention: Check cascade order before overriding a CSS module rule and raise specificity instead of repeating the class. Use `minmax(0, 1fr)` for flexible grid tracks. Make an overflow container `position: relative` when it holds absolutely positioned children. Check `scrollWidth <= clientWidth` at 320, 375, 768, 1024 and 1440 px. See also LES-028.
+- Regression test: `tests/e2e/admin-products.spec.ts` (12/12 green at 5 widths in the Team Lead run for MG-134)
+- Files: `src/components/admin/Admin.module.css`, `src/components/admin/catalog/Products.module.css`
+- Verified by: team-lead (MG-130 follow-up; e2e evidence supplied for MG-134, not an independent QA report)
+
+### LES-032 (pointer) — A bodyless POST to a JSON-only route returns 415; send `{}` with a JSON content-type
+Full entry: `knowledge-shared/LESSONS.md`. Tags: [frontend, backend]. Action helpers that POST without a body must send `{}` with `Content-Type: application/json`.

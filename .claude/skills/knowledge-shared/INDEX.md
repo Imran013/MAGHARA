@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-030**
+**Next ID: LES-034**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs. `Applies to` lists the path globs where the mistake can recur (empty for pure process lessons); `Level` is `critical` or empty. The dispatch hook uses both.
 
@@ -37,3 +37,7 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-027 | Strict canonical base64url for MACs; forgery tests must mutate a significant character | security | MG-077 | knowledge-security/LESSONS.md | 2026-12-11 | active | src/server/shared/** |  |
 | LES-028 | Flex-wrap with a flex-basis for responsive admin top bars | frontend | MG-096 | knowledge-frontend/LESSONS.md | 2026-12-11 | active | src/components/admin/**, src/components/layout/** |  |
 | LES-029 | Vitest component project runs only `.test.tsx`; a `.test.ts` under `tests/components` never runs | frontend, qa | MG-098 | knowledge-frontend/LESSONS.md | 2026-12-11 | active | tests/components/**, vitest.config.ts |  |
+| LES-030 | A layout switched by viewport must latch while an editor holds unsaved input | frontend | MG-117 | knowledge-frontend/LESSONS.md | 2026-12-15 | active | src/components/admin/catalog/**, src/components/admin/** |  |
+| LES-031 | A native dialog with a form inside a parent form nests forms and reloads on submit | frontend | MG-130 | knowledge-frontend/LESSONS.md | 2026-12-15 | active | src/components/admin/catalog/** |  |
+| LES-032 | Bodyless POST to a JSON-only route returns 415; send `{}` with a JSON content-type | frontend, backend | MG-130 | knowledge-shared/LESSONS.md (pointers: knowledge-frontend; knowledge-backend) | 2026-12-15 | active | src/components/admin/catalog/*-api.ts, src/app/api/** |  |
+| LES-033 | Admin overflow at small widths: CSS override needs doubled class, minmax(0,1fr) grid, relative wrapper for srOnly | frontend | MG-130 | knowledge-frontend/LESSONS.md | 2026-12-15 | active | src/components/admin/**, src/components/layout/** |  |

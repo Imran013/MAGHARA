@@ -21,7 +21,7 @@ M1 complete. **M2 (Catalog) in progress.** Plan `docs/architecture/m2-catalog-ad
 5. Media follow-ups: devops Caddy `/media` (timeouts, deny `/.tmp/*`) and volume; `readBodyBytes` deadline (SEC-11 TODO); D10 dev `/media/*` handler.
 6. UI follow-ups: delete focus to next row link (categories); nested dialog double Escape; e2e fixture role with `catalog.read` only; `api-contracts.md` §5.4 edits (incl. MG-120 deviations: 201 `{item,movement}`, list order available asc, variant-bound only); DBA review of brand facet.
 7. Local run: `npm run dev` (no `-H`), PGlite in `.data/`; site `http://localhost:3000`, admin `http://admin.localhost:3000/admin/giris`. Scripts need `node --env-file=.env ...`. Docker stack is production-shaped, not for local dev. `staff:recover` for a lost password.
-8. Lessons: LES-025..029 recorded (next LES-030). Queued drafts: MG-089, MG-114, MG-117, MG-121, MG-130 (dialogs inside a parent form nest forms; bodyless POST to JSON-only API = 415; both only caught by real-browser e2e; confirm after QA rerun) (kind-specific DB constraints need explicit mapping; set-replace writes insert before delete). Curate at 5 via skills-engineer. CI verified only through `61a1de9`.
+8. Lessons: LES-025..033 recorded (next LES-034). Still queued: MG-089 (no draft text), MG-114 (needs QA verification). Curate at 5. CI verified only through `61a1de9`.
 9. Before ending: `node .claude/team/bin/checkpoint.mjs` must print READY.
 
 ## 4. Working state

@@ -25,3 +25,6 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: not named in the MG-094 task file; add the path when the Team Lead confirms it.
 - Files: `src/server/catalog/shared/errors.ts`
 - Verified by: code-reviewer PASS (MG-094, 2026-12-10). The security-engineer MEDIUM-1 (reparent bypassed step-up) was returned as changes_requested; the final pass is not yet in the task log.
+
+### LES-032 (pointer) — A bodyless POST to a JSON-only route returns 415; send `{}` with a JSON content-type
+Full entry: `knowledge-shared/LESSONS.md`. Tags: [backend, frontend]. A JSON-only route rejects a POST with no body and no content type with 415; the client must send `{}` with `application/json`.

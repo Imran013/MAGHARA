@@ -91,3 +91,18 @@ Full entry: `knowledge-frontend/LESSONS.md`. Tags: [ux, qa, frontend]. Render ev
 
 ### LES-026 (pointer) — Map RESTRICT FK violations by SQLSTATE and compare effective derived values for step-up
 Full entry: `knowledge-backend/LESSONS.md`. Tags: [backend, database]. Treat SQLSTATE 23001 and 23503 as "referenced" (409 in-use); decide step-up on effective values, not on touched flags.
+
+### LES-032 — Bodyless POST to a JSON-only route returns 415; send `{}` with a JSON content-type (tags: frontend, backend)
+- Date: 2026-12-15
+- Task: MG-130
+- Component: admin product transition actions (publish, unpublish, archive) and the JSON-only route behind them
+- Stage: integration
+- Bug: Publish, unpublish and archive transitions returned 415 Unsupported Media Type.
+- Root cause: The client sent a POST with no body and no Content-Type to a route that accepts only `application/json`.
+- Incorrect approach: Unit tests mocked fetch and never checked the request content type. A real-browser e2e run caught it.
+- Verified solution: Bodyless POST helpers send `{}` with `Content-Type: application/json`, matching the other `*-api` helpers. A unit test covers the transition helper.
+- Prevention: Every POST action helper sends a JSON body (`{}` when empty) and a JSON content type. Cover the action against the real route in an e2e or integration test, not only in a mocked unit test.
+- Regression test: `tests/e2e/admin-products.spec.ts` (12/12 green at 5 widths in the Team Lead run for MG-134); unit test for the transition helper added in MG-130
+- Files: `src/components/admin/catalog/products-api.ts`
+- Verified by: team-lead (MG-130 follow-up; e2e evidence supplied for MG-134, not an independent QA report)
+- Pointers: `knowledge-frontend/LESSONS.md`, `knowledge-backend/LESSONS.md`
