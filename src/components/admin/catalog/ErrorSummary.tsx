@@ -2,6 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import styles from '../Admin.module.css';
+import local from './Products.module.css';
 
 export interface SummaryError {
   /** DOM id of the invalid control. */
@@ -29,7 +30,7 @@ export function ErrorSummary({
       <h3 ref={heading} tabIndex={-1} className={styles.summaryTitle}>
         {t('errors.summary', { count: errors.length })}
       </h3>
-      <ul className={styles.summaryList}>
+      <ul className={`${styles.summaryList} ${local.summaryList}`}>
         {errors.map((error) => (
           <li key={error.fieldId}>
             <a

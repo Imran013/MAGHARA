@@ -45,7 +45,10 @@ export function transitionProduct(
   version: number,
   action: ProductTransition,
 ): Promise<AdminResult<ProductDto>> {
-  return adminFetch<ProductDto>('POST', `${PRODUCTS_PATH}/${id}/${action}`, { ifMatch: version });
+  return adminFetch<ProductDto>('POST', `${PRODUCTS_PATH}/${id}/${action}`, {
+    body: {},
+    ifMatch: version,
+  });
 }
 
 /** Variant create sends the PRODUCT version (the variant set belongs to the product). */

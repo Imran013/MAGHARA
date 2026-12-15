@@ -60,7 +60,10 @@ export function ProductsWorkspace({ canWrite }: { canWrite: boolean }) {
   const [more, setMore] = useState<MorePages | null>(null);
   const [moreBusy, setMoreBusy] = useState(false);
   const [moreFailure, setMoreFailure] = useState<AdminFailure | null>(null);
-  const [status, setStatus] = useState('');
+  // Arriving from a product delete (`?deleted=1`): announce it once, focus the heading, drop the param.
+  const [status, setStatus] = useState(() =>
+    params.get('deleted') === '1' ? t('deletedNote') : '',
+  );
   const focusId = useRef<string | null>(null);
 
   useEffect(
@@ -69,6 +72,13 @@ export function ProductsWorkspace({ canWrite }: { canWrite: boolean }) {
     },
     [],
   );
+
+  useEffect(() => {
+    const live = new URLSearchParams(window.location.search);
+    if (live.get('deleted') !== '1') return;
+    document.getElementById('products-title')?.focus();
+    router.replace(`${pathname}${buildSearch(live, { deleted: null })}`, { scroll: false });
+  }, [pathname, router]);
 
   // Keep the search box in step with the URL (back/forward, "Filtrləri təmizlə").
   const [syncedQ, setSyncedQ] = useState(filters.q);
@@ -220,7 +230,12 @@ export function ProductsWorkspace({ canWrite }: { canWrite: boolean }) {
       )}
 
       {items && items.length > 0 && (
-        <div className={styles.scroll} role="region" aria-label={t('tableLabel')} tabIndex={0}>
+        <div
+          className={`${styles.scroll} ${local.scrollBox}`}
+          role="region"
+          aria-label={t('tableLabel')}
+          tabIndex={0}
+        >
           <table className={`${styles.table} ${styles.stackTable}`}>
             <caption className={styles.srOnly}>{t('tableLabel')}</caption>
             <thead>

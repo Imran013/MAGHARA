@@ -1,0 +1,66 @@
+/* Stock screens only; everything else reuses Admin.module.css (docs/design/admin-products.md 6). */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.strong {
+  font-weight: var(--mg-weight-semibold);
+}
+.note {
+  display: block;
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.nameCell {
+  display: grid;
+  gap: var(--mg-space-1);
+  min-width: 0;
+}
+.loadMore {
+  display: flex;
+  justify-content: center;
+}
+
+/* Movements: one card per movement, labels over values, so it needs no horizontal scroll. */
+.movements {
+  display: grid;
+  gap: var(--mg-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.movement {
+  display: grid;
+  gap: var(--mg-space-2);
+  padding: var(--mg-space-3);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
+  min-width: 0;
+}
+.movementHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mg-space-2);
+}
+.movementFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mg-space-2) var(--mg-space-4);
+  margin: 0;
+}
+.movementFacts dt {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.movementFacts dd {
+  margin: 0;
+}
+.reason {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.factLabel {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}

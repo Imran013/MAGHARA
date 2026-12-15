@@ -10,8 +10,11 @@ export function UnsavedDialog({
   onSave,
   onDiscard,
   onStay,
+  warning,
 }: {
   open: boolean;
+  /** Extra line, e.g. an upload that is not linked to the product yet. */
+  warning?: string | undefined;
   busy?: boolean | undefined;
   onSave?: (() => void) | undefined;
   onDiscard: () => void;
@@ -20,7 +23,7 @@ export function UnsavedDialog({
   const t = useTranslations('admin.catalog.unsaved');
   return (
     <AdminDialog open={open} title={t('title')} onClose={onStay} onCancelRequest={onStay}>
-      <UnsavedBody busy={busy} onSave={onSave} onDiscard={onDiscard} onStay={onStay} />
+      <UnsavedBody busy={busy} onSave={onSave} onDiscard={onDiscard} onStay={onStay} warning={warning} />
     </AdminDialog>
   );
 }
@@ -30,7 +33,9 @@ function UnsavedBody({
   onSave,
   onDiscard,
   onStay,
+  warning,
 }: {
+  warning?: string | undefined;
   busy?: boolean | undefined;
   onSave?: (() => void) | undefined;
   onDiscard: () => void;
@@ -40,6 +45,7 @@ function UnsavedBody({
   return (
     <div className={styles.dialogBody}>
       <p>{t('body')}</p>
+      {warning && <p role="note">{warning}</p>}
       <div className={`${styles.dialogActions} ${styles.unsavedActions}`}>
         <button data-autofocus type="button" className={styles.button} onClick={onStay}>
           {t('stay')}

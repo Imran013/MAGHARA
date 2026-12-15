@@ -16,6 +16,7 @@ import { BrandDialog } from './BrandDialog';
 import { brandsListPath, deleteBrand, type BrandsPage } from './brands-api';
 import { ConflictBanner } from './ConflictBanner';
 import styles from '../Admin.module.css';
+import local from './Products.module.css';
 
 /** Brands list (`/admin/brendler`). Selection and search live in the URL: `?brand=<id>|new`, `?q=`. */
 export function BrandsWorkspace({ canWrite }: { canWrite: boolean }) {
@@ -227,7 +228,12 @@ export function BrandsWorkspace({ canWrite }: { canWrite: boolean }) {
       )}
 
       {items && items.length > 0 && (
-        <div className={styles.scroll} role="region" aria-label={t('tableLabel')} tabIndex={0}>
+        <div
+          className={`${styles.scroll} ${local.scrollBox}`}
+          role="region"
+          aria-label={t('tableLabel')}
+          tabIndex={0}
+        >
           <table className={`${styles.table} ${styles.stackTable}`}>
             <caption className={styles.srOnly}>{t('tableLabel')}</caption>
             <thead>

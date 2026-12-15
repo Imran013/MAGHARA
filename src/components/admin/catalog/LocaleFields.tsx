@@ -36,6 +36,7 @@ export function LocaleFields({
   enExists,
   enRemoved,
   disabled,
+  lockedAz,
   errors,
   onChange,
   onRemoveEn,
@@ -51,6 +52,8 @@ export function LocaleFields({
   /** The saved English translation will be removed on save. */
   enRemoved: boolean;
   disabled?: boolean;
+  /** Azerbaijani fields shown read-only (the slug of a published product). */
+  lockedAz?: readonly LocaleField[] | undefined;
   errors?: Partial<Record<`${Locale}.${LocaleField}`, string>>;
   onChange: (locale: Locale, field: LocaleField, value: string) => void;
   onRemoveEn: () => void;
@@ -74,6 +77,7 @@ export function LocaleFields({
         id,
         value: text[field],
         disabled: disabled || (locale === 'en' && enRemoved),
+        readOnly: locale === 'az' && lockedAz?.includes(field) ? true : undefined,
         lang: locale,
         'aria-invalid': error ? (true as const) : undefined,
         'aria-describedby': describedBy,
