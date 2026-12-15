@@ -212,6 +212,23 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(attributes)) {
         HANDLERS[`attributes.${name}`] = [method, () => (env.attributes as never)[name]];
       }
+      const products: Record<string, string> = {
+        productsList: 'GET',
+        productCreate: 'POST',
+        productGet: 'GET',
+        productPatch: 'PATCH',
+        productDelete: 'DELETE',
+        productPublish: 'POST',
+        productUnpublish: 'POST',
+        productArchive: 'POST',
+        variantCreate: 'POST',
+        variantPatch: 'PATCH',
+        variantDelete: 'DELETE',
+      };
+      expect(Object.keys(env.products).sort()).toEqual(Object.keys(products).sort());
+      for (const [name, method] of Object.entries(products)) {
+        HANDLERS[`products.${name}`] = [method, () => (env.products as never)[name]];
+      }
       const inventory: Record<string, string> = {
         inventoryList: 'GET',
         inventoryAdjust: 'POST',
@@ -253,13 +270,15 @@ describe('admin API route declarations (SEC-43)', () => {
     ) => {
       const id = crypto.randomUUID();
       const optionId = crypto.randomUUID();
+      const variantId = crypto.randomUUID();
       const path = template
         .replace('{id}', id)
         .replace('{itemId}', id)
+        .replace('{variantId}', variantId)
         .replace('{optionId}', optionId);
       const init = { method: method as 'GET', cookie, ...(method === 'GET' ? {} : { body: {} }) };
       return handler(adminRequest(path, init), {
-        params: Promise.resolve({ id, itemId: id, optionId }),
+        params: Promise.resolve({ id, itemId: id, optionId, variantId }),
       } as never);
     };
 

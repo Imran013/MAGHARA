@@ -19,4 +19,14 @@ export {
   reorderCategories,
   updateCategory,
 } from './categories';
+export {
+  createProduct,
+  deleteProduct,
+  getProduct,
+  listProducts,
+  transitionProduct,
+  updateProduct,
+  type ProductTransition,
+} from './products';
+export { createVariant, deleteVariant, getVariant, updateVariant } from './variants';
 export type { PublishGate } from './shared';

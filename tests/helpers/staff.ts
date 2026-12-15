@@ -7,6 +7,7 @@ import { staffRolePermissions, staffRoles, staffUsers } from '@/db/schema';
 import {
   createAdminAuthRoutes,
   createAdminCatalogAttributeRoutes,
+  createAdminCatalogProductRoutes,
   createAdminCatalogTaxonomyRoutes,
   createAdminInventoryRoutes,
   createAdminMediaRoutes,
@@ -73,6 +74,8 @@ export interface StaffEnv {
   catalog: ReturnType<typeof createAdminCatalogTaxonomyRoutes>;
   /** Catalog attribute routes (attributes, options). */
   attributes: ReturnType<typeof createAdminCatalogAttributeRoutes>;
+  /** Catalog product routes (products, variants, lifecycle). */
+  products: ReturnType<typeof createAdminCatalogProductRoutes>;
   /** Inventory routes (stock list, adjustments, movements). */
   inventory: ReturnType<typeof createAdminInventoryRoutes>;
   /** Media routes (upload, get, alt, delete); files go to a temp directory. */
@@ -116,6 +119,7 @@ export async function createStaffEnv(
   });
   const catalog = createAdminCatalogTaxonomyRoutes({ deps: made.deps });
   const attributes = createAdminCatalogAttributeRoutes({ deps: made.deps });
+  const products = createAdminCatalogProductRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const inventory = createAdminInventoryRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const mediaRoot = await mkdtemp(join(tmpdir(), 'mg-media-'));
   const media = createAdminMediaRoutes({ deps: made.deps, mediaRoot });
@@ -142,6 +146,7 @@ export async function createStaffEnv(
     admin,
     catalog,
     attributes,
+    products,
     inventory,
     media,
     mediaRoot,
