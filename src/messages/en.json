@@ -79,7 +79,8 @@
       "loggingOut": "Signing out…",
       "envBadge": "Test environment",
       "forbiddenTitle": "Access denied",
-      "forbidden": "You do not have access to this section."
+      "forbidden": "You do not have access to this section.",
+      "crumbRoot": "Admin"
     },
     "staffAuth": {
       "inviteHeading": "Invitation and password setup",
@@ -353,7 +354,10 @@
       "cards": {
         "users": "Staff accounts, invitations and sessions",
         "roles": "Roles and the permission matrix",
-        "audit": "Audit log of actions and security events"
+        "audit": "Audit log of actions and security events",
+        "categories": "Category tree and ordering",
+        "brands": "Product brands",
+        "attributes": "Attributes and options"
       }
     },
     "stepUp": {
@@ -369,6 +373,103 @@
       "body": "For your security, your session will end in about {minutes} minute(s).",
       "stay": "Stay signed in",
       "signOut": "Sign out"
+    },
+    "navCatalog": "Catalog",
+    "navCategories": "Categories",
+    "navBrands": "Brands",
+    "navAttributes": "Attributes",
+    "catalog": {
+      "stub": "This screen is being built.",
+      "categories": {
+        "title": "Categories"
+      },
+      "attributes": {
+        "title": "Attributes"
+      },
+      "errors": {
+        "summary": "{count, plural, one {# error} other {# errors}}. Fix and save again.",
+        "tooLong": "At most {max} characters.",
+        "empty": "This field cannot be empty.",
+        "control": "The text contains a disallowed character.",
+        "slug": "Lowercase Latin letters, digits and hyphens only (e.g. gift-boxes).",
+        "slugTaken": "This slug is already in use.",
+        "nameTaken": "This name already exists.",
+        "codeTaken": "This code already exists.",
+        "enNameRequired": "A name is required for the English translation."
+      },
+      "locale": {
+        "az": "Azerbaijani",
+        "enOptional": "English (optional)",
+        "removeEn": "Remove English translation",
+        "removePending": "Will be removed on save",
+        "undo": "Undo",
+        "counter": "{count} / {max}",
+        "field": {
+          "name": "Name",
+          "slug": "Slug",
+          "description": "Description",
+          "seoTitle": "SEO title",
+          "seoDescription": "SEO description"
+        }
+      },
+      "conflict": {
+        "apply": "Apply my changes",
+        "showServer": "Show the new version"
+      },
+      "unsaved": {
+        "title": "You have unsaved changes",
+        "body": "If you close, what you entered will be lost.",
+        "save": "Save",
+        "discard": "Discard and leave",
+        "stay": "Stay"
+      },
+      "reorder": {
+        "itemUp": "{name}: move up",
+        "itemDown": "{name}: move down",
+        "moved": "{name} moved to position {position} of {total}.",
+        "staged": "Order changed, not saved yet.",
+        "save": "Save order",
+        "cancel": "Cancel",
+        "saved": "Order saved."
+      },
+      "brands": {
+        "title": "Brands",
+        "newBrand": "New brand",
+        "searchLabel": "Search brands",
+        "count": "{count, plural, one {# brand} other {# brands}}",
+        "tableLabel": "Brands table",
+        "colName": "Name",
+        "colSlug": "Slug",
+        "colProducts": "Products",
+        "colUpdated": "Updated",
+        "colActions": "Actions",
+        "rowActions": "Actions for {name}",
+        "edit": "Edit",
+        "delete": "Delete",
+        "emptyFirst": "There are no brands yet.",
+        "emptySearch": "Nothing found.",
+        "notFound": "This brand was not found.",
+        "dialogNew": "New brand",
+        "dialogEdit": "Edit brand",
+        "dialogView": "Brand",
+        "nameLabel": "Name",
+        "slugLabel": "Slug",
+        "slugHintCreate": "If left empty, it is generated from the name.",
+        "slugHintEdit": "The slug is used in filter values.",
+        "readOnly": "Read-only mode: you do not have permission to make changes.",
+        "unchanged": "No changes.",
+        "saving": "Saving…",
+        "saved": "Saved.",
+        "created": "Brand created.",
+        "deleted": "Brand deleted.",
+        "deleteTitle": "Delete brand",
+        "deleteBody": "\"{name}\" will be deleted.",
+        "inUse": "This brand cannot be deleted: {count, plural, one {# product is} other {# products are}} linked to it.",
+        "inUseZero": "This brand is in use.",
+        "conflictForm": "This record was changed by another user. The new version is loaded and your changes are kept.",
+        "conflictList": "This record was changed by another user. The new version is loaded; nothing was deleted.",
+        "serverChanged": "Changed on the server: {value}"
+      }
     }
   },
   "forms": {

@@ -2,7 +2,7 @@
 // (the last segment of `type`) and `errors[].pointer/code`. Never reads `detail` or `title` (LES-style
 // rule shared with components/forms/api.ts).
 
-export type AdminMethod = 'GET' | 'POST' | 'PATCH';
+export type AdminMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 export interface AdminFailure {
   ok: false;

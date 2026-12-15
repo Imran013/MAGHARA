@@ -14,6 +14,7 @@ export function AdminDialog({
   onClose,
   variant = 'modal',
   dismissOnBackdrop = false,
+  onCancelRequest,
   children,
 }: {
   open: boolean;
@@ -22,6 +23,11 @@ export function AdminDialog({
   variant?: 'modal' | 'drawer';
   /** Info-only panels may close on an outside click; dialogs with input or confirmations must not. */
   dismissOnBackdrop?: boolean;
+  /**
+   * Dialogs with unsaved input: Escape and the drawer's close button call this instead of closing,
+   * so the owner can ask before data is dropped. The owner then closes through `open`.
+   */
+  onCancelRequest?: () => void;
   children: ReactNode;
 }) {
   const c = useTranslations('admin.common');
@@ -37,7 +43,11 @@ export function AdminDialog({
   useEffect(() => {
     const dialog = ref.current;
     if (dialog === null) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // Dialogs that need a safe default (confirmations) mark it; showModal would pick the first control.
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -46,7 +56,15 @@ export function AdminDialog({
       ref={ref}
       aria-labelledby={titleId}
       className={variant === 'drawer' ? styles.drawer : styles.dialog}
-      onClose={onClose}
+      onClose={(e) => {
+        // `close` bubbles through React from a nested dialog (e.g. the unsaved-changes prompt).
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onCancel={(e) => {
+        if (onCancelRequest === undefined || e.target !== e.currentTarget) return;
+        e.preventDefault();
+        onCancelRequest();
+      }}
       onPointerDown={(e) => {
         pressedOutside.current =
           e.target === e.currentTarget && isOutside(e.currentTarget, e.clientX, e.clientY);
@@ -72,7 +90,11 @@ export function AdminDialog({
         </h2>
         {/* Drawers are full width on phones and have no action row, so they carry their own close. */}
         {variant === 'drawer' && (
-          <button type="button" className={styles.button} onClick={() => ref.current?.close()}>
+          <button
+            type="button"
+            className={styles.button}
+            onClick={() => (onCancelRequest ? onCancelRequest() : ref.current?.close())}
+          >
             {c('close')}
           </button>
         )}

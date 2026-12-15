@@ -79,7 +79,8 @@
       "loggingOut": "Çıxılır…",
       "envBadge": "Test mühiti",
       "forbiddenTitle": "Giriş qadağandır",
-      "forbidden": "Bu bölməyə giriş icazəniz yoxdur."
+      "forbidden": "Bu bölməyə giriş icazəniz yoxdur.",
+      "crumbRoot": "İdarəetmə"
     },
     "staffAuth": {
       "inviteHeading": "Dəvət və şifrə təyini",
@@ -353,7 +354,10 @@
       "cards": {
         "users": "Heyət hesabları, dəvətlər və sessiyalar",
         "roles": "Rollar və icazə matrisi",
-        "audit": "Əməliyyat və təhlükəsizlik qeydləri"
+        "audit": "Əməliyyat və təhlükəsizlik qeydləri",
+        "categories": "Kateqoriya ağacı və sıralama",
+        "brands": "Məhsul brendləri",
+        "attributes": "Atributlar və seçimlər"
       }
     },
     "stepUp": {
@@ -369,6 +373,103 @@
       "body": "Təhlükəsizlik üçün sessiyanız təxminən {minutes} dəqiqə sonra bağlanacaq.",
       "stay": "Sessiyanı uzat",
       "signOut": "Çıxış"
+    },
+    "navCatalog": "Kataloq",
+    "navCategories": "Kateqoriyalar",
+    "navBrands": "Brendlər",
+    "navAttributes": "Atributlar",
+    "catalog": {
+      "stub": "Bu ekran hazırlanır.",
+      "categories": {
+        "title": "Kateqoriyalar"
+      },
+      "attributes": {
+        "title": "Atributlar"
+      },
+      "errors": {
+        "summary": "{count} xəta var. Düzəldin və yenidən saxlayın.",
+        "tooLong": "Ən çox {max} simvol ola bilər.",
+        "empty": "Bu sahə boş ola bilməz.",
+        "control": "Mətndə yolverilməz simvol var.",
+        "slug": "Yalnız kiçik latın hərfləri, rəqəmlər və tire (məs. hediyye-qutulari).",
+        "slugTaken": "Bu keçid (slug) artıq istifadə olunur.",
+        "nameTaken": "Bu ad artıq mövcuddur.",
+        "codeTaken": "Bu kod artıq mövcuddur.",
+        "enNameRequired": "İngilis tərcüməsi üçün ad vacibdir."
+      },
+      "locale": {
+        "az": "Azərbaycanca",
+        "enOptional": "İngiliscə (könüllü)",
+        "removeEn": "İngilis tərcüməsini sil",
+        "removePending": "Saxlayanda silinəcək",
+        "undo": "Geri qaytar",
+        "counter": "{count} / {max}",
+        "field": {
+          "name": "Ad",
+          "slug": "Keçid (slug)",
+          "description": "Təsvir",
+          "seoTitle": "SEO başlığı",
+          "seoDescription": "SEO təsviri"
+        }
+      },
+      "conflict": {
+        "apply": "Dəyişikliklərimi tətbiq et",
+        "showServer": "Yeni versiyanı göstər"
+      },
+      "unsaved": {
+        "title": "Yadda saxlanmamış dəyişikliklər var",
+        "body": "Bağlasanız, daxil etdiyiniz məlumat itəcək.",
+        "save": "Yadda saxla",
+        "discard": "Ataraq çıx",
+        "stay": "Qal"
+      },
+      "reorder": {
+        "itemUp": "{name}: yuxarı apar",
+        "itemDown": "{name}: aşağı apar",
+        "moved": "{name} {position}-ci yerə keçirildi (cəmi {total}).",
+        "staged": "Sıralama dəyişdirildi, hələ saxlanılmayıb.",
+        "save": "Sıranı saxla",
+        "cancel": "Ləğv et",
+        "saved": "Sıralama saxlanıldı."
+      },
+      "brands": {
+        "title": "Brendlər",
+        "newBrand": "Yeni brend",
+        "searchLabel": "Brend axtar",
+        "count": "{count} brend",
+        "tableLabel": "Brendlər cədvəli",
+        "colName": "Ad",
+        "colSlug": "Keçid",
+        "colProducts": "Məhsul sayı",
+        "colUpdated": "Yeniləndi",
+        "colActions": "Əməliyyatlar",
+        "rowActions": "{name} üçün əməliyyatlar",
+        "edit": "Redaktə et",
+        "delete": "Sil",
+        "emptyFirst": "Hələ brend yoxdur.",
+        "emptySearch": "Heç nə tapılmadı.",
+        "notFound": "Bu brend tapılmadı.",
+        "dialogNew": "Yeni brend",
+        "dialogEdit": "Brendi redaktə et",
+        "dialogView": "Brend",
+        "nameLabel": "Ad",
+        "slugLabel": "Keçid (slug)",
+        "slugHintCreate": "Boş buraxsanız addan yaradılır.",
+        "slugHintEdit": "Keçid süzgəc dəyərlərində istifadə olunur.",
+        "readOnly": "Yalnız oxuma rejimi: dəyişiklik etmək üçün icazəniz yoxdur.",
+        "unchanged": "Dəyişiklik yoxdur.",
+        "saving": "Saxlanılır…",
+        "saved": "Yadda saxlanıldı.",
+        "created": "Brend yaradıldı.",
+        "deleted": "Brend silindi.",
+        "deleteTitle": "Brendi sil",
+        "deleteBody": "\"{name}\" brendi silinəcək.",
+        "inUse": "Bu brendi silmək olmaz: {count} məhsul ona bağlıdır.",
+        "inUseZero": "Bu brend istifadə olunur.",
+        "conflictForm": "Bu qeyd başqa istifadəçi tərəfindən dəyişdirilib. Yeni versiya yükləndi, sizin dəyişikliklər saxlanıb.",
+        "conflictList": "Bu qeyd başqa istifadəçi tərəfindən dəyişdirilib. Yeni versiya yükləndi, heç nə silinmədi.",
+        "serverChanged": "Serverdə dəyişib: {value}"
+      }
     }
   },
   "forms": {

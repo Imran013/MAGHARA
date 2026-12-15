@@ -264,6 +264,9 @@
   padding: var(--mg-space-2) var(--mg-space-3);
   border: 1px solid var(--mg-border);
 }
+.notice p + button {
+  margin-top: var(--mg-space-3);
+}
 .noticeError {
   border-color: var(--mg-error);
 }
@@ -316,6 +319,12 @@
   justify-content: flex-end;
   gap: var(--mg-space-2);
   margin-top: var(--mg-space-5);
+}
+@media (max-width: 479px) {
+  /* Unsaved prompt: stacked full width in DOM order (Qal first, Yadda saxla last). */
+  .unsavedActions > .button {
+    flex: 1 1 100%;
+  }
 }
 .defs {
   display: grid;
@@ -486,4 +495,238 @@
 .editorTitle {
   font-size: var(--mg-text-lg);
   margin: 0;
+}
+
+/* ---- Catalog screens (docs/design/admin-catalog.md). Existing tokens only. ---- */
+.summaryTitle {
+  margin: 0 0 var(--mg-space-2);
+  font-size: var(--mg-text-md);
+}
+.summaryList {
+  text-align: start;
+  margin: 0;
+  padding-inline-start: var(--mg-space-5);
+}
+.summaryList a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.bannerText {
+  margin: 0 0 var(--mg-space-2);
+  font-weight: var(--mg-weight-semibold);
+}
+.bannerText:focus-visible,
+.summaryTitle:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  min-height: 1.5rem;
+}
+.linkButton:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.localeStack {
+  display: grid;
+  gap: var(--mg-space-4);
+}
+.localeGroup {
+  display: grid;
+  gap: var(--mg-space-3);
+  min-width: 0;
+  padding: var(--mg-space-3) var(--mg-space-4);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
+}
+.localeInner {
+  display: grid;
+  gap: var(--mg-space-3);
+  margin-top: var(--mg-space-3);
+}
+.groupTitle {
+  margin: 0;
+  font-size: var(--mg-text-md);
+  font-weight: var(--mg-weight-semibold);
+}
+summary.groupTitle {
+  min-height: var(--mg-target-admin);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+summary.groupTitle:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+
+/* Reordering: buttons are the primary path, nothing animates. */
+.reorder {
+  display: grid;
+  gap: var(--mg-space-3);
+  min-width: 0;
+}
+.reorderBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mg-space-3);
+}
+.reorderBar p {
+  margin: 0;
+}
+.reorderList {
+  display: grid;
+  gap: var(--mg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reorderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mg-space-3);
+  min-width: 0;
+  padding: var(--mg-space-2) var(--mg-space-3);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
+}
+.reorderContent {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reorderButtons {
+  display: flex;
+  flex: none;
+  gap: var(--mg-space-1);
+}
+.moveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mg-target-admin);
+  height: var(--mg-target-admin);
+  border: 1px solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.moveButton[aria-disabled='true'] {
+  color: var(--mg-text-muted);
+  cursor: not-allowed;
+}
+.moveButton:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+
+/* Editor action rows: the first (delete) button sits at the start, the rest at the end. */
+.actionStart {
+  margin-inline-end: auto;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .moveButton,
+  .button,
+  .rowButton,
+  .linkButton {
+    min-height: 2.75rem;
+  }
+  .moveButton {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  /* Sticky bottom bar in dialogs; focused fields scroll clear of it. */
+  .dialog,
+  .drawer {
+    scroll-padding-block-end: 5rem;
+  }
+  .actionBar {
+    position: sticky;
+    bottom: calc(var(--mg-space-5) * -1);
+    margin-inline: calc(var(--mg-space-5) * -1);
+    margin-bottom: calc(var(--mg-space-5) * -1);
+    padding: var(--mg-space-3) var(--mg-space-5);
+    border-top: 1px solid var(--mg-border);
+    background: var(--mg-cave-900);
+  }
+  .actionBar .button {
+    flex: 1 1 8rem;
+  }
+}
+
+/* Tables that become label/value cards on phones (brands). */
+.stackTable {
+  min-width: 0;
+}
+.stackTable th.numeric,
+.stackTable td.numeric {
+  text-align: end;
+}
+.cellLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--mg-target-admin);
+  color: inherit;
+  font-weight: var(--mg-weight-semibold);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+.cellLink:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 1023px) {
+  .hideNarrow {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .stackTable,
+  .stackTable tbody,
+  .stackTable tr,
+  .stackTable th,
+  .stackTable td {
+    display: block;
+  }
+  .stackTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .stackTable tr {
+    padding: var(--mg-space-3);
+    border-bottom: 1px solid var(--mg-border);
+  }
+  .stackTable th,
+  .stackTable td {
+    padding: var(--mg-space-1) 0;
+    border: 0;
+  }
+  .stackTable td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-sm);
+  }
+  .stackTable td.numeric {
+    text-align: start;
+  }
+  .stackTable .rowActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

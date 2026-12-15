@@ -4,14 +4,38 @@
 export interface AdminSection {
   href: string;
   /** Key under `admin` for the section name. */
-  label: 'navUsers' | 'navRoles' | 'navAudit';
+  label: 'navUsers' | 'navRoles' | 'navAudit' | 'navCategories' | 'navBrands' | 'navAttributes';
   /** Key under `admin.home.cards` for the one-line description on the dashboard. */
-  hint: 'users' | 'roles' | 'audit';
+  hint: 'users' | 'roles' | 'audit' | 'categories' | 'brands' | 'attributes';
   permission: string;
+  /** Rail group; items without one sit at the top level. */
+  group?: 'catalog';
 }
 
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { href: '/admin/istifadeciler', label: 'navUsers', hint: 'users', permission: 'staff.read' },
   { href: '/admin/rollar', label: 'navRoles', hint: 'roles', permission: 'staff.read' },
+  // Reserved, not rendered until built: Məhsullar, Media (first two items of this group).
+  {
+    href: '/admin/kateqoriyalar',
+    label: 'navCategories',
+    hint: 'categories',
+    permission: 'catalog.read',
+    group: 'catalog',
+  },
+  {
+    href: '/admin/brendler',
+    label: 'navBrands',
+    hint: 'brands',
+    permission: 'catalog.read',
+    group: 'catalog',
+  },
+  {
+    href: '/admin/atributlar',
+    label: 'navAttributes',
+    hint: 'attributes',
+    permission: 'catalog.read',
+    group: 'catalog',
+  },
   { href: '/admin/audit', label: 'navAudit', hint: 'audit', permission: 'audit.read' },
 ];

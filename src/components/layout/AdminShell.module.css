@@ -181,3 +181,36 @@
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.25em;
 }
+
+/* Rail group heading and breadcrumb trail. */
+.groupLabel {
+  display: block;
+  padding: var(--mg-space-2) var(--mg-space-3) var(--mg-space-1);
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.crumbList {
+  display: flex;
+  gap: var(--mg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mg-text-sm);
+}
+.crumbList li + li::before {
+  content: '/';
+  margin-inline-end: var(--mg-space-2);
+  color: var(--mg-text-muted);
+}
+.crumbList li[aria-current='page'] {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (max-width: 767px) {
+  /* Phones keep the last two crumbs only. */
+  .crumbHide {
+    display: none;
+  }
+  .crumbList li:nth-child(2)::before {
+    content: none;
+  }
+}
