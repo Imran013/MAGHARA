@@ -21,8 +21,8 @@ export function SiteFooter({
     <footer className={styles.footer} data-surface="deep">
       <div className={styles.inner}>
         <div className={styles.grid}>
-          <Link href="/" className={styles.home} aria-label={c('homeLabel')}>
-            <Wordmark large />
+          <Link href="/" className={styles.home}>
+            <Wordmark large tail={c('homeTail')} />
           </Link>
           <div className={styles.cols}>
             <nav aria-label={t('shop')}>

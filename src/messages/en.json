@@ -7,6 +7,7 @@
   "common": {
     "skipToContent": "Skip to main content",
     "homeLabel": "MAĞARA, home page",
+    "homeTail": "A, home page",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "pageLoading": "Loading page…"

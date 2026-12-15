@@ -12,6 +12,8 @@ M1 and **M2 (Catalog) complete**: admin catalog, public catalog API, demo seed (
 
 **Initial design pass 2026-12-15 (QA-verified):** MG-144 spec `docs/design/initial-design-gaps.md` (6 items); MG-145 done items 1,2,3,6 (hero cave window, recipients + ember bands, six footer placeholder pages, hero type); MG-146 fixed stale RouteCurtain unit test. Remaining: items 4 (shared empty/OOS/error states) and 5 (mobile menu/footer seams). Unbuilt routes: /hediyye-tap, /oz-qutunu-yarat (404; hero CTA, nav, footer link there).
 
+**Progress log (update after every step; owner may hit the limit overnight):** MG-144..147 done, QA-verified, pushed (HEAD 5411040: items 1-6 of the gaps doc all done). MG-148 (logo link axe `label-content-name-mismatch` fix via sr-only tail in Wordmark; new `tests/e2e/a11y/logo-link.spec.ts`) QA-verified, committed and pushed (owner authorized pushes overnight, non-force). Minor: accessible name reads "MAĞAR A" (space before SVG glyph); low priority. Lesson draft queued (aria-label vs split/glyph visible text). 5 lesson drafts now queued: batch-curate via skills-engineer (Haiku). Remaining ideas after that: build /hediyye-tap and /oz-qutunu-yarat (currently 404; they belong to M4), M4 gift boxes planning.
+
 ## 3. Next steps (exact)
 **Owner decisions 2026-12-15:** M3 moved to the END; search will be built directly as RAG (AI search authorized at that milestone). **Immediate goal: a presentable initial site design.**
 1. (Done: UX.1/UX.2, see section 2.) Optional hardening: curtain drop/rise test is loose (assert computed `transition-duration` 600ms).

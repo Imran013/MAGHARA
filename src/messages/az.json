@@ -7,6 +7,7 @@
   "common": {
     "skipToContent": "Əsas məzmuna keç",
     "homeLabel": "MAĞARA, ana səhifə",
+    "homeTail": "A, ana səhifə",
     "openMenu": "Menyunu aç",
     "closeMenu": "Menyunu bağla",
     "pageLoading": "Səhifə yüklənir…"

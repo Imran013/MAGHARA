@@ -17,11 +17,12 @@ export function CaveA({ className }: { className?: string | undefined }) {
   );
 }
 
-export function Wordmark({ large = false }: { large?: boolean }) {
+export function Wordmark({ large = false, tail }: { large?: boolean; tail?: string }) {
   return (
-    <span className={large ? `${styles.wm} ${styles.xl}` : styles.wm} aria-hidden="true">
+    <span className={large ? `${styles.wm} ${styles.xl}` : styles.wm}>
       {WORDMARK_TEXT}
       <CaveA className={styles.glyph} />
+      {tail ? <span className={styles.sr}>{tail}</span> : null}
     </span>
   );
 }

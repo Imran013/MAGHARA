@@ -32,10 +32,9 @@ export function SiteHeader({
         <Link
           href="/"
           className={styles.home}
-          aria-label={c('homeLabel')}
           prefetch={prefetch ?? null}
         >
-          <Wordmark />
+          <Wordmark tail={c('homeTail')} />
         </Link>
         <nav className={styles.nav} aria-label={t('main')}>
           <ul className={styles.list}>
