@@ -85,6 +85,13 @@
       "when": 1797357874793,
       "tag": "0011_gift_boxes_create_packaging_compositions",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797359643651,
+      "tag": "0012_gift_boxes_extend_publish_guard",
+      "breakpoints": true
     }
   ]
 }

@@ -305,8 +305,8 @@ describe('product variants and the price range', () => {
 describe('publish guard and companions', () => {
   it('publishes a complete product', async () => {
     expect(await sqlState(h, txn(...(await publishable()).sql))).toBeNull();
-    // a gift box with exactly one variant (composition check arrives with M4)
-    expect(await sqlState(h, txn(...(await publishable('', 'gift_box')).sql))).toBeNull();
+    // a gift box also needs a composition with components (migration 0012; see gift-boxes.test.ts)
+    expect(await failsAtCommit(...(await publishable('', 'gift_box')).sql)).toBe(CHECK);
   });
 
   it.each(['az', 'variant', 'media', 'alt', 'category'] as const)(

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DbHandle } from '@/db/driver';
 import { createMigratedDb, sqlRows, sqlState } from './helpers';
@@ -274,5 +275,89 @@ describe('MG-149 verifier edge probes', () => {
     expect(
       await sqlState(h, `UPDATE products SET kind = 'standard' WHERE id = '${box}'`),
     ).not.toBeNull();
+  });
+});
+
+/** Migration 0012 (MG-152): the gift-box part of the publish guard. */
+describe('gift box publish guard', () => {
+  let hexN = 0;
+  const txn = (...stmts: string[]) => `BEGIN; ${stmts.join('; ')}; COMMIT`;
+  async function failsAtCommit(
+    ...stmts: string[]
+  ): Promise<{ state: string | null; constraint?: string }> {
+    try {
+      await sqlRows(h, txn(...stmts));
+      return { state: null };
+    } catch (error) {
+      await sqlRows(h, 'ROLLBACK').catch(() => undefined);
+      const e = error as { code?: string; constraint?: string };
+      return { state: e.code ?? 'unknown', ...(e.constraint ? { constraint: e.constraint } : {}) };
+    }
+  }
+
+  /** Statements that publish a complete gift box; `omit` leaves one piece out. */
+  async function box(omit: '' | 'composition' | 'component' | 'active-packaging' = '') {
+    const id = randomUUID();
+    const cat = await idOf(`INSERT INTO categories DEFAULT VALUES RETURNING id::text AS id`);
+    const media = await asset((0x40 + ++hexN).toString(16));
+    await sqlRows(
+      h,
+      `INSERT INTO media_asset_translations (asset_id, locale, alt) VALUES ('${media}', 'az', 'Alt')`,
+    );
+    const std = await product('standard');
+    const stdVariant = await variant(std, 'standard');
+    const pkg = await packaging(
+      omit === 'active-packaging' ? '' : ', status',
+      omit === 'active-packaging' ? '' : ", 'active'",
+    );
+    const sql = [
+      `INSERT INTO products (id, kind, status, primary_category_id, published_at) VALUES ('${id}', 'gift_box', 'published', '${cat}', now())`,
+      `INSERT INTO product_categories (product_id, category_id) VALUES ('${id}', '${cat}')`,
+      `INSERT INTO product_translations (product_id, locale, name, slug, search_name) VALUES ('${id}', 'az', 'Box', 'box-${uniq()}', 'box')`,
+      `INSERT INTO product_variants (product_id, product_kind, sku, price_minor) VALUES ('${id}', 'gift_box', 'GB-${uniq()}', 5000)`,
+      `INSERT INTO product_media (product_id, media_id) VALUES ('${id}', '${media}')`,
+    ];
+    if (omit !== 'composition') sql.push(composition(id, pkg));
+    if (omit !== 'composition' && omit !== 'component') sql.push(component(id, stdVariant, 2));
+    return { id, sql, pkg, stdVariant };
+  }
+
+  it('publishes a complete gift box', async () => {
+    expect((await failsAtCommit(...(await box()).sql)).state).toBeNull();
+  });
+
+  it.each(['composition', 'component', 'active-packaging'] as const)(
+    'refuses to publish a gift box without %s',
+    async (omit) => {
+      const r = await failsAtCommit(...(await box(omit)).sql);
+      expect(r).toEqual({ state: CHECK, constraint: 'products_publishable_ck' });
+    },
+  );
+
+  it('re-checks when a draft box with a composition is published, and standard products are unaffected', async () => {
+    const b = await box();
+    await sqlRows(
+      h,
+      txn(...b.sql.map((s) => s.replace("'published'", "'draft'").replace(', now())', ', NULL)'))),
+    );
+    expect(
+      (
+        await failsAtCommit(
+          `UPDATE products SET status = 'published', published_at = now() WHERE id = '${b.id}'`,
+        )
+      ).state,
+    ).toBeNull();
+    const d = await box('component');
+    await sqlRows(
+      h,
+      txn(...d.sql.map((s) => s.replace("'published'", "'draft'").replace(', now())', ', NULL)'))),
+    );
+    expect(
+      (
+        await failsAtCommit(
+          `UPDATE products SET status = 'published', published_at = now() WHERE id = '${d.id}'`,
+        )
+      ).constraint,
+    ).toBe('products_publishable_ck');
   });
 });

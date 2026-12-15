@@ -249,6 +249,20 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(packaging)) {
         HANDLERS[`packaging.${name}`] = [method, () => (env.packaging as never)[name]];
       }
+      const giftBoxes: Record<string, string> = {
+        giftBoxesList: 'GET',
+        giftBoxCreate: 'POST',
+        giftBoxGet: 'GET',
+        giftBoxPatch: 'PATCH',
+        giftBoxDelete: 'DELETE',
+        giftBoxPublish: 'POST',
+        giftBoxUnpublish: 'POST',
+        giftBoxArchive: 'POST',
+      };
+      expect(Object.keys(env.giftBoxes).sort()).toEqual(Object.keys(giftBoxes).sort());
+      for (const [name, method] of Object.entries(giftBoxes)) {
+        HANDLERS[`giftBoxes.${name}`] = [method, () => (env.giftBoxes as never)[name]];
+      }
       const media: Record<string, string> = {
         mediaUpload: 'POST',
         mediaGet: 'GET',

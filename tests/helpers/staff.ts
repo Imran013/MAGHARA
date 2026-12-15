@@ -13,6 +13,7 @@ import {
   createAdminMediaRoutes,
   createAdminStaffRoutes,
 } from '@/server/admin-api';
+import { createAdminGiftBoxRoutes } from '@/lib/giftboxes';
 import { createAdminPackagingRoutes } from '@/lib/packaging';
 import type { MailMessage, Mailer } from '@/server/mail';
 import { defineRoute, json, type RouteDeps } from '@/server/http';
@@ -81,6 +82,8 @@ export interface StaffEnv {
   inventory: ReturnType<typeof createAdminInventoryRoutes>;
   /** Packaging option routes (S4.1). */
   packaging: ReturnType<typeof createAdminPackagingRoutes>;
+  /** Curated gift box routes (S4.2). */
+  giftBoxes: ReturnType<typeof createAdminGiftBoxRoutes>;
   /** Media routes (upload, get, alt, delete); files go to a temp directory. */
   media: ReturnType<typeof createAdminMediaRoutes>;
   /** Directory the media routes write to. */
@@ -125,6 +128,7 @@ export async function createStaffEnv(
   const products = createAdminCatalogProductRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const inventory = createAdminInventoryRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const packaging = createAdminPackagingRoutes({ deps: made.deps });
+  const giftBoxes = createAdminGiftBoxRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const mediaRoot = await mkdtemp(join(tmpdir(), 'mg-media-'));
   const media = createAdminMediaRoutes({ deps: made.deps, mediaRoot });
   const guarded = defineRoute({
@@ -153,6 +157,7 @@ export async function createStaffEnv(
     products,
     inventory,
     packaging,
+    giftBoxes,
     media,
     mediaRoot,
     mail,
