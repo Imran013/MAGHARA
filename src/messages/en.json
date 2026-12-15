@@ -8,7 +8,8 @@
     "skipToContent": "Skip to main content",
     "homeLabel": "MAĞARA, home page",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "pageLoading": "Loading page…"
   },
   "nav": {
     "main": "Main menu",

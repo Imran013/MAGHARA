@@ -9,7 +9,7 @@ Method and limits: static inspection of the public HTML and three CSS files. Loa
 |---|---|---|
 | Stack | Next.js page with Webflow-style interaction CSS | We stay CSS + View Transitions, no interaction library |
 | Easing family | Strong ease-out curves: `(.16,1,.3,1)`, `(.19,1,.22,1)`, `(.32,.72,0,1)`; a few in-out `(.65,0,.35,1)`, `(.87,0,.13,1)`; some overshoot curves (`(.34,1.56,.64,1)`) | Keep only ease-out family. Overshoot/bounce rejected (brand: heavy, no bouncing). Mapped to `--mg-ease-stone` (see motion.md) |
-| Custom cursor | A `translateXCursor` keyframe; a cursor element follows the pointer | Optional, storefront desktop only; default off (motion.md section 4) |
+| Custom cursor | A `translateXCursor` keyframe; a cursor element follows the pointer | Following element not adopted. MAĞARA uses a static stone-tool cursor on the gift-box promo surface only (motion.md Revision 4) |
 | Case-card strip | `xdr-case-scroll` keyframe: horizontal auto-scroll of cards | Not adopted: auto-advancing motion is forbidden (motion.md rule 4, WCAG 2.2.2) |
 | Section rhythm | Numbered eyebrow ("01 - Case Studies"), large heading, one short sub-line | Adopted as numbered eyebrows (motion.md section 2) |
 | Sticker SVG accents | Small flat SVG marks near headings | Replaced by MAĞARA triangle marks (`cave-geometry.md` section 5) |
@@ -22,6 +22,6 @@ Method and limits: static inspection of the public HTML and three CSS files. Loa
 - Reference imagery, wording, colour, sticker shapes: not ours to reuse.
 
 ## Owner ideas mapped
-1. Loader as a cave shape on route change: motion.md section 1.
-2. Masculine scroll: motion.md section 2.
-3. Underline-on-hover plus context extras: motion.md section 3.
+1. Loader as a cave shape on route change: motion.md Revision 4 section 1.
+2. Masculine scroll: motion.md Revision 3 section 2.
+3. Underline-on-hover plus context extras: motion.md Revision 3 section 3; nav links and the hero CTA use Revision 4 section 2.

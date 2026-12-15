@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { Locale } from '@/contracts/locales';
 import { Link } from '@/i18n/navigation';
+import { EarthLabel } from './EarthLabel';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { MobileMenu } from './MobileMenu';
 import { NavLink } from './NavLink';
@@ -41,7 +42,7 @@ export function SiteHeader({
             {NAV.map((item) => (
               <li key={item.href}>
                 <NavLink href={item.href} prefetch={prefetch ?? null}>
-                  {t(item.key)}
+                  <EarthLabel>{t(item.key)}</EarthLabel>
                 </NavLink>
               </li>
             ))}
@@ -52,7 +53,7 @@ export function SiteHeader({
           <MobileMenu openLabel={c('openMenu')} closeLabel={c('closeMenu')} navLabel={t('mobile')}>
             {NAV.map((item) => (
               <NavLink key={item.href} href={item.href} prefetch={prefetch ?? null}>
-                {t(item.key)}
+                <EarthLabel>{t(item.key)}</EarthLabel>
               </NavLink>
             ))}
             <LanguageSwitcher current={locale} targets={targets} />

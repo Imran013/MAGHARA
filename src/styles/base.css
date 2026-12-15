@@ -121,3 +121,132 @@ button {
   transform: scaleX(1);
   transition: none;
 }
+
+/* Earth and impact (MG-108, docs/design/motion.md Revision 4 section 2). Wrap a link label in <EarthLabel>.
+   Rest: nothing visible. Hover (fine pointer): soil, dent, two cracks, once. Focus: final state at once.
+   Touch: no effect. Decorative SVGs never change the label box. */
+.mg-earth {
+  position: relative;
+  display: inline-block;
+}
+.mg-earth__soil,
+.mg-earth__impact {
+  position: absolute;
+  top: calc(100% - 1px);
+  height: 10px;
+  pointer-events: none;
+  overflow: visible;
+  translate: 0 0;
+}
+.mg-earth__soil {
+  left: 0;
+  width: 100%;
+  opacity: 0;
+  scale: 0.7 1;
+  transform-origin: center;
+}
+.mg-earth__impact {
+  left: 50%;
+  width: 56px;
+  margin-left: -28px;
+}
+.mg-earth .dent {
+  transform: scaleY(0);
+  transform-origin: 28px 0;
+  transform-box: view-box;
+}
+.mg-earth .crack {
+  transform: scaleX(0);
+  transform-origin: 28px 5px;
+  transform-box: view-box;
+}
+/* Leaving: everything returns together. */
+.mg-earth__soil,
+.mg-earth__impact,
+.mg-earth .dent,
+.mg-earth .crack {
+  transition-duration: var(--mg-duration-fast);
+  transition-timing-function: var(--mg-ease-exit);
+}
+.mg-earth__soil {
+  transition-property: opacity, scale, translate;
+}
+.mg-earth__impact {
+  transition-property: translate;
+}
+.mg-earth .dent,
+.mg-earth .crack {
+  transition-property: transform;
+}
+
+@media (forced-colors: none) {
+  @media (hover: hover) and (pointer: fine) {
+    a:hover .mg-earth__soil {
+      opacity: 1;
+      scale: 1 1;
+      translate: 0 2px;
+      transition:
+        opacity var(--mg-duration-instant) var(--mg-ease-settle),
+        scale var(--mg-duration-instant) var(--mg-ease-settle),
+        translate var(--mg-duration-instant) var(--mg-ease-exit) var(--mg-duration-instant);
+    }
+    a:hover .mg-earth__impact {
+      translate: 0 2px;
+      transition: translate var(--mg-duration-instant) var(--mg-ease-exit)
+        var(--mg-duration-instant);
+    }
+    a:hover .mg-earth .dent {
+      transform: scaleY(1);
+      transition: transform var(--mg-duration-instant) var(--mg-ease-exit)
+        var(--mg-duration-instant);
+    }
+    a:hover .mg-earth .crack {
+      transform: scaleX(1);
+      transition: transform var(--mg-duration-base) var(--mg-ease-stone)
+        calc(2 * var(--mg-duration-instant));
+    }
+  }
+  a:focus-visible .mg-earth__soil {
+    opacity: 1;
+    scale: 1 1;
+    translate: 0 2px;
+    transition: none;
+  }
+  a:focus-visible .mg-earth__impact {
+    translate: 0 2px;
+    transition: none;
+  }
+  a:focus-visible .mg-earth .dent {
+    transform: scaleY(1);
+    transition: none;
+  }
+  a:focus-visible .mg-earth .crack {
+    transform: scaleX(1);
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Static soil and cracks, no impact movement. */
+    a:hover .mg-earth__soil,
+    a:hover .mg-earth__impact,
+    a:focus-visible .mg-earth__soil,
+    a:focus-visible .mg-earth__impact {
+      translate: 0 0;
+    }
+    .mg-earth__soil,
+    .mg-earth__impact,
+    .mg-earth .dent,
+    .mg-earth .crack {
+      transition: none !important;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .mg-earth__soil,
+  .mg-earth__impact {
+    display: none;
+  }
+  a:hover .mg-earth,
+  a:focus-visible .mg-earth {
+    text-decoration: underline;
+  }
+}

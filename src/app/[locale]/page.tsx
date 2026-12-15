@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { EarthLabel } from '@/components/layout/EarthLabel';
 import { StorefrontShell } from '@/components/layout/StorefrontShell';
 import { LOCALES } from '@/contracts/locales';
 import { alternatesFor, switcherTargets } from '@/i18n/alternates';
@@ -37,7 +38,7 @@ export default async function HomePage({ params }: Props) {
               {t('primaryCta')}
             </Link>
             <Link className={styles.tertiary} href="/hediyye-qutulari">
-              {t('secondaryCta')}
+              <EarthLabel>{t('secondaryCta')}</EarthLabel>
             </Link>
           </div>
         </div>

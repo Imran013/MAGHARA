@@ -44,9 +44,20 @@
   border-bottom: 2px solid transparent;
   padding-top: 2px;
 }
-.list a:hover,
 .list a[aria-current='page'] {
   border-bottom-color: var(--mg-ember-400);
+}
+/* One effect at a time (MG-108): while the earth shows (hover or focus), the current-page border steps aside.
+   Forced colours keep the border and use a system underline instead. */
+@media (forced-colors: none) {
+  .list a[aria-current='page']:focus-visible {
+    border-bottom-color: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .list a[aria-current='page']:hover {
+      border-bottom-color: transparent;
+    }
+  }
 }
 .iconBtn {
   display: inline-flex;
@@ -70,7 +81,7 @@
   stroke-linecap: square;
 }
 .mnav {
-  flex-basis: 100%;
+  flex-basis: calc(100% + var(--mg-gutter) * 2);
   order: 10;
   border-top: 1px solid var(--mg-border);
   margin-inline: calc(var(--mg-gutter) * -1);
@@ -88,6 +99,16 @@
   font-weight: 700;
   font-size: var(--mg-text-xl);
   text-decoration: none;
+}
+/* Below the desktop breakpoint the open menu is a full-width row of the bar, not a flex child of .actions
+   (it was squeezed beside the menu button). The menu button takes over the right-alignment. */
+@media (max-width: 71.99rem) {
+  .actions {
+    display: contents;
+  }
+  .menuBtn {
+    margin-left: auto;
+  }
 }
 @media (min-width: 72rem) {
   .bar {

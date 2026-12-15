@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { RootDocument } from '@/components/layout/RootDocument';
+import { RouteCurtain } from '@/components/layout/RouteCurtain';
 import { LOCALES } from '@/contracts/locales';
 
 // Per-request CSP nonce (SEC-07) and APP_ORIGIN-based metadata: pages render per request, never at build.
@@ -32,7 +33,10 @@ export default async function LocaleLayout({
   if (!hasLocale(LOCALES, locale)) notFound();
   return (
     <RootDocument lang={locale}>
-      <NextIntlClientProvider locale={locale}>{children}</NextIntlClientProvider>
+      <NextIntlClientProvider locale={locale}>
+        {children}
+        <RouteCurtain />
+      </NextIntlClientProvider>
     </RootDocument>
   );
 }

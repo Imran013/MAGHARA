@@ -8,7 +8,8 @@
     "skipToContent": "Əsas məzmuna keç",
     "homeLabel": "MAĞARA, ana səhifə",
     "openMenu": "Menyunu aç",
-    "closeMenu": "Menyunu bağla"
+    "closeMenu": "Menyunu bağla",
+    "pageLoading": "Səhifə yüklənir…"
   },
   "nav": {
     "main": "Əsas menyu",

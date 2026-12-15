@@ -1,0 +1,111 @@
+/* Cave curtain (MG-108, docs/design/motion.md Revision 4 section 1). Visibility and position are driven only by
+   the data-state attribute set in RouteCurtain.tsx; the CSP forbids inline style attributes. */
+.root {
+  --g: min(28vw, 14rem);
+  position: fixed;
+  inset: 0;
+  z-index: var(--mg-z-toast);
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+.root[data-state='closing'],
+.root[data-state='opening'] {
+  visibility: visible;
+}
+
+.slab,
+.echo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(100lvh + var(--g));
+  clip-path: polygon(50% 0, 100% var(--g), 100% 100%, 0 100%, 0 var(--g));
+  transform: translateY(100lvh);
+}
+.slab {
+  background: var(--mg-cave-900);
+}
+/* Same gable shape, 12px ahead of the slab's leading edge. */
+.echo {
+  top: -12px;
+  background: var(--mg-cave-800);
+}
+.root[data-state='closing'] :is(.slab, .echo) {
+  transform: translateY(calc(-1 * var(--g)));
+  transition: transform var(--mg-duration-route-in) var(--mg-ease-stone);
+}
+.root[data-state='opening'] :is(.slab, .echo) {
+  transition: transform var(--mg-duration-route-out) var(--mg-ease-stone);
+}
+
+/* Centre art: does not move with the slab. */
+.art {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mg-space-4);
+  opacity: 0;
+}
+.root[data-state='closing'] .art {
+  opacity: 1;
+  transition: opacity var(--mg-duration-fast) var(--mg-ease-settle) var(--mg-duration-instant);
+}
+.root[data-state='opening'] .art {
+  transition: opacity var(--mg-duration-instant) var(--mg-ease-settle);
+}
+.model {
+  width: min(clamp(7rem, 28vw, 10rem), 32vh);
+  height: auto;
+}
+.name > span {
+  font-size: 2rem;
+}
+
+/* CSS failsafe: if the script faults, a non-idle state still hides itself after 2s. One keyframe name per
+   state so a state change restarts the clock. */
+.root[data-state='closing'] {
+  animation: hideClosing 0s 2s forwards;
+}
+.root[data-state='opening'] {
+  animation: hideOpening 0s 2s forwards;
+}
+@keyframes hideClosing {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes hideOpening {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* Slow page: a static line, no looping motion, also shown when the curtain itself is off. */
+.slow {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  z-index: var(--mg-z-toast);
+  background: var(--mg-ember-400);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .slow {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

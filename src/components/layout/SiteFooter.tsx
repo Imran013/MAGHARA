@@ -29,7 +29,11 @@ export function SiteFooter({
               <h2>{t('shop')}</h2>
               <ul>
                 <li>
-                  <Link className="mg-link-nav" href="/hediyye-qutulari" prefetch={prefetch ?? null}>
+                  <Link
+                    className="mg-link-nav"
+                    href="/hediyye-qutulari"
+                    prefetch={prefetch ?? null}
+                  >
                     {n('giftBoxes')}
                   </Link>
                 </li>
@@ -54,7 +58,11 @@ export function SiteFooter({
                   </Link>
                 </li>
                 <li>
-                  <Link className="mg-link-nav" href="/qaytarma-ve-deyisme" prefetch={prefetch ?? null}>
+                  <Link
+                    className="mg-link-nav"
+                    href="/qaytarma-ve-deyisme"
+                    prefetch={prefetch ?? null}
+                  >
                     {t('returns')}
                   </Link>
                 </li>
@@ -74,12 +82,20 @@ export function SiteFooter({
                   </Link>
                 </li>
                 <li>
-                  <Link className="mg-link-nav" href="/mexfilik-siyaseti" prefetch={prefetch ?? null}>
+                  <Link
+                    className="mg-link-nav"
+                    href="/mexfilik-siyaseti"
+                    prefetch={prefetch ?? null}
+                  >
                     {t('privacy')}
                   </Link>
                 </li>
                 <li>
-                  <Link className="mg-link-nav" href="/istifade-sertleri" prefetch={prefetch ?? null}>
+                  <Link
+                    className="mg-link-nav"
+                    href="/istifade-sertleri"
+                    prefetch={prefetch ?? null}
+                  >
                     {t('terms')}
                   </Link>
                 </li>
