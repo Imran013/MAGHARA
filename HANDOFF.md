@@ -25,7 +25,7 @@ M1 complete. **M2 (Catalog) in progress.** Plan `docs/architecture/m2-catalog-ad
 9. Before ending: `node .claude/team/bin/checkpoint.mjs` must print READY.
 
 ## 4. Working state
-`main` pushed; tree clean except `next-env.d.ts` flips (`git restore`, never commit). Keep MG-022 open. Never import tests from `src`. Register admin route factories in `tests/integration/staff/admin-route-declarations.test.ts` and `tests/helpers/staff.ts`. Subagents cannot edit guard paths; create task files with Write (not shell); `security_risk` is `low|standard|critical`. e2e uses port 3100: one e2e/dev server at a time.
+`main` pushed; tree clean except `next-env.d.ts` flips (`git restore`, never commit). Never import tests from `src`. Register admin route factories in `tests/integration/staff/admin-route-declarations.test.ts` and `tests/helpers/staff.ts`. Subagents cannot edit guard paths; create task files with Write (not shell); `security_risk` is `low|standard|critical`. e2e uses port 3100: one e2e/dev server at a time.
 
 ## 5. Model and routing policy
 19 roles; skills per `.claude/hooks/skill-policy.json`. Lead Sonnet/medium; no high effort for admin work. Five dispatches per task/role. `maxTurns` 60; resume with SendMessage. Frontend/UX: `ui-ux-pro-max`, `unslop`.
