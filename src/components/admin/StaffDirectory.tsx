@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -19,6 +19,7 @@ import {
   isUuid,
 } from './admin-query';
 import { AdminDialog } from './AdminDialog';
+import { formatDateTime } from './format-date';
 import { ErrorState, FailureText, LoadingRows } from './admin-states';
 import { InviteStaffDialog } from './InviteStaffDialog';
 import { useStepUp } from './StepUp';
@@ -69,7 +70,6 @@ function isStatus(value: string): value is (typeof STAFF_STATUSES)[number] {
 export function StaffDirectory({ canManage }: { canManage: boolean }) {
   const t = useTranslations('admin.users');
   const c = useTranslations('admin.common');
-  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -268,10 +268,7 @@ export function StaffDirectory({ canManage }: { canManage: boolean }) {
                       <td className={styles.nowrap}>{user.role.name}</td>
                       <td className={styles.nowrap}>
                         {user.lastLoginAt
-                          ? new Intl.DateTimeFormat(locale, {
-                              dateStyle: 'medium',
-                              timeStyle: 'short',
-                            }).format(new Date(user.lastLoginAt))
+                          ? formatDateTime(user.lastLoginAt, false)
                           : t('neverLoggedIn')}
                       </td>
                       <td className={styles.nowrap}>

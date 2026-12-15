@@ -1,5 +1,5 @@
 'use client';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import type { AuditEntryDto, Page } from '@/contracts/staff-admin';
@@ -17,6 +17,7 @@ import {
   trailForNext,
 } from './admin-query';
 import { AdminDialog } from './AdminDialog';
+import { formatDateTime } from './format-date';
 import { ErrorState, LoadingRows } from './admin-states';
 import { useAdminQuery } from './use-admin-query';
 import styles from './Admin.module.css';
@@ -38,7 +39,6 @@ const ACTION_LIST_ID = 'audit-action-codes';
 export function AuditLog() {
   const t = useTranslations('admin.audit');
   const c = useTranslations('admin.common');
-  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -108,7 +108,6 @@ export function AuditLog() {
   }
 
   const page = list.result?.ok ? list.result.data : null;
-  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'medium' });
 
   return (
     <section className={styles.page} aria-labelledby="audit-title">
@@ -209,7 +208,7 @@ export function AuditLog() {
               <tbody>
                 {page.items.map((entry) => (
                   <tr key={entry.id}>
-                    <td className={styles.nowrap}>{dateFormat.format(new Date(entry.at))}</td>
+                    <td className={styles.nowrap}>{formatDateTime(entry.at)}</td>
                     <td className={styles.mono}>
                       {entry.actorType === 'system' || entry.actorId === null
                         ? t('system')
@@ -271,11 +270,10 @@ export function AuditLog() {
         open={selected !== null}
         title={t('drawerTitle')}
         variant="drawer"
+        dismissOnBackdrop
         onClose={() => setSelected(null)}
       >
-        {selected && (
-          <EntryDetail entry={selected} formatDate={(v) => dateFormat.format(new Date(v))} />
-        )}
+        {selected && <EntryDetail entry={selected} formatDate={formatDateTime} />}
       </AdminDialog>
     </section>
   );

@@ -1,13 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import {
-  ADMIN,
-  OWNER_STATE,
-  SIGNED_OUT,
-  SUPPORT_STATE,
-  ownClientIp,
-  state,
-} from '../helpers';
+import { ADMIN, OWNER_STATE, SIGNED_OUT, SUPPORT_STATE, ownClientIp, state } from '../helpers';
 
 // MG-096: no horizontal page overflow on any admin page, dialog or drawer at narrow widths.
 // Set ADMIN_SHOTS_DIR to also save full-page screenshots for visual review.
@@ -163,6 +156,79 @@ test.describe('admin responsive layout', () => {
         }
       });
 
+      test('confirmation dialogs ignore backdrop clicks and fit', async ({ page }) => {
+        await page.goto(`${ADMIN}/admin/istifadeciler`);
+        await page.getByRole('button', { name: 'Dəvət et' }).click();
+        const invite = page.getByRole('dialog', { name: 'İstifadəçini dəvət et' });
+        await expect(invite).toBeVisible();
+        await page.mouse.click(2, 2);
+        await expect(invite).toBeVisible();
+        await page.keyboard.press('Escape');
+        await settled(page);
+        await page.locator('main tbody button:enabled').first().click();
+        const confirm = page.getByRole('dialog');
+        await expect(confirm).toBeVisible();
+        await shot(page, 'confirm', width);
+        await page.mouse.click(2, 2);
+        await expect(confirm).toBeVisible();
+      });
+
+      test('audit drawer closes on backdrop click and dates are numeric', async ({ page }) => {
+        await page.goto(`${ADMIN}/admin/audit`);
+        await settled(page);
+        await expect(
+          page
+            .getByRole('main')
+            .getByRole('cell', { name: /^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}:\d{2}$/ })
+            .first(),
+        ).toBeVisible();
+        const opener = page.getByRole('button', { name: 'Ətraflı' }).first();
+        await opener.click();
+        const drawer = page.getByRole('dialog', { name: 'Audit qeydi' });
+        await expect(drawer).toBeVisible();
+        await drawer.getByRole('button', { name: 'Bağla' }).click();
+        await expect(drawer).toBeHidden();
+        await expect(opener).toBeFocused();
+        await opener.click();
+        await page.keyboard.press('Escape');
+        await expect(drawer).toBeHidden();
+        await expect(opener).toBeFocused();
+        await opener.click();
+        const box = (await drawer.boundingBox())!;
+        // A press inside that is released on the backdrop (text selection) keeps the drawer open.
+        await page.mouse.move(box.x + box.width / 2, box.y + 300);
+        await page.mouse.down();
+        await page.mouse.move(2, 300);
+        await page.mouse.up();
+        await expect(drawer).toBeVisible();
+        expect(box.x).toBeGreaterThan(4);
+        await page.mouse.click(2, 300);
+        await expect(drawer).toBeHidden();
+        await expect(opener).toBeFocused();
+      });
+
+      test('permission matrix keeps its first column sticky', async ({ page }) => {
+        await page.goto(`${ADMIN}/admin/rollar`);
+        await settled(page);
+        await page.getByRole('main').getByRole('link').first().click();
+        const cell = page.getByRole('main').locator('tbody th').first();
+        await expect(cell).toBeVisible();
+        const style = await cell.evaluate((el) => {
+          const c = getComputedStyle(el);
+          return { position: c.position, bg: c.backgroundColor };
+        });
+        expect(style.position).toBe('sticky');
+        expect(style.bg).not.toBe('rgba(0, 0, 0, 0)');
+        await shot(page, 'matrix', width);
+        // Scrolled to the far end, the first column has not moved.
+        const before = (await cell.boundingBox())!.x;
+        await page
+          .getByRole('region', { name: /İcazələr cədvəli/ })
+          .evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+        expect(Math.abs((await cell.boundingBox())!.x - before)).toBeLessThanOrEqual(1);
+        await shot(page, 'matrix-scrolled', width);
+      });
+
       test('audit drawer fits the viewport', async ({ page }) => {
         await page.goto(`${ADMIN}/admin/audit`);
         await settled(page);
@@ -170,6 +236,10 @@ test.describe('admin responsive layout', () => {
         const drawer = page.getByRole('dialog', { name: 'Audit qeydi' });
         await expect(drawer).toBeVisible();
         await shot(page, 'drawer', width);
+        // Drawer content stays inside its own box (the page-level check cannot see this).
+        expect(await drawer.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(
+          0,
+        );
         if (ASSERT_WIDTHS.has(width)) {
           expect(await overflow(page)).toBeLessThanOrEqual(0);
           const box = await drawer.boundingBox();

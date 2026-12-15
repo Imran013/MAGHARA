@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import styles from './Admin.module.css';
 
@@ -12,16 +13,26 @@ export function AdminDialog({
   title,
   onClose,
   variant = 'modal',
+  dismissOnBackdrop = false,
   children,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   variant?: 'modal' | 'drawer';
+  /** Info-only panels may close on an outside click; dialogs with input or confirmations must not. */
+  dismissOnBackdrop?: boolean;
   children: ReactNode;
 }) {
+  const c = useTranslations('admin.common');
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const pressedOutside = useRef(false);
+
+  const isOutside = (dialog: HTMLDialogElement, x: number, y: number) => {
+    const r = dialog.getBoundingClientRect();
+    return x < r.left || x > r.right || y < r.top || y > r.bottom;
+  };
 
   useEffect(() => {
     const dialog = ref.current;
@@ -36,10 +47,36 @@ export function AdminDialog({
       aria-labelledby={titleId}
       className={variant === 'drawer' ? styles.drawer : styles.dialog}
       onClose={onClose}
+      onPointerDown={(e) => {
+        pressedOutside.current =
+          e.target === e.currentTarget && isOutside(e.currentTarget, e.clientX, e.clientY);
+      }}
+      onClick={(e) => {
+        // Close only when the press AND the release both landed on the backdrop (text selection that
+        // ends outside the panel must not close it).
+        const startedOutside = pressedOutside.current;
+        pressedOutside.current = false;
+        if (
+          dismissOnBackdrop &&
+          startedOutside &&
+          e.target === e.currentTarget &&
+          isOutside(e.currentTarget, e.clientX, e.clientY)
+        ) {
+          e.currentTarget.close();
+        }
+      }}
     >
-      <h2 id={titleId} className={styles.dialogTitle}>
-        {title}
-      </h2>
+      <div className={styles.dialogHeader}>
+        <h2 id={titleId} className={styles.dialogTitle}>
+          {title}
+        </h2>
+        {/* Drawers are full width on phones and have no action row, so they carry their own close. */}
+        {variant === 'drawer' && (
+          <button type="button" className={styles.button} onClick={() => ref.current?.close()}>
+            {c('close')}
+          </button>
+        )}
+      </div>
       {open ? children : null}
     </dialog>
   );
