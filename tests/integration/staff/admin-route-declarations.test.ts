@@ -212,6 +212,16 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(attributes)) {
         HANDLERS[`attributes.${name}`] = [method, () => (env.attributes as never)[name]];
       }
+      const media: Record<string, string> = {
+        mediaUpload: 'POST',
+        mediaGet: 'GET',
+        mediaPatch: 'PATCH',
+        mediaDelete: 'DELETE',
+      };
+      expect(Object.keys(env.media).sort()).toEqual(Object.keys(media).sort());
+      for (const [name, method] of Object.entries(media)) {
+        HANDLERS[`media.${name}`] = [method, () => (env.media as never)[name]];
+      }
     };
 
     it('covers every staff-protected route of the route files', async () => {

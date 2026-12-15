@@ -25,7 +25,7 @@ npm-debug.log*
 
 # Local data and test artifacts
 .data/
-media/
+/media/
 tests/e2e/output/
 test-results/
 playwright-report/

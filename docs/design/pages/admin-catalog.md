@@ -2,6 +2,8 @@
 
 > Superseded by revision 2 (`brand.md`, `cave-geometry.md`) wherever this page says light surface, arch or breve: all surfaces are dark, arches are cave pentagons.
 
+> For categories, brands and attributes the authority is `../admin-catalog.md` (MG-113, matches the real API contracts: no colour type, merge, category images or visibility toggle). This page remains the sketch for products and discovery.
+
 All use the list and editor patterns from `admin-patterns.md`.
 
 ## Products (`/admin/mehsullar`)

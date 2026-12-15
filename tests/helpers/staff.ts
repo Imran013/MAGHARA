@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import type { DbHandle } from '@/db/driver';
 import { staffRolePermissions, staffRoles, staffUsers } from '@/db/schema';
@@ -5,6 +8,7 @@ import {
   createAdminAuthRoutes,
   createAdminCatalogAttributeRoutes,
   createAdminCatalogTaxonomyRoutes,
+  createAdminMediaRoutes,
   createAdminStaffRoutes,
 } from '@/server/admin-api';
 import type { MailMessage, Mailer } from '@/server/mail';
@@ -68,6 +72,10 @@ export interface StaffEnv {
   catalog: ReturnType<typeof createAdminCatalogTaxonomyRoutes>;
   /** Catalog attribute routes (attributes, options). */
   attributes: ReturnType<typeof createAdminCatalogAttributeRoutes>;
+  /** Media routes (upload, get, alt, delete); files go to a temp directory. */
+  media: ReturnType<typeof createAdminMediaRoutes>;
+  /** Directory the media routes write to. */
+  mediaRoot: string;
   mail: ReturnType<typeof captureMailer>;
   /** A route that needs `staff.manage` + step-up, for guard tests. */
   guarded: (request: Request) => Promise<Response>;
@@ -105,6 +113,8 @@ export async function createStaffEnv(
   });
   const catalog = createAdminCatalogTaxonomyRoutes({ deps: made.deps });
   const attributes = createAdminCatalogAttributeRoutes({ deps: made.deps });
+  const mediaRoot = await mkdtemp(join(tmpdir(), 'mg-media-'));
+  const media = createAdminMediaRoutes({ deps: made.deps, mediaRoot });
   const guarded = defineRoute({
     route: '/api/v1/admin/test/guarded',
     auth: 'staff',
@@ -128,11 +138,16 @@ export async function createStaffEnv(
     admin,
     catalog,
     attributes,
+    media,
+    mediaRoot,
     mail,
     guarded,
     readOnly,
     lines: made.lines,
-    close: () => handle.close(),
+    close: async () => {
+      await handle.close();
+      await rm(mediaRoot, { recursive: true, force: true });
+    },
   };
 }
 
