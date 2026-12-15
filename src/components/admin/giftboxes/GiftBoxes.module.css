@@ -1,0 +1,67 @@
+/* Gift box editor. Existing tokens only; shared layout comes from Admin.module.css and Products.module.css. */
+table.table {
+  min-width: 0;
+}
+.qty {
+  inline-size: 5rem;
+  text-align: end;
+}
+.statusBadge {
+  margin-inline-start: var(--mg-space-2);
+}
+.pickerList,
+.variantRows {
+  display: grid;
+  gap: var(--mg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pickerItem {
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm, 0.25rem);
+}
+.pickerProduct {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mg-space-2);
+  min-height: var(--mg-target-admin);
+  padding: var(--mg-space-2) var(--mg-space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pickerProduct:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: -2px;
+}
+.pickerName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--mg-weight-semibold);
+}
+.variantList {
+  padding: var(--mg-space-2) var(--mg-space-3) var(--mg-space-3);
+  border-top: 1px solid var(--mg-border);
+}
+.variantRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mg-space-3);
+  min-width: 0;
+}
+.variantRow button {
+  margin-inline-start: auto;
+}
+/* The quantity error sits in its own full-width row under the line it belongs to. */
+.errorRow td {
+  padding-block-start: 0;
+}
