@@ -147,6 +147,9 @@ Visual design review (ui-ux-designer, real browser) is part of verification for 
 - **S10.2 Dashboard UI.** AC: date range; empty states; no placeholder numbers; CSV export with `analytics.export`.
 - **S10.3 DB log store and consented customer events (ADR-021).** AC: `ops.app_log` sink never blocks a request and stores only allow-listed, redacted fields; `analytics.event` written only under consent in force; consent banner + account settings; erasure endpoints; purge jobs; grant tests for `mg_app`/`mg_analytics`/definer functions.
 
+## Polish backlog (owner requests, not yet scheduled)
+- **UX.1 Cave curtain holds longer (owner request 2026-12-15).** The route transition curtain (`docs/design/motion.md` Revision 4 section 1; `RouteCurtain`) rises and sinks too fast: closing 320ms, opening 280ms, minimum cover 220ms (`--mg-duration-route-in/out`, `--mg-duration-base` in `src/styles/tokens.css`). AC: the curtain stays covering the screen noticeably longer before opening (target about 500-700ms total cover, to be tuned with the owner by eye); update motion.md Revision 4 timing table and tokens together; keep the 1200ms hard cap, no router blocking, reduced-motion/forced-colors/saveData still skip it; owner click-tests the feel. Owner: frontend-engineer (plus ui-ux-designer for timing); low risk.
+
 ## Post-launch backlog
 - **P.1 Customer 2FA (owner decision 2026-12-08, EX-08 accepted-temporary until 2027-12-08).** AC: optional TOTP for customers reusing the staff TOTP module; recovery codes; step-up for account deletion and email change.
 
