@@ -1,4 +1,15 @@
 import 'server-only';
+export {
+  createAttribute,
+  createOption,
+  deleteAttribute,
+  deleteOption,
+  getAttribute,
+  listAttributes,
+  reorderOptions,
+  updateAttribute,
+  updateOption,
+} from './attributes';
 export { createBrand, deleteBrand, getBrand, listBrands, updateBrand } from './brands';
 export {
   createCategory,

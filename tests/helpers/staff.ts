@@ -3,6 +3,7 @@ import type { DbHandle } from '@/db/driver';
 import { staffRolePermissions, staffRoles, staffUsers } from '@/db/schema';
 import {
   createAdminAuthRoutes,
+  createAdminCatalogAttributeRoutes,
   createAdminCatalogTaxonomyRoutes,
   createAdminStaffRoutes,
 } from '@/server/admin-api';
@@ -65,6 +66,8 @@ export interface StaffEnv {
   admin: ReturnType<typeof createAdminStaffRoutes>;
   /** Catalog taxonomy routes (categories, brands). */
   catalog: ReturnType<typeof createAdminCatalogTaxonomyRoutes>;
+  /** Catalog attribute routes (attributes, options). */
+  attributes: ReturnType<typeof createAdminCatalogAttributeRoutes>;
   mail: ReturnType<typeof captureMailer>;
   /** A route that needs `staff.manage` + step-up, for guard tests. */
   guarded: (request: Request) => Promise<Response>;
@@ -101,6 +104,7 @@ export async function createStaffEnv(
     hmacKey: AUTH_CFG.hmacKey,
   });
   const catalog = createAdminCatalogTaxonomyRoutes({ deps: made.deps });
+  const attributes = createAdminCatalogAttributeRoutes({ deps: made.deps });
   const guarded = defineRoute({
     route: '/api/v1/admin/test/guarded',
     auth: 'staff',
@@ -123,6 +127,7 @@ export async function createStaffEnv(
     routes,
     admin,
     catalog,
+    attributes,
     mail,
     guarded,
     readOnly,

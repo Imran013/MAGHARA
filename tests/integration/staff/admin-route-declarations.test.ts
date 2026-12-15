@@ -197,6 +197,21 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(catalog)) {
         HANDLERS[`catalog.${name}`] = [method, () => (env.catalog as never)[name]];
       }
+      const attributes: Record<string, string> = {
+        attributesList: 'GET',
+        attributeCreate: 'POST',
+        attributeGet: 'GET',
+        attributePatch: 'PATCH',
+        attributeDelete: 'DELETE',
+        optionCreate: 'POST',
+        optionPatch: 'PATCH',
+        optionDelete: 'DELETE',
+        optionsOrder: 'PUT',
+      };
+      expect(Object.keys(env.attributes).sort()).toEqual(Object.keys(attributes).sort());
+      for (const [name, method] of Object.entries(attributes)) {
+        HANDLERS[`attributes.${name}`] = [method, () => (env.attributes as never)[name]];
+      }
     };
 
     it('covers every staff-protected route of the route files', async () => {
@@ -218,9 +233,12 @@ describe('admin API route declarations (SEC-43)', () => {
       cookie: string,
     ) => {
       const id = crypto.randomUUID();
-      const path = template.replace('{id}', id);
+      const optionId = crypto.randomUUID();
+      const path = template.replace('{id}', id).replace('{optionId}', optionId);
       const init = { method: method as 'GET', cookie, ...(method === 'GET' ? {} : { body: {} }) };
-      return handler(adminRequest(path, init), { params: Promise.resolve({ id }) } as never);
+      return handler(adminRequest(path, init), {
+        params: Promise.resolve({ id, optionId }),
+      } as never);
     };
 
     it('anonymous callers get 401, callers without the permission get 403, holders pass the guard', async () => {

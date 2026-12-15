@@ -5,3 +5,7 @@ export {
   createAdminCatalogTaxonomyRoutes,
   type AdminCatalogTaxonomyRouteOptions,
 } from './catalog-taxonomy-routes';
+export {
+  createAdminCatalogAttributeRoutes,
+  type AdminCatalogAttributeRouteOptions,
+} from './catalog-attribute-routes';
