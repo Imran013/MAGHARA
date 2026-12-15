@@ -1,7 +1,7 @@
 # MAĞARA — Session Handoff (compact current state)
 
 > Read this first. History: `docs/archive/HANDOFF-2026-12-10-pre-optimization.md`. Task files (`.claude/team/tasks/`) and ADRs (`docs/architecture/adr/`, summaries in `.claude/skills/maghara-project-context/DECISIONS.md`) are authoritative; do not duplicate them here.
-> Product handoff: session #15, updated 2026-12-15 (storefront S2.6 verified).
+> Product handoff: session #15, updated 2026-12-15 (storefront S2.7 PDP verified).
 
 ## 1. Product and stack
 Azerbaijani-language e-commerce site for men's gifts (brief: `docs/product/owner-brief.md`). Next.js 16 + TypeScript 6 + PostgreSQL 18 + Drizzle (PGlite in dev/tests), own sessions/staff TOTP/RBAC, Vitest + Playwright + axe. AI search/RAG out of scope until authorized. Architecture: `docs/architecture/overview.md`; milestones: `docs/product/backlog.md`.
@@ -16,7 +16,7 @@ M1 complete. **M2 (Catalog) in progress.** Plan `docs/architecture/m2-catalog-ad
 - **Stone cursor is TEMPORARILY on the hero `/hediyye-qutulari` CTA** (`docs/design/motion.md` Rev. 4); owner also wants it on header nav tabs (UX.2). Owner should click-test.
 
 ## 3. Next steps (exact)
-1. **MG-138 PDP S2.7 done** (QA-verified, e2e 28/28; gaps: no cart so no qty/add-to-cart, variant radio is one flat group, no stock qty/delivery/Qulluq, no box/similar shelves). **Next: S2.8 boxes index shell `/hediyye-qutulari`.** Dispatch one frontend task after QA ends (e2e port 3100: one server at a time).
+1. **MG-138 PDP S2.7 done** (QA-verified, e2e 28/28; gaps: no cart so no qty/add-to-cart, variant radio is one flat group, no stock qty/delivery/Qulluq, no box/similar shelves). **Next: S2.8 boxes index shell `/hediyye-qutulari`.** One frontend task at a time (e2e port 3100: one server at a time).
 2. MG-137 leftovers: pages call route handlers in-process (a typed service export from `src/server/catalog-public` would be cleaner); numbered pages cost N queries (keyset only); unknown category returns 200 + not-found UI because of `loading.tsx`; header/footer axe `label-content-name-mismatch` (language switcher aria-label "Azərbaycanca" vs "AZ"; owner: `src/components/layout`, predates MG-137); no "Daha çox göstər", no price slider; `listing` messages added to `src/messages/*.json`.
 3. Before M2 closes: `test:pg` (Docker) incl. `products.pg.test.ts` (never run); full `npm test`, Playwright, lint, typecheck.
 4. Backlog (`docs/product/backlog.md` "Polish backlog"): UX.1 curtain holds longer; UX.2 stone cursor on nav tabs (confirm footer).
@@ -25,7 +25,7 @@ M1 complete. **M2 (Catalog) in progress.** Plan `docs/architecture/m2-catalog-ad
 9. Before ending: `node .claude/team/bin/checkpoint.mjs` must print READY.
 
 ## 4. Working state
-`main` pushed through `6c9ebe9`. `next-env.d.ts` flips: `git restore`, never commit. All tasks MG-022/095/129 closed by owner decision; no open tasks. **Owner: do NOT use Opus for any agent (memory `owner-no-opus`; its MEMORY.md index line is missing because a hook blocked it, needs owner approval).** Never import tests from `src`. Register admin route factories in `tests/integration/staff/admin-route-declarations.test.ts` and `tests/helpers/staff.ts`. Subagents cannot edit guard paths; create task files with Write (not shell); `security_risk` is `low|standard|critical`. e2e uses port 3100: one e2e/dev server at a time.
+`main` pushed through `f3a193f` (MG-138). `next-env.d.ts` flips: `git restore`, never commit. All tasks MG-022/095/129 closed by owner decision; no open tasks. **Owner: do NOT use Opus for any agent (memory `owner-no-opus`; its MEMORY.md index line is missing because a hook blocked it, needs owner approval).** Never import tests from `src`. Register admin route factories in `tests/integration/staff/admin-route-declarations.test.ts` and `tests/helpers/staff.ts`. Subagents cannot edit guard paths; create task files with Write (not shell); `security_risk` is `low|standard|critical`. e2e uses port 3100: one e2e/dev server at a time.
 
 ## 5. Model and routing policy
 19 roles; skills per `.claude/hooks/skill-policy.json`. Lead Sonnet/medium; no high effort for admin work. Five dispatches per task/role. `maxTurns` 60; resume with SendMessage. Frontend/UX: `ui-ux-pro-max`, `unslop`.
