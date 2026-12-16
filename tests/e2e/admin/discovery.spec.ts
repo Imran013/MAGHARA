@@ -307,5 +307,18 @@ test.describe('gift discovery states and resize', () => {
     await shot(page, 'staged-phone-375');
     await expect.soft(page.getByRole('button', { name: /^Probe büdcə iki\? 2/ })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Sıranı saxla' })).toBeEnabled();
+
+    // Leave no active flow behind: the storefront spec starts from the unavailable state.
+    const status = await page.evaluate(async (id) => {
+      const base = `/api/v1/admin/discovery-flows/${id}`;
+      const flow = await (await fetch(base)).json();
+      const res = await fetch(base, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', 'if-match': `"${flow.version}"` },
+        body: JSON.stringify({ status: 'archived' }),
+      });
+      return res.status;
+    }, flowId);
+    expect(status).toBe(200);
   });
 });
