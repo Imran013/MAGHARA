@@ -1,7 +1,7 @@
 # MAĞARA — Session Handoff (compact current state)
 
 > Read this first. History: `docs/archive/`, `git log`. Task files (`.claude/team/tasks/`) and ADRs (`docs/architecture/adr/`, summaries in `.claude/skills/maghara-project-context/DECISIONS.md`) are authoritative; do not duplicate them here.
-> Updated 2026-12-16 (guided gift discovery done).
+> Updated 2026-12-16 (M5 started).
 
 ## 1. Product and stack
 Azerbaijani-language e-commerce site for men's gifts (brief: `docs/product/owner-brief.md`). Next.js 16 + TypeScript 6 + PostgreSQL 18 + Drizzle (PGlite in dev/tests), own sessions/staff TOTP/RBAC, Vitest + Playwright + axe. Architecture: `docs/architecture/overview.md`; milestones: `docs/product/backlog.md`.
@@ -12,8 +12,13 @@ M1 and M2 done. Initial design pass and UX polish done. M4 delivered through MG-
 Guided gift discovery (S3.5, S3.6) done and pushed, MG-160..162: migration 0013, admin/public APIs, `/hediyye-tap` + `/en/find-a-gift`, admin `/admin/hediyye-tap`, demo seed via `db:seed:demo`. db and staff scripts now load `.env`.
 
 ## 3. Next steps (exact)
-1. Hardening follow-ups below; then M5 cart/checkout, M6 payments; M3 (search as RAG) last.
-2. 2 lesson drafts still queued (MG-114, MG-151 lack verified_fix evidence).
+**M5 in progress** (owner: "start M5"; update this file often, usage limit is near).
+- MG-169 schema (migrations 0014-0016, courier demo seed): QA passed, committed. LOW accepted: `order_line_children` can be inserted into a committed order.
+- MG-170 cart API + delivery admin/quote (backend-engineer): dispatched, uncommitted. On resume: read the task file and `git status`; if unfinished, start a fresh backend-engineer on MG-170 to complete it; then qa-engineer, commit.
+- Then MG-171 checkout/placement/reservation/expiry (S5.3-5.6), MG-172 storefront cart+checkout UI and builder add button, MG-173 admin delivery screen, then QA + security-engineer milestone check (verification-checklist M5).
+- Payments are M6; COD disabled, so M5 orders stay `pending_payment` until expiry. Delivery interim: courier/Baku/0.00 [DEMO] (Q-04).
+- Later: hardening follow-ups below; M6 payments; M3 (search as RAG) last. M7: anonymisation may null `order_lines.gift_message`.
+2 lesson drafts still queued (MG-114, MG-151 lack verified_fix evidence).
 
 Owner UI review done (MG-163, MG-164): no text underlines anywhere (owner rule), club cursor on cards, demo packaging and gift boxes via `db:seed:demo`. MG-165 aligned builder card buttons. **Full e2e is green (MG-166..168): 387 passed, 3 skipped.** `admin-products.spec` 1024px stock dialog timed out once in a full run (flaky).
 
