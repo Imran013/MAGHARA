@@ -140,3 +140,17 @@ Full entry: `knowledge-shared/LESSONS.md`. Tags: [frontend, backend]. Action hel
 
 ### LES-034 (pointer) — A UI pre-warning read of a sliding-expiry session endpoint must not extend the idle timeout
 Full entry: `knowledge-security/LESSONS.md`. Tags: [security, frontend]. Client reads that slide a server session must run only on explicit user action, never on a warning or timer phase.
+
+### LES-040 — Status polling must continue until a terminal state when the UI promises an automatic update
+- Date: 2026-12-16
+- Task: MG-178
+- Component: order confirmation status polling (client)
+- Stage: implementation
+- Bug: Status polling stopped after a fixed number of reads while the copy said the page updates automatically, so a late status never appeared.
+- Root cause: The poll had a fixed read budget and no terminal-state check.
+- Incorrect approach: Capping polling at a fixed count to limit requests.
+- Verified solution: Keep polling at a slow interval until the status reaches a terminal state.
+- Prevention: If the UI promises automatic updates, poll until a terminal state at a slow interval; never stop on a read count alone.
+- Regression test: tests/integration/frontend/confirmation-polling.test.ts (npm test 1958 passed)
+- Files: tests/integration/frontend/confirmation-polling.test.ts
+- Verified by: qa-engineer (MG-178 verified_fix)

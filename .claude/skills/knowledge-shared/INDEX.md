@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-040**
+**Next ID: LES-041**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs. `Applies to` lists the path globs where the mistake can recur (empty for pure process lessons); `Level` is `critical` or empty. The dispatch hook uses both.
 
@@ -47,3 +47,4 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-037 | An errored payment event must be re-applied under a new event id, not blocked by the stored id | backend | MG-177 | knowledge-backend/LESSONS.md | 2026-12-16 | active | src/server/payments/**, tests/integration/payments/** |  |
 | LES-038 | The runtime DB role must not DELETE or TRUNCATE financial evidence tables | database | MG-177 | knowledge-database/LESSONS.md | 2026-12-16 | active | scripts/db/**, src/db/migrations/** |  |
 | LES-039 | A runtime role must not INSERT privileged role rows; guard them in the database | database | MG-049 | knowledge-database/LESSONS.md | 2026-12-16 | active | src/db/migrations/**, scripts/db/** |  |
+| LES-040 | Status polling must continue until a terminal state when the UI promises an automatic update | frontend | MG-178 | knowledge-frontend/LESSONS.md | 2026-12-16 | active | src/components/**, src/app/**, tests/integration/frontend/** |  |
