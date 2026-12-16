@@ -447,7 +447,10 @@ test('unavailable item and box are explained', async ({ page }) => {
   await expect(page.getByText('5,00 ₼', { exact: true }).filter({ visible: true })).toBeVisible();
   await page.getByRole('button', { name: 'Geri' }).click();
   await expect(page.getByRole('radio', { name: /E2E Kiçik qutu/ })).toBeDisabled();
-  await expect(page.getByText('Stokda yoxdur')).toBeVisible();
+  // Other specs' packaging may also be out of stock, so look only at this box's tile.
+  await expect(
+    page.locator('label').filter({ hasText: 'E2E Kiçik qutu' }).getByText('Stokda yoxdur'),
+  ).toBeVisible();
   await expectNoAxeViolations(page);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/extra-box-320.png`, fullPage: true });
 });

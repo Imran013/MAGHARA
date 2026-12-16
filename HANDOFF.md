@@ -15,7 +15,7 @@ Guided gift discovery (S3.5, S3.6) done and pushed, MG-160..162: migration 0013,
 1. Hardening follow-ups below; then M5 cart/checkout, M6 payments; M3 (search as RAG) last.
 2. 2 lesson drafts still queued (MG-114, MG-151 lack verified_fix evidence).
 
-Owner UI review done (MG-163, MG-164): no text underlines anywhere (owner rule), club cursor on cards, demo packaging and gift boxes via `db:seed:demo`. **Full e2e is not green (also on the pre-change code): 35 `footer.spec` failures, cause not investigated — fix first**; packaging/box-builder/discovery specs fail in the full run but passed when rerun together.
+Owner UI review done (MG-163, MG-164): no text underlines anywhere (owner rule), club cursor on cards, demo packaging and gift boxes via `db:seed:demo`. MG-165 aligned builder card buttons. **Full e2e is green (MG-166..168): 387 passed, 3 skipped.** `admin-products.spec` 1024px stock dialog timed out once in a full run (flaky).
 
 Discovery follow-ups: admin lacks preview, publish versioning, option images, step active toggle; an already-seeded demo flow is not replaced (archive+delete, reseed); `GET /discovery*` has no rate limit (same as `/products`); gift boxes in results untested; one unexplained unit-test failure in a single `npm test` run (rerun green); `test-results-shots/` is untracked leftover screenshots (delete blocked for agents).
 

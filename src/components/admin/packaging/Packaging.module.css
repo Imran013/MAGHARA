@@ -18,3 +18,7 @@ table.table {
     display: none;
   }
 }
+/* Row names are <th>, which the shared table keeps on one line; long names must wrap here. */
+table.table tbody th {
+  white-space: normal;
+}
