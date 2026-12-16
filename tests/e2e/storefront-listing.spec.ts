@@ -185,7 +185,7 @@ for (const width of WIDTHS) {
     test('filters: brand + price chips, clear, empty state', async ({ page }) => {
       await page.goto(`/kataloq/${CAT}?brand=e2e-alfa&priceMin=15&sort=price-asc`);
       await expect(page.getByRole('link', { name: 'Sil: E2E Alfa' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Sil: 15 ₼-dən' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Sil: 15 ₼-dan' })).toBeVisible();
       await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
       await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
         'href',
