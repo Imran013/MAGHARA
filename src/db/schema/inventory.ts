@@ -11,6 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { productVariants } from './catalog';
 import { staffUsers } from './identity';
+import { orders } from './orders';
 import { packagingOptions } from './packaging';
 import { tstz } from './types';
 
@@ -21,7 +22,7 @@ const id = () =>
 
 /**
  * Stock per standard variant (schema.md section 6). Packaging stock (`packaging_option_id`, FK to
- * `packaging_options` since M4); reservations in M5. Owner: inventory.
+ * `packaging_options` since M4). Owner: inventory.
  */
 export const inventoryItems = pgTable(
   'inventory_items',
@@ -71,9 +72,48 @@ export const inventoryItems = pgTable(
   ],
 );
 
+/** One reservation per order and stock item (schema.md section 6, M5). */
+export const stockReservations = pgTable(
+  'stock_reservations',
+  {
+    id: id(),
+    orderId: uuid('order_id').notNull(),
+    inventoryItemId: uuid('inventory_item_id').notNull(),
+    quantity: integer().notNull(),
+    status: text().notNull().default('active'),
+    expiresAt: tstz('expires_at').notNull(),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    resolvedAt: tstz('resolved_at'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'stock_reservations_order_id_fk',
+      columns: [t.orderId],
+      foreignColumns: [orders.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'stock_reservations_item_fk',
+      columns: [t.inventoryItemId],
+      foreignColumns: [inventoryItems.id],
+    }).onDelete('restrict'),
+    unique('stock_reservations_order_item_uq').on(t.orderId, t.inventoryItemId),
+    check('stock_reservations_quantity_ck', sql`${t.quantity} BETWEEN 1 AND 10000`),
+    check('stock_reservations_status_ck', sql`${t.status} IN ('active','converted','released')`),
+    check(
+      'stock_reservations_resolved_ck',
+      sql`(${t.status} = 'active') = (${t.resolvedAt} IS NULL)`,
+    ),
+    check('stock_reservations_expires_ck', sql`${t.expiresAt} > ${t.createdAt}`),
+    // Q-CHK-2
+    index('stock_reservations_expiry_idx')
+      .on(t.expiresAt)
+      .where(sql`${t.status} = 'active'`),
+    index('stock_reservations_item_idx').on(t.inventoryItemId),
+  ],
+);
+
 /**
  * Append-only stock ledger (schema.md sections 3 and 6; triggers in 0010, grants in scripts/db/grants.sql).
- * reservation_id / order_id are plain uuid columns until M5 creates their tables.
  */
 export const inventoryMovements = pgTable(
   'inventory_movements',
@@ -96,6 +136,16 @@ export const inventoryMovements = pgTable(
       name: 'inventory_movements_item_fk',
       columns: [t.inventoryItemId],
       foreignColumns: [inventoryItems.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'inventory_movements_reservation_id_fk',
+      columns: [t.reservationId],
+      foreignColumns: [stockReservations.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'inventory_movements_order_id_fk',
+      columns: [t.orderId],
+      foreignColumns: [orders.id],
     }).onDelete('restrict'),
     // SET NULL is blocked by the append-only trigger: staff are disabled, never hard-deleted.
     foreignKey({
@@ -126,6 +176,12 @@ export const inventoryMovements = pgTable(
     ),
     // Q-ADM-7
     index('inventory_movements_item_idx').on(t.inventoryItemId, t.at.desc(), t.id.desc()),
+    index('inventory_movements_order_idx')
+      .on(t.orderId)
+      .where(sql`${t.orderId} IS NOT NULL`),
+    index('inventory_movements_reservation_idx')
+      .on(t.reservationId)
+      .where(sql`${t.reservationId} IS NOT NULL`),
     index('inventory_movements_staff_idx')
       .on(t.staffUserId)
       .where(sql`${t.staffUserId} IS NOT NULL`),

@@ -39,7 +39,7 @@ describe('seed framework', () => {
     const snapshot = await h.db.select().from(storeSettings).orderBy(storeSettings.key);
     const second = await runSeeds(h.db, { appEnv: 'test' });
     const again = await h.db.select().from(storeSettings).orderBy(storeSettings.key);
-    expect(first).toEqual(['platform', 'identity', 'discovery']);
+    expect(first).toEqual(['platform', 'identity', 'discovery', 'delivery']);
     expect(second).toEqual(first);
     expect(again).toEqual(snapshot);
     // The kill switch `catalog.age_restricted_sales_enabled` is migration-seeded reference data (0008), not a seed default.

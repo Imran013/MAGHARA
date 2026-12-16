@@ -134,7 +134,7 @@ describe('reference data', () => {
       `DELETE FROM staff_role_permissions WHERE role_id = '${support}' AND permission_code = 'customers.read'`,
     );
     const names = await runSeeds(h.db, { appEnv: 'test' });
-    expect(names).toEqual(['platform', 'identity', 'discovery']);
+    expect(names).toEqual(['platform', 'identity', 'discovery', 'delivery']);
     expect(await one('SELECT count(*)::int FROM permissions')).toBe(PERMISSION_CODES.length);
     expect(await one('SELECT count(*)::int FROM staff_roles')).toBe(SYSTEM_ROLES.length);
     expect(
