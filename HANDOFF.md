@@ -1,7 +1,7 @@
 # MAĞARA — Session Handoff (compact current state)
 
 > Read this first. History: `docs/archive/`, `git log`. Task files (`.claude/team/tasks/`) and ADRs (`docs/architecture/adr/`, summaries in `.claude/skills/maghara-project-context/DECISIONS.md`) are authoritative; do not duplicate them here.
-> Updated 2026-12-16 (custom box builder done).
+> Updated 2026-12-16 (guided gift discovery done).
 
 ## 1. Product and stack
 Azerbaijani-language e-commerce site for men's gifts (brief: `docs/product/owner-brief.md`). Next.js 16 + TypeScript 6 + PostgreSQL 18 + Drizzle (PGlite in dev/tests), own sessions/staff TOTP/RBAC, Vitest + Playwright + axe. Architecture: `docs/architecture/overview.md`; milestones: `docs/product/backlog.md`.
@@ -9,10 +9,13 @@ Azerbaijani-language e-commerce site for men's gifts (brief: `docs/product/owner
 ## 2. Current state: M4 gift boxes
 M1 and M2 done. Initial design pass and UX polish done. M4 delivered through MG-159, all QA-verified and pushed: packaging/gift box schema (migrations 0011, 0012), admin APIs and screens (`/admin/qablasdirma`, `/admin/hediyye-qutulari`), public boxes API, storefront boxes list/detail, custom box builder API and UI (`/oz-qutunu-yarat`, `/build-your-box`; spec `docs/design/box-builder.md`).
 
+Guided gift discovery (S3.5, S3.6) done and pushed, MG-160..162: migration 0013, admin/public APIs, `/hediyye-tap` + `/en/find-a-gift`, admin `/admin/hediyye-tap`, demo seed via `db:seed:demo`. db and staff scripts now load `.env`.
+
 ## 3. Next steps (exact)
-1. `/hediyye-tap` (still 404; linked from hero/nav/footer).
-2. Hardening follow-ups below; then M5 cart/checkout, M6 payments; M3 (search as RAG) last.
-3. Curate 5 queued lesson drafts (skills-engineer, Haiku).
+1. Hardening follow-ups below; then M5 cart/checkout, M6 payments; M3 (search as RAG) last.
+2. 3 lesson drafts still queued (MG-114, MG-151 lack verified_fix evidence).
+
+Discovery follow-ups: admin lacks preview, publish versioning, option images, step active toggle; an already-seeded demo flow is not replaced (archive+delete, reseed); `GET /discovery*` has no rate limit (same as `/products`); gift boxes in results untested; one unexplained unit-test failure in a single `npm test` run (rerun green); `test-results-shots/` is untracked leftover screenshots (delete blocked for agents).
 
 Follow-ups: builder final button disabled until M5 cart; builder has no per-line price or numbered pages (API), filters simplified, 200% zoom untested; packaging admin has no media picker and no pagination; box picker lists published products only; a published box may keep a later-archived component (storefront shows unavailable); no age-gating for box components; box detail API has no `alternates` (no hreflang); box names ellipsized at 320/375, orphan "/" breadcrumb at 320; flaky `tests/e2e/admin/packaging.spec.ts` overflow at 768/1024 under parallel load; full e2e suite not run after MG-159 (builder + storefront-listing specs: 36/36); new AZ copy and footer "Nümunə mətn" pages await owner review; owner's dev DB may need the new migrations. MG-089 (no draft text), MG-114 (needs QA). No Excel product import exists: owner will prepare files (SKU per row, images in a separate folder named in the file).
 
