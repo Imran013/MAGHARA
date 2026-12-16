@@ -82,11 +82,25 @@ export async function resolveCategorySubtree(db: Db, slug: string): Promise<stri
   if (!hit) return null;
   const visible = await loadVisible(db, 'az');
   if (!visible.has(hit.id)) return null;
-  const out = [hit.id];
+  return subtreeOf(visible, hit.id);
+}
+
+function subtreeOf(visible: Map<string, CatRow>, rootId: string): string[] {
+  const out = [rootId];
   for (let i = 0; i < out.length; i++) {
     for (const r of visible.values()) if (r.parentId === out[i]) out.push(r.id);
   }
   return out;
+}
+
+/** Visible subtree of each category id (empty when the category is not visible). One tree load. */
+export async function categorySubtrees(
+  db: Db,
+  ids: readonly string[],
+): Promise<Map<string, string[]>> {
+  if (ids.length === 0) return new Map();
+  const visible = await loadVisible(db, 'az');
+  return new Map(ids.map((id) => [id, visible.has(id) ? subtreeOf(visible, id) : []]));
 }
 
 export async function listPublicCategories(

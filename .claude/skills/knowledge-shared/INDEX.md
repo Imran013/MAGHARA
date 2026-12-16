@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-034**
+**Next ID: LES-035**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs. `Applies to` lists the path globs where the mistake can recur (empty for pure process lessons); `Level` is `critical` or empty. The dispatch hook uses both.
 
@@ -41,3 +41,4 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-031 | A native dialog with a form inside a parent form nests forms and reloads on submit | frontend | MG-130 | knowledge-frontend/LESSONS.md | 2026-12-15 | active | src/components/admin/catalog/** |  |
 | LES-032 | Bodyless POST to a JSON-only route returns 415; send `{}` with a JSON content-type | frontend, backend | MG-130 | knowledge-shared/LESSONS.md (pointers: knowledge-frontend; knowledge-backend) | 2026-12-15 | active | src/components/admin/catalog/*-api.ts, src/app/api/** |  |
 | LES-033 | Admin overflow at small widths: CSS override needs doubled class, minmax(0,1fr) grid, relative wrapper for srOnly | frontend | MG-130 | knowledge-frontend/LESSONS.md | 2026-12-15 | active | src/components/admin/**, src/components/layout/** |  |
+| LES-034 | A UI pre-warning read of a sliding-expiry session endpoint must not extend the idle timeout | security, frontend | MG-089 | knowledge-security/LESSONS.md (pointer: knowledge-frontend) | 2026-12-10 | active | src/components/admin/SessionGuard*.tsx, src/server/staff/sessions.ts |  |

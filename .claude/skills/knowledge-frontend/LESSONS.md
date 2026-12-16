@@ -137,3 +137,6 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 
 ### LES-032 (pointer) — A bodyless POST to a JSON-only route returns 415; send `{}` with a JSON content-type
 Full entry: `knowledge-shared/LESSONS.md`. Tags: [frontend, backend]. Action helpers that POST without a body must send `{}` with `Content-Type: application/json`.
+
+### LES-034 (pointer) — A UI pre-warning read of a sliding-expiry session endpoint must not extend the idle timeout
+Full entry: `knowledge-security/LESSONS.md`. Tags: [security, frontend]. Client reads that slide a server session must run only on explicit user action, never on a warning or timer phase.

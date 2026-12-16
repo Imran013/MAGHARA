@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { runSeeds } from '@/db/seed';
+import { createPublicDiscoveryRoutes } from '@/server/discovery';
 import { createPublicCatalogRoutes } from '@/server/catalog-public';
 import { PRODUCTS } from '../../../scripts/db/demo-data/catalog';
 import {
@@ -10,6 +12,7 @@ import {
   seedDemoCatalog,
   type DemoSeedResult,
 } from '../../../scripts/db/demo-data/seed';
+import { hostReq, ORIGIN } from '../../helpers/http';
 import { CURSOR_KEY, createStaffEnv, type StaffEnv } from '../../helpers/staff';
 import { createMigratedDb } from '../db/helpers';
 import { getDetail, getList, listOk, type PublicEnv } from './helpers';
@@ -74,6 +77,22 @@ describe('demo seed', () => {
     const detail = (await res.json()) as { variants: unknown[] };
     expect(detail.variants.length).toBeGreaterThan(1);
     expect((await getList(e)).status).toBe(200);
+  });
+
+  it('adds one active [DEMO] discovery flow with results, idempotently', async () => {
+    await runSeeds(env.handle.db, { appEnv: 'test' });
+    await runSeeds(env.handle.db, { appEnv: 'test' });
+    const pub = createPublicDiscoveryRoutes({ deps: env.deps, cursorKey: CURSOR_KEY });
+    const res = await pub.flowGet(hostReq(`${ORIGIN}/api/v1/discovery`));
+    const { flow } = (await res.json()) as {
+      flow: { steps: { title: string; options: { id: string }[] }[] };
+    };
+    expect(flow.steps).toHaveLength(4);
+    expect(flow.steps.every((s) => s.title.startsWith('[DEMO]'))).toBe(true);
+    const query = flow.steps.map((s) => `option=${s.options[0]?.id}`).join('&');
+    const results = await pub.results(hostReq(`${ORIGIN}/api/v1/discovery/results?${query}`));
+    expect(results.status).toBe(200);
+    expect(((await results.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(3);
   });
 
   it('refuses production', () => {

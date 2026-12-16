@@ -167,3 +167,18 @@ Full entries: `knowledge-frontend/LESSONS.md`. Credential forms need `method="po
 - Regression test: `tests/integration/staff/staff-admin-api.test.ts` (cursor-forgery test, 200 iterations; the file was flagged as flaky at line 142 before the fix).
 - Files: `src/server/shared/cursor.ts`, `tests/integration/staff/staff-admin-api.test.ts`
 - Verified by: security-engineer PASS (MG-077, 2026-12-10), no findings
+
+### LES-034 — A UI pre-warning read of a sliding-expiry session endpoint must not extend the idle timeout
+- Tags: [security, frontend]
+- Date: 2026-12-10
+- Task: MG-089
+- Component: admin session guard (`src/components/admin/SessionGuard.tsx`) and staff session touch (`src/server/staff/sessions.ts`)
+- Stage: implementation
+- Bug: An idle admin tab never showed the timeout warning and never redirected, because the warning phase re-read the session before showing the dialog.
+- Root cause: For 2FA-verified sessions, the `/me` read slides the idle expiry on the server. The client re-read `/me` when the warning phase began, so each deadline was pushed forward before the warning could appear.
+- Incorrect approach: Treating the re-read as a harmless freshness check. A defect-marker test (`.fails`) had flagged the behavior but was not enforced.
+- Verified solution: Remove the pre-warning re-read. `/me` is read on mount and on the explicit "Stay signed in" action only. The regression test asserts the warning appears at the threshold when the server slides the idle window on each `/me` call.
+- Prevention: Any client read that refreshes a sliding session, token or expiry must run only on explicit user activity, never on a timer or phase transition. Idle-timeout tests must use a server that slides on each read and must assert that the warning still appears on time.
+- Regression test: `tests/components/admin/SessionGuard.test.tsx::shows the warning at the threshold when the server slides the idle window on each /me call` (the `.fails` marker was removed)
+- Files: `src/components/admin/SessionGuard.tsx`, `tests/components/admin/SessionGuard.test.tsx`, `src/server/staff/sessions.ts`
+- Verified by: security-engineer completed report (MG-089, 2026-12-10); Team Lead independent code check of the fix and the server slide path (2026-12-16)

@@ -5,3 +5,4 @@ export * from './media';
 export * from './catalog';
 export * from './inventory';
 export * from './packaging';
+export * from './discovery';

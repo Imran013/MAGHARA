@@ -263,6 +263,22 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(giftBoxes)) {
         HANDLERS[`giftBoxes.${name}`] = [method, () => (env.giftBoxes as never)[name]];
       }
+      const discovery: Record<string, string> = {
+        flowsList: 'GET',
+        flowCreate: 'POST',
+        flowGet: 'GET',
+        flowPatch: 'PATCH',
+        flowDelete: 'DELETE',
+        flowActivate: 'POST',
+        stepCreate: 'POST',
+        stepReplace: 'PUT',
+        stepDelete: 'DELETE',
+        stepsOrder: 'PUT',
+      };
+      expect(Object.keys(env.discovery).sort()).toEqual(Object.keys(discovery).sort());
+      for (const [name, method] of Object.entries(discovery)) {
+        HANDLERS[`discovery.${name}`] = [method, () => (env.discovery as never)[name]];
+      }
       const media: Record<string, string> = {
         mediaUpload: 'POST',
         mediaGet: 'GET',
@@ -300,10 +316,11 @@ describe('admin API route declarations (SEC-43)', () => {
         .replace('{id}', id)
         .replace('{itemId}', id)
         .replace('{variantId}', variantId)
-        .replace('{optionId}', optionId);
+        .replace('{optionId}', optionId)
+        .replace('{stepId}', optionId);
       const init = { method: method as 'GET', cookie, ...(method === 'GET' ? {} : { body: {} }) };
       return handler(adminRequest(path, init), {
-        params: Promise.resolve({ id, itemId: id, optionId, variantId }),
+        params: Promise.resolve({ id, itemId: id, optionId, variantId, stepId: optionId }),
       } as never);
     };
 

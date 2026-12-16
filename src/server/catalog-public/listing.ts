@@ -232,7 +232,7 @@ export async function listPublicProducts(
   return { ...result, facets: [brandFacet, priceFacet], total: totalRow?.n ?? 0 };
 }
 
-interface Row {
+export interface ItemRow {
   id: string;
   kind: string;
   boxEligible: boolean;
@@ -245,9 +245,9 @@ interface Row {
 }
 
 /** Brand, image, stock, default variant and restriction flag for a page of products (batched). */
-async function hydrate(
+export async function hydrate(
   db: Db,
-  page: readonly Row[],
+  page: readonly ItemRow[],
   locale: 'az' | 'en',
 ): Promise<PublicProductItem[]> {
   if (page.length === 0) return [];

@@ -27,7 +27,7 @@ const tooLarge = (code: string, message: string) =>
   new AppError('validation', 'Request validation failed.', [{ pointer: '/query', code, message }]);
 
 /** Request-shape limits (ADR-022 section 2.4): at most 64 parameters and a 2 KB query string. */
-const queryShapeGuard: RouteGuard = ({ request }) => {
+export const queryShapeGuard: RouteGuard = ({ request }) => {
   const { search } = new URL(request.url);
   const raw = search.startsWith('?') ? search.slice(1) : search;
   if (new TextEncoder().encode(raw).length > MAX_QUERY_BYTES) {
