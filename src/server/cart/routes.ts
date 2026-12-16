@@ -47,11 +47,13 @@ export function createCartRoutes(options: CartRouteOptions = {}) {
     auth: 'public',
     input: { query: cartQuery, body: cartLineCreateBody },
     ...deps,
-    handler: async ({ ctx, request, query, body }) =>
-      written(
-        await addCartLine(ctx.db, await actorOf(ctx, request), ctx.now(), query.locale, body),
+    handler: async ({ ctx, request, query, body, clientIp }) => {
+      const actor = await actorOf(ctx, request);
+      return written(
+        await addCartLine(ctx.db, actor, ctx.now(), query.locale, body, clientIp),
         201,
-      ),
+      );
+    },
   });
 
   const linePatch = defineRoute({

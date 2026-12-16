@@ -159,6 +159,7 @@ Deviations from and refinements of the rows above:
 - Line problems on read are `lines[].issues[] { code, available?, max?, variantId? }` with `hasIssues`; `subtotal` counts only lines without issues. A write that would produce an issue is `422 validation`; lowering a quantity or editing the message is always accepted.
 - Admin delivery lists return all rows as `{ items, nextCursor: null }` (no `limit`/`cursor`).
 - Pickup points have no version column, so they return no `ETag` and PATCH/DELETE need no `If-Match`.
+- Creating a guest cart (first add without a live cart): 30/hour per IP, pg store (fails closed, 503); over limit `429 rate-limited` with `Retry-After`. Existing carts are not limited. The jobs runner deletes expired guest carts that no order references (MG-175).
 - Quote: an inactive district zone offers nothing (no fallback to the city zone); a pickup method without an active point is omitted. `phone` and street fields are validated only, never stored.
 
 ### 5.7 Checkout and order notes (MG-171, S5.3-S5.6)

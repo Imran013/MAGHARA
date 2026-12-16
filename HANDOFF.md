@@ -1,7 +1,7 @@
 # MAĞARA — Session Handoff (compact current state)
 
 > Read first. History: `docs/archive/`, `git log`. Task files (`.claude/team/tasks/`) and ADRs (`docs/architecture/adr/`, summaries in `.claude/skills/maghara-project-context/DECISIONS.md`) are authoritative; do not duplicate them here.
-> Updated 2026-12-16 (M5 started).
+> Updated 2026-12-16 (M5 done).
 
 ## 1. Product and stack
 Azerbaijani-language e-commerce site for men's gifts (brief: `docs/product/owner-brief.md`). Next.js 16 + TypeScript 6 + PostgreSQL 18 + Drizzle (PGlite in dev/tests), own sessions/staff TOTP/RBAC, Vitest + Playwright + axe. Architecture: `docs/architecture/overview.md`; milestones: `docs/product/backlog.md`.
@@ -12,22 +12,18 @@ M1 and M2 done. Initial design pass and UX polish done. M4 delivered through MG-
 Guided gift discovery (S3.5, S3.6) done and pushed, MG-160..162: migration 0013, admin/public APIs, `/hediyye-tap` + `/en/find-a-gift`, admin `/admin/hediyye-tap`, demo seed via `db:seed:demo`. db and staff scripts now load `.env`.
 
 ## 3. Next steps (exact)
-**M5 in progress** (update often: usage limit near).
-- MG-169 schema (migrations 0014-0016, courier demo seed): QA passed, committed. LOW accepted: `order_line_children` can be inserted into a committed order.
-- MG-170 cart API + delivery admin/quote: QA passed, committed. Open: guest cart creation has no rate limit; guest-cart login merge goes into the M5 security check; real-PostgreSQL concurrency untested.
-- MG-171 checkout/placement/reservation/expiry: QA passed, committed. Open: expiry uses an in-process timer (pg-boss not installed); pickup order not tested end to end; one unit test flaked once.
-- MG-172 storefront cart+checkout UI: QA findings fixed, committed. Accepted: cart and header count stay until M6 payment. Gaps: no city list, no cart images, custom box not editable from cart, restricted order not tested end to end with real data.
-- MG-173 admin delivery screen `/admin/catdirilma`: QA passed, committed. Rates have no active flag (delete only).
-- Next: MG-174 M5 milestone security check (security-engineer), then close M5.
-- Payments are M6; COD disabled, so M5 orders stay `pending_payment` until expiry. Delivery interim: courier/Baku/0.00 [DEMO] (Q-04).
-- Later: hardening follow-ups below; M6 payments; M3 (search as RAG) last. M7: anonymisation may null `order_lines.gift_message`.
+**M5 done** (MG-169..175): cart, delivery, checkout, reservation/expiry, storefront and admin UI; security check VC-M5-01..09 passed, guest-cart limit added (30/h/IP, purge job). COD disabled, so orders stay `pending_payment` until expiry; cart and header count stay until M6 payment. Delivery interim: courier/Baku/0.00 [DEMO] (Q-04).
+
+**Next: M6 payments** (S6.1-S6.5, `docs/product/backlog.md`); M3 (search as RAG) last. M7: anonymisation may null `order_lines.gift_message`.
+
+M5 open items: expiry uses an in-process timer (pg-boss not installed); pickup order and real age-restricted order not tested end to end; no checkout city list, no cart images, custom box not editable from cart; delivery rates have no active flag; `order_line_children` insertable into a committed order (LOW); cart purge/order race at the expiry instant (LOW); owner review of the new UI and AZ copy.
 2 lesson drafts still queued (MG-114, MG-151 lack verified_fix evidence).
 
 Owner UI review done (MG-163, MG-164): no text underlines anywhere (owner rule), club cursor on cards, demo packaging and gift boxes via `db:seed:demo`. MG-165 aligned builder card buttons. **Full e2e is green (MG-166..168): 387 passed, 3 skipped.** `admin-products.spec` 1024px stock dialog timed out once in a full run (flaky).
 
 Discovery follow-ups: admin lacks preview, publish versioning, option images, step active toggle; an already-seeded demo flow is not replaced (archive+delete, reseed); `GET /discovery*` has no rate limit (same as `/products`); gift boxes in results untested; one unexplained unit-test failure in a single `npm test` run (rerun green).
 
-Follow-ups: builder final button disabled until M5 cart; builder has no per-line price or numbered pages (API), filters simplified, 200% zoom untested; packaging admin has no media picker and no pagination; box picker lists published products only; a published box may keep a later-archived component (storefront shows unavailable); no age-gating for box components; box detail API has no `alternates` (no hreflang); box names ellipsized at 320/375, orphan "/" breadcrumb at 320; flaky `tests/e2e/admin/packaging.spec.ts` overflow at 768/1024 under parallel load; full e2e suite not run after MG-159 (builder + storefront-listing specs: 36/36); new AZ copy and footer "Nümunə mətn" pages await owner review; owner's dev DB may need the new migrations. MG-089, MG-114 open. No Excel product import exists: owner will prepare files (SKU per row, images in a separate folder named in the file).
+Follow-ups: builder has no per-line price or numbered pages (API), filters simplified, 200% zoom untested; packaging admin has no media picker and no pagination; box picker lists published products only; a published box may keep a later-archived component (storefront shows unavailable); no age-gating for box components; box detail API has no `alternates` (no hreflang); box names ellipsized at 320/375, orphan "/" breadcrumb at 320; flaky `tests/e2e/admin/packaging.spec.ts` overflow at 768/1024 under parallel load; full e2e suite not run after MG-159 (builder + storefront-listing specs: 36/36); new AZ copy and footer "Nümunə mətn" pages await owner review; owner's dev DB may need the new migrations. MG-089, MG-114 open. No Excel product import exists: owner will prepare files (SKU per row, images in a separate folder named in the file).
 
 Local run: `npm run dev` (no `-H`), PGlite in `.data/`; site `http://localhost:3000`, admin `http://admin.localhost:3000/admin/giris`. `staff:recover` for a lost password.
 

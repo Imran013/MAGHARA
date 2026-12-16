@@ -1,14 +1,19 @@
 import 'server-only';
-import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
-import { cartLineChildren, cartLines, carts } from '@/db/schema';
+import { and, asc, eq, gt, inArray, isNull, lte, notExists, sql } from 'drizzle-orm';
+import { cartLineChildren, cartLines, carts, orders } from '@/db/schema';
 import type { Cart, CartLineCreateBody, CartLinePatchBody } from '@/contracts/cart';
 import type { Locale } from '@/contracts/locales';
 import { validateBox } from '@/lib/box-builder/service';
 import type { Db } from '../context';
 import { authenticateCustomer } from '../customer';
+import { failClosed, hit, windowRetryAfter } from '../ratelimit';
 import { AppError, generateToken, pgViolation, sha256, type FieldError } from '../shared';
 import { CART_TTL_SECONDS, readCartCookie } from './cookie';
 import { cartLimits, loadCartView, loadVariants, sellable } from './view';
+
+/** api-contracts.md section 5.6: new guest carts per IP. */
+export const CART_CREATE_LIMIT = 30;
+const CART_CREATE_WINDOW_MS = 60 * 60 * 1000;
 
 /** Who owns the cart of a request. A live customer session wins over the guest cookie. */
 export type CartActor =
@@ -59,10 +64,18 @@ async function ensureCart(
   tx: Db,
   actor: CartActor,
   now: Date,
+  clientIp?: string,
 ): Promise<{ id: string; token: string | undefined }> {
   const found = await findCart(tx, actor, now, true);
   if (found) return { id: found, token: actor.kind === 'guest' ? actor.token : undefined };
   if (actor.kind === 'guest') {
+    // Fresh carts would bypass the per-cart open-order cap. A database fault is 503, never allowed.
+    const key = `cart-create:ip:${clientIp ?? 'unknown'}`;
+    if ((await failClosed(() => hit(tx, key, CART_CREATE_WINDOW_MS, now))) > CART_CREATE_LIMIT) {
+      throw new AppError('rate-limited', 'Too many new carts. Try again later.', undefined, {
+        retryAfterSeconds: windowRetryAfter(now, CART_CREATE_WINDOW_MS),
+      });
+    }
     const token = generateToken();
     const [row] = await tx
       .insert(carts)
@@ -142,6 +155,7 @@ export async function addCartLine(
   now: Date,
   locale: Locale,
   body: CartLineCreateBody,
+  clientIp: string | undefined,
 ): Promise<CartWrite> {
   try {
     return await db.transaction(async (tx) => {
@@ -151,7 +165,7 @@ export async function addCartLine(
       }
       await assertAddable(tx, body);
 
-      const cart = await ensureCart(tx, actor, now);
+      const cart = await ensureCart(tx, actor, now, clientIp);
       const lines = await tx
         .select({
           id: cartLines.id,
@@ -321,4 +335,25 @@ export async function mergeGuestCart(
     await tx.delete(carts).where(eq(carts.id, guestId));
     await touch(tx, target.id, now);
   });
+}
+
+/**
+ * Deletes expired guest carts (lines cascade). A cart an order points to is kept, and a row locked
+ * by an in-flight write is left for the next run. Returns the number deleted.
+ */
+export async function purgeExpiredGuestCarts(db: Db, now: Date): Promise<number> {
+  const expired = db
+    .select({ id: carts.id })
+    .from(carts)
+    .where(
+      and(
+        isNull(carts.customerId),
+        eq(carts.status, 'active'),
+        lte(carts.expiresAt, now),
+        notExists(db.select({ id: orders.id }).from(orders).where(eq(orders.cartId, carts.id))),
+      ),
+    )
+    .for('update', { skipLocked: true });
+  const rows = await db.delete(carts).where(inArray(carts.id, expired)).returning({ id: carts.id });
+  return rows.length;
 }

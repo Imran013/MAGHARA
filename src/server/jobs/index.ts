@@ -1,4 +1,5 @@
 import 'server-only';
+import { purgeExpiredGuestCarts } from '../cart';
 import { getConfig } from '../config';
 import { getDb } from '../context';
 import { createLogger } from '../http';
@@ -8,7 +9,7 @@ const EXPIRY_EVERY_MS = 60_000;
 let started = false;
 
 /**
- * In-process scheduler. The expiry work is idempotent and row-locked, so overlapping instances are
+ * In-process scheduler. The work is idempotent and row-locked, so overlapping instances are
  * safe. ponytail: a plain timer; move to pg-boss (ADR-008) with the first job that needs a queue.
  */
 export function startJobs(): void {
@@ -16,12 +17,21 @@ export function startJobs(): void {
   started = true;
   const logger = createLogger(getConfig().LOG_LEVEL);
   let running = false;
+  const failed = (error: unknown) =>
+    logger.error({ err: error, event: 'jobs.failed' }, 'job failed');
   setInterval(() => {
     if (running) return;
     running = true;
     void getDb()
-      .then((db) => expireOrders(db, new Date(), logger))
-      .catch((error: unknown) => logger.error({ err: error, event: 'jobs.failed' }, 'job failed'))
+      .then(async (db) => {
+        // One job failing must not stop the other.
+        const results = await Promise.allSettled([
+          expireOrders(db, new Date(), logger),
+          purgeExpiredGuestCarts(db, new Date()),
+        ]);
+        for (const r of results) if (r.status === 'rejected') failed(r.reason);
+      })
+      .catch(failed)
       .finally(() => {
         running = false;
       });
