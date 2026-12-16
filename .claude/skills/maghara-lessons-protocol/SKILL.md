@@ -7,6 +7,8 @@ user-invocable: false
 # MAĞARA Lessons Protocol
 
 ## When a lesson is required
+**Owner rule (2026-12-16): every finding from any verifier (security-engineer, code-reviewer, qa-engineer, mobile-qa-engineer), at any severity and on any task type, becomes a lesson** once its fix passes verification, so agents do not repeat it on the next project. This overrides the `none` class and the "one-off" skip below for verifier findings. If an existing lesson already covers it, write nothing (mark the task `covered`). Write the prevention rule so it applies outside this codebase.
+
 Every `type: bugfix` task must be **classified** before `done`. Classify only after independent verification (QA / Mobile QA / code-reviewer / security-engineer pass), by grepping `knowledge-shared/INDEX.md` and the area `LESSONS.md` by keyword.
 
 | `lesson_class` | Meaning | Task fields needed for `done` | Skills-engineer? |

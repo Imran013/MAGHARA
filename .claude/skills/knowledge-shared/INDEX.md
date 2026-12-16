@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-035**
+**Next ID: LES-040**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs. `Applies to` lists the path globs where the mistake can recur (empty for pure process lessons); `Level` is `critical` or empty. The dispatch hook uses both.
 
@@ -42,3 +42,8 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-032 | Bodyless POST to a JSON-only route returns 415; send `{}` with a JSON content-type | frontend, backend | MG-130 | knowledge-shared/LESSONS.md (pointers: knowledge-frontend; knowledge-backend) | 2026-12-15 | active | src/components/admin/catalog/*-api.ts, src/app/api/** |  |
 | LES-033 | Admin overflow at small widths: CSS override needs doubled class, minmax(0,1fr) grid, relative wrapper for srOnly | frontend | MG-130 | knowledge-frontend/LESSONS.md | 2026-12-15 | active | src/components/admin/**, src/components/layout/** |  |
 | LES-034 | A UI pre-warning read of a sliding-expiry session endpoint must not extend the idle timeout | security, frontend | MG-089 | knowledge-security/LESSONS.md (pointer: knowledge-frontend) | 2026-12-10 | active | src/components/admin/SessionGuard*.tsx, src/server/staff/sessions.ts |  |
+| LES-035 | Dedupe a provider refund by its provider refund reference, not by the webhook event id | backend | MG-177 | knowledge-backend/LESSONS.md | 2026-12-16 | active | src/server/payments/** |  |
+| LES-036 | A refund that overtakes its capture must retry, not be dropped as stale | backend | MG-177 | knowledge-backend/LESSONS.md | 2026-12-16 | active | src/server/payments/** |  |
+| LES-037 | An errored payment event must be re-applied under a new event id, not blocked by the stored id | backend | MG-177 | knowledge-backend/LESSONS.md | 2026-12-16 | active | src/server/payments/**, tests/integration/payments/** |  |
+| LES-038 | The runtime DB role must not DELETE or TRUNCATE financial evidence tables | database | MG-177 | knowledge-database/LESSONS.md | 2026-12-16 | active | scripts/db/**, src/db/migrations/** |  |
+| LES-039 | A runtime role must not INSERT privileged role rows; guard them in the database | database | MG-049 | knowledge-database/LESSONS.md | 2026-12-16 | active | src/db/migrations/**, scripts/db/** |  |

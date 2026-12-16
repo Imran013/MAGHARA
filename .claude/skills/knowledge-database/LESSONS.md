@@ -76,3 +76,31 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: CI static format check (prettier --check)
 - Files: `src/db/migrations/meta/`
 - Verified by: team-lead (CI evidence)
+
+### LES-038 — The runtime DB role must not DELETE or TRUNCATE financial evidence tables
+- Date: 2026-12-16
+- Task: MG-177
+- Component: `scripts/db/grants.sql` and the migration that applies it
+- Stage: migration
+- Bug: The runtime application role could DELETE financial refund rows.
+- Root cause: A blanket grant on all tables included DELETE, and no later revoke was applied to money-evidence tables.
+- Incorrect approach: Granting DELETE on all tables to the runtime role, then relying on application code to avoid it.
+- Verified solution: `REVOKE DELETE, TRUNCATE ON refunds FROM mg_app` in `scripts/db/grants.sql`, mirrored in the migration; `payment_events` keeps no DELETE.
+- Prevention: After any blanket grant, revoke DELETE and TRUNCATE on append-only money tables, and assert it in a grants test.
+- Regression test: `tests/integration/db/grants.pg.test.ts`; `test:pg` passed
+- Files: `scripts/db/grants.sql`, `tests/integration/db/grants.pg.test.ts`
+- Verified by: security-engineer (MG-177 verified_fix, LOW 4)
+
+### LES-039 — A runtime role must not INSERT privileged role rows; guard them in the database
+- Date: 2026-12-16
+- Task: MG-049
+- Component: `src/db/migrations/0003_identity_create_tables_triggers_seed.sql` (staff_roles)
+- Stage: migration
+- Bug: The runtime role could INSERT a staff role flagged `is_system`, creating a privileged role through the app connection.
+- Root cause: Table grants allowed INSERT, and no trigger checked who was creating a system or owner role.
+- Incorrect approach: Relying on application checks alone to keep `is_system` and owner roles out of ordinary writes.
+- Verified solution: An INSERT trigger on staff_roles allows `is_system`/`is_owner` rows only for the owner, otherwise raises SQLSTATE 55000; no SET ROLE path exists for the runtime role.
+- Prevention: Guard privileged reference rows with a database trigger, not only in application code, and test the rejection SQLSTATE.
+- Regression test: `tests/integration/db/identity.test.ts` (staff_roles guard, SQLSTATE 55000); `test:pg` passed
+- Files: `src/db/migrations/0003_identity_create_tables_triggers_seed.sql`, `tests/integration/db/identity.test.ts`
+- Verified by: security-engineer (MG-049 verified, F2)

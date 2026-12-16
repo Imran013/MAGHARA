@@ -16,6 +16,8 @@ Guided gift discovery (S3.5, S3.6) done and pushed, MG-160..162: migration 0013,
 
 **M6 in progress:** schema (MG-176) and server side (MG-177: provider interface, sandbox adapter, webhook inbox, reconcile, admin payments API, contracts §5.8) verified by security, incl. PostgreSQL tests. Next: storefront sandbox page, return page and cart clearing (S6.2, SEC-73), then admin payments UI. Residual: capture >5 min after its refund event leaves that event `error`. Curate MG-177 `verified_fix` (task log) at M6 close. Lint tests can exceed the 5 s default timeout under full load. M3 (search as RAG) last. M7: anonymisation may null `order_lines.gift_message`.
 
+MG-179 (verifier findings -> lessons; duplicates not written): LES-035..039 recorded; backfill of older tasks pending, next security findings in MG-032, 054, 055, 057, 058 and MG-049 F3.
+
 M5 open items: expiry uses an in-process timer (pg-boss not installed); pickup order and real age-restricted order not tested end to end; no checkout city list, no cart images, custom box not editable from cart; delivery rates have no active flag; `order_line_children` insertable into a committed order (LOW); cart purge/order race at the expiry instant (LOW); owner review of the new UI and AZ copy.
 2 lesson drafts plus the MG-177 fix queued (MG-114, MG-151 lack verified_fix evidence).
 

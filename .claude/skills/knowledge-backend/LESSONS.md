@@ -28,3 +28,45 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 
 ### LES-032 (pointer) — A bodyless POST to a JSON-only route returns 415; send `{}` with a JSON content-type
 Full entry: `knowledge-shared/LESSONS.md`. Tags: [backend, frontend]. A JSON-only route rejects a POST with no body and no content type with 415; the client must send `{}` with `application/json`.
+
+### LES-035 — Dedupe a provider refund by its provider refund reference, not by the webhook event id
+- Date: 2026-12-16
+- Task: MG-177
+- Component: `src/server/payments/inbox.ts` (refund event application)
+- Stage: implementation
+- Bug: One external refund was counted twice when the provider delivered it under a second event id.
+- Root cause: The refund was deduplicated by event id only, so a different event for the same refund passed the check.
+- Incorrect approach: Event-id-only dedupe for money-moving events.
+- Verified solution: Match the refund by provider refund reference under the payment row lock; a pending refund is matched by amount; a refund without a reference is flagged to staff instead of counted.
+- Prevention: Dedupe any money-moving webhook by the provider's business reference (refund, capture or charge id) under the same row lock, never by event id alone.
+- Regression test: `tests/integration/payments/payments.test.ts` — "does not count the event of an already confirmed refund twice" and "counts an external refund once, even under a second event id"
+- Files: `src/server/payments/inbox.ts`, `tests/integration/payments/payments.test.ts`
+- Verified by: security-engineer (MG-177 verified_fix, concurrent PostgreSQL probe)
+
+### LES-036 — A refund that overtakes its capture must retry, not be dropped as stale
+- Date: 2026-12-16
+- Task: MG-177
+- Component: `src/server/payments/inbox.ts` (event status routing)
+- Stage: implementation
+- Bug: A refund event that arrived before the paid event was dropped as stale, so the refund was never applied.
+- Root cause: The stale-event rule treated "payment not yet captured" the same as an old event.
+- Incorrect approach: Dropping any event whose payment status is not yet open or captured.
+- Verified solution: Throw "refund before capture" when the payment is not captured yet, so the job retries after the capture is applied; the reconcile path also covers it.
+- Prevention: Distinguish an out-of-order event that will become valid (retry) from a genuinely stale one (drop); only the latter may be discarded.
+- Regression test: `tests/integration/payments/payments.test.ts` — refund tests (refund before paid)
+- Files: `src/server/payments/inbox.ts`, `tests/integration/payments/payments.test.ts`
+- Verified by: security-engineer (MG-177 verified_fix)
+
+### LES-037 — An errored payment event must be re-applied under a new event id, not blocked by the stored id
+- Date: 2026-12-16
+- Task: MG-177
+- Component: `src/server/payments/inbox.ts` (event inbox)
+- Stage: implementation
+- Bug: A payment event that ended in outcome `error` was never re-applied on retry.
+- Root cause: The inbox treated the stored event id as already processed, so the retry was skipped as a duplicate.
+- Incorrect approach: Deduplicating on the stored event id regardless of its outcome.
+- Verified solution: A retry of an errored event is recorded with a new event id when outcome is `error`, so it is applied again.
+- Prevention: Dedupe an inbox row only when it reached a successful outcome; a failed row must not block its own re-delivery.
+- Regression test: `tests/integration/payments/payments.test.ts` (errored event re-application); `test:pg` run
+- Files: `src/server/payments/inbox.ts`, `tests/integration/payments/payments.test.ts`
+- Verified by: security-engineer (MG-177 verified_fix, LOW 3)
