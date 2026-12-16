@@ -1598,5 +1598,33 @@
     "specs": "Details",
     "yes": "Yes",
     "no": "No"
+  },
+  "discovery": {
+    "title": "Find a gift",
+    "metaDescription": "Answer a few questions and see gifts that suit him.",
+    "progress": "Step {i} of {n}",
+    "progressLabel": "Progress",
+    "back": "Back",
+    "skip": "Skip",
+    "next": "Continue",
+    "showResults": "See results",
+    "matching": "Matches for your answers: {count}",
+    "resultTitle": "Our picks for you",
+    "answers": "Your answers",
+    "remove": "Remove answer:",
+    "edit": "Change answers",
+    "loading": "Loading results",
+    "resultList": "Results",
+    "shown": "Showing {shown} of {total}",
+    "relaxed": "Few matches found. We widened “{step}”.",
+    "undo": "Undo",
+    "zero": "No products match these choices.",
+    "changeCriteria": "Change criteria",
+    "allGifts": "All gifts",
+    "loadMore": "Show more",
+    "error": "We could not load the results.",
+    "retry": "Try again",
+    "unavailable": "Gift finder is unavailable right now",
+    "unavailableText": "You can browse gifts in the catalogue."
   }
 }

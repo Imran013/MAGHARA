@@ -89,11 +89,24 @@ describe('demo seed', () => {
     };
     expect(flow.steps).toHaveLength(4);
     expect(flow.steps.every((s) => s.title.startsWith('[DEMO]'))).toBe(true);
-    const query = flow.steps.map((s) => `option=${s.options[0]?.id}`).join('&');
-    const results = await pub.results(hostReq(`${ORIGIN}/api/v1/discovery/results?${query}`));
-    expect(results.status).toBe(200);
-    expect(((await results.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(3);
-  });
+    const answer = async (optionIds: (string | undefined)[]) => {
+      const query = optionIds.map((id) => `option=${id}`).join('&');
+      const url = `${ORIGIN}/api/v1/discovery/results?relax=false&${query}`;
+      const results = await pub.results(hostReq(url));
+      expect(results.status).toBe(200);
+      return ((await results.json()) as { total: number }).total;
+    };
+    expect(await answer(flow.steps.map((s) => s.options[0]?.id))).toBeGreaterThanOrEqual(3);
+
+    // Most full combinations need no relaxation.
+    let combos: (string | undefined)[][] = [[]];
+    for (const s of flow.steps) {
+      combos = combos.flatMap((c) => s.options.map((o) => [...c, o.id]));
+    }
+    const totals: number[] = [];
+    for (const c of combos) totals.push(await answer(c));
+    expect(totals.filter((n) => n >= 3).length / totals.length).toBeGreaterThanOrEqual(0.7);
+  }, 60_000);
 
   it('refuses production', () => {
     expect(() => assertDemoSeedAllowed({ appEnv: 'production' })).toThrow();

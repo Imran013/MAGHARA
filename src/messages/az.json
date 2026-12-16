@@ -1598,5 +1598,33 @@
     "specs": "Xüsusiyyətlər",
     "yes": "Bəli",
     "no": "Xeyr"
+  },
+  "discovery": {
+    "title": "Hədiyyə tap",
+    "metaDescription": "Bir neçə suala cavab verin və ona uyğun hədiyyələri görün.",
+    "progress": "Addım {i} / {n}",
+    "progressLabel": "Gedişat",
+    "back": "Geri",
+    "skip": "Keç",
+    "next": "Davam et",
+    "showResults": "Nəticələrə bax",
+    "matching": "Seçimlərinizə uyğun nəticə: {count}",
+    "resultTitle": "Sizin üçün seçdiklərimiz",
+    "answers": "Cavablarınız",
+    "remove": "Cavabı sil:",
+    "edit": "Cavabları dəyiş",
+    "loading": "Nəticələr yüklənir",
+    "resultList": "Nəticələr",
+    "shown": "{total} nəticədən {shown} göstərilir",
+    "relaxed": "Az nəticə tapıldı. “{step}” meyarını genişləndirdik.",
+    "undo": "Geri qaytar",
+    "zero": "Bu seçimlərə uyğun məhsul yoxdur.",
+    "changeCriteria": "Meyarları dəyiş",
+    "allGifts": "Bütün hədiyyələr",
+    "loadMore": "Daha çox göstər",
+    "error": "Nəticələri yükləmək alınmadı.",
+    "retry": "Yenidən cəhd et",
+    "unavailable": "Hədiyyə tap hazırda əlçatan deyil",
+    "unavailableText": "Hədiyyələrə kataloqdan baxa bilərsiniz."
   }
 }
