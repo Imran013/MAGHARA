@@ -13,7 +13,7 @@ Guided gift discovery (S3.5, S3.6) done and pushed, MG-160..162: migration 0013,
 
 ## 3. Next steps (exact)
 1. Hardening follow-ups below; then M5 cart/checkout, M6 payments; M3 (search as RAG) last.
-2. 3 lesson drafts still queued (MG-114, MG-151 lack verified_fix evidence).
+2. 2 lesson drafts still queued (MG-114, MG-151 lack verified_fix evidence).
 
 Discovery follow-ups: admin lacks preview, publish versioning, option images, step active toggle; an already-seeded demo flow is not replaced (archive+delete, reseed); `GET /discovery*` has no rate limit (same as `/products`); gift boxes in results untested; one unexplained unit-test failure in a single `npm test` run (rerun green); `test-results-shots/` is untracked leftover screenshots (delete blocked for agents).
 
