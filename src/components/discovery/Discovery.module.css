@@ -57,18 +57,16 @@
 }
 .options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* At most two columns; one when a tile would drop under 9rem (follows text size, unlike a query). */
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(min(100%, 9rem), calc(50% - var(--mg-space-3))), 1fr)
+  );
   gap: var(--mg-space-3);
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-}
-/* Very narrow phones: two columns break long labels mid-word. */
-@media (max-width: 22.5rem) {
-  .options {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (min-width: 48rem) {
   .options {
@@ -93,14 +91,15 @@
 .tileRow {
   display: flex;
   align-items: center;
-  gap: var(--mg-space-3);
+  /* Capped to the screen so enlarged text keeps room for whole words. */
+  gap: min(var(--mg-space-3), 3vw);
   min-height: 3.25rem;
-  padding: var(--mg-space-2) var(--mg-space-3);
+  padding: var(--mg-space-2) min(var(--mg-space-3), 3vw);
 }
 .tileRow input {
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: min(1.25rem, 8vw);
+  height: min(1.25rem, 8vw);
   margin: 0;
   accent-color: var(--mg-bone-200);
 }

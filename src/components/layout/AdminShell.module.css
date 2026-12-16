@@ -6,7 +6,8 @@
 .skip {
   position: absolute;
   left: var(--mg-gutter);
-  top: -4rem;
+  top: 0;
+  transform: translateY(-100%);
   z-index: var(--mg-z-skip);
   background: var(--mg-bone-200);
   color: var(--mg-cave-950);
@@ -15,6 +16,7 @@
 }
 .skip:focus {
   top: 0.5rem;
+  transform: none;
 }
 /* Below 1024px the rail is an off-canvas drawer; at 1024px and up it is a column. */
 .rail {

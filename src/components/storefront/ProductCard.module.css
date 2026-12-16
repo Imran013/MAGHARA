@@ -52,10 +52,6 @@
   letter-spacing: 0;
   color: var(--mg-text-strong);
   overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 /* Stretched link: the whole card is one target. */
 .name a::after {

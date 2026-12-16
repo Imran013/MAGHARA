@@ -20,9 +20,12 @@ export function CaveA({ className }: { className?: string | undefined }) {
 export function Wordmark({ large = false, tail }: { large?: boolean; tail?: string }) {
   return (
     <span className={large ? `${styles.wm} ${styles.xl}` : styles.wm}>
-      {WORDMARK_TEXT}
-      <CaveA className={styles.glyph} />
-      {tail ? <span className={styles.sr}>{tail}</span> : null}
+      {/* The last letter is a drawing, so assistive tech gets the whole name as one string. */}
+      <span aria-hidden={tail ? true : undefined}>
+        {WORDMARK_TEXT}
+        <CaveA className={styles.glyph} />
+      </span>
+      {tail ? <span className={styles.sr}>{`${WORDMARK_TEXT}${tail}`}</span> : null}
     </span>
   );
 }

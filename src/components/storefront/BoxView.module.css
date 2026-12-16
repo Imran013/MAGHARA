@@ -30,18 +30,21 @@
   display: grid;
 }
 .item {
-  display: grid;
-  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  display: flex;
+  /* With large text the name moves under the thumbnail instead of being squeezed beside it. */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--mg-space-4);
   padding-block: var(--mg-space-3);
   border-bottom: var(--mg-line) solid var(--mg-border);
 }
-p.item {
-  grid-template-columns: 4rem minmax(0, 1fr);
+.itemText {
+  flex: 1 1 8rem;
+  min-width: 0;
 }
 .thumb {
   display: block;
+  flex: none;
   width: 4rem;
   aspect-ratio: 4 / 5;
   background: var(--mg-bg-sunken);

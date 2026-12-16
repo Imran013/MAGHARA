@@ -1,7 +1,9 @@
 .skip {
   position: absolute;
   left: var(--mg-gutter);
-  top: -4rem;
+  top: 0;
+  /* Its own height, so wrapped or enlarged text never peeks over the header. */
+  transform: translateY(-100%);
   z-index: var(--mg-z-skip);
   background: var(--mg-bone-200);
   color: var(--mg-cave-950);
@@ -10,6 +12,7 @@
 }
 .skip:focus {
   top: 0.5rem;
+  transform: none;
 }
 .main {
   flex: 1;

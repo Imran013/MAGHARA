@@ -99,7 +99,7 @@
 .addBtn {
   width: 100%;
   min-height: var(--mg-target-min);
-  padding-inline: var(--mg-space-3);
+  padding-inline: var(--mg-space-1);
 }
 .addBtn[aria-disabled='true'] {
   color: var(--mg-text-muted);
@@ -677,6 +677,8 @@
   border: var(--mg-line) solid var(--mg-border-control);
   border-radius: var(--mg-radius-sm);
   font: inherit;
+  /* Under 16px iOS zooms the page on focus. */
+  font-size: var(--mg-text-base);
 }
 .results {
   min-width: 0;

@@ -4,7 +4,7 @@
   font-family: var(--mg-font-display);
   font-weight: 800;
   font-variation-settings: 'wdth' 112;
-  font-size: 1.5rem;
+  font-size: min(1.5rem, 9vw);
   line-height: 1;
   letter-spacing: 0.04em;
   color: var(--mg-text-strong);
@@ -19,7 +19,7 @@
   overflow: visible;
 }
 .xl {
-  font-size: clamp(3rem, 2rem + 6vw, 6.5rem);
+  font-size: min(clamp(3rem, 2rem + 6vw, 6.5rem), 15vw);
 }
 @media (min-width: 72rem) {
   .wm:not(.xl) {

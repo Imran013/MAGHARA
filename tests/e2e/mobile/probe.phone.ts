@@ -5,34 +5,41 @@ import { ownClientIp } from '../helpers';
 test.beforeEach(async ({ page }) => ownClientIp(page));
 
 test('probe: text 200%, short menu and filters, builder filters, box stock', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 667 });
-  for (const path of [
-    '/',
-    '/kataloq',
-    '/hediyye-qutulari',
-    '/mehsul/e2e-shop-kise',
-    '/hediyye-qutulari/e2e-uzun-dest',
-    '/hediyye-tap',
-    '/sebet',
-    '/sifaris',
-    '/oz-qutunu-yarat',
-  ]) {
-    await page.goto(path, { waitUntil: 'networkidle' });
-    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
-    await page.waitForTimeout(200);
-    const wide = await page.evaluate(() => {
-      const vw = document.documentElement.clientWidth;
-      const over = document.documentElement.scrollWidth - vw;
-      const names = [...document.querySelectorAll('body *')]
-        .filter((el) => {
-          const r = el.getBoundingClientRect();
-          const parent = el.parentElement!.getBoundingClientRect();
-          return r.width > 1 && r.right > vw + 1 && parent.right <= vw + 1;
-        })
-        .map((el) => `${el.tagName}.${(el.getAttribute('class') ?? '').split(' ')[0]}`);
-      return { over, names: [...new Set(names)].slice(0, 6) };
-    });
-    console.log('TEXT200', path, JSON.stringify(wide));
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 667 });
+    for (const path of [
+      '/',
+      '/kataloq',
+      '/hediyye-qutulari',
+      '/mehsul/e2e-shop-kise',
+      '/hediyye-qutulari/e2e-uzun-dest',
+      '/hediyye-tap',
+      '/sebet',
+      '/sifaris',
+      '/oz-qutunu-yarat',
+    ]) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+      await page.waitForTimeout(200);
+      const wide = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const over = document.documentElement.scrollWidth - vw;
+        const names = [...document.querySelectorAll('body *')]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            const parent = el.parentElement!.getBoundingClientRect();
+            return r.width > 1 && r.right > vw + 1 && parent.right <= vw + 1;
+          })
+          .map((el) => `${el.tagName}.${(el.getAttribute('class') ?? '').split(' ')[0]}`);
+        return { over, names: [...new Set(names)].slice(0, 6) };
+      });
+      console.log('TEXT200', width, path, JSON.stringify(wide));
+      await page.screenshot({
+        path: `test-results/mg180-shots/${test.info().project.name}-text200-${width}${path.replaceAll('/', '_')}.png`,
+        fullPage: true,
+        scale: 'css',
+      });
+    }
   }
 
   await page.setViewportSize({ width: 375, height: 340 });
@@ -76,6 +83,13 @@ test('probe: text 200%, short menu and filters, builder filters, box stock', asy
   console.log('DISCOVERY', results.status(), items.map((i) => `${i.slug}:${i.inStock}`).join(' '));
   for (const slug of ['e2e-shop-dest', 'e2e-uzun-dest']) {
     await page.goto(`/hediyye-qutulari/${slug}`, { waitUntil: 'networkidle' });
-    console.log('BOXPAGE', slug, await page.getByText(/Stokda (var|yoxdur)/).first().textContent());
+    console.log(
+      'BOXPAGE',
+      slug,
+      await page
+        .getByText(/Stokda (var|yoxdur)/)
+        .first()
+        .textContent(),
+    );
   }
 });

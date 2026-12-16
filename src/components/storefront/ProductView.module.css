@@ -27,14 +27,16 @@
   min-height: var(--mg-target-min);
   min-width: 0;
 }
-.crumbs li + li::before {
+/* Trailing separator: a wrapped line never starts with a lone slash. */
+.crumbs li:not(:last-child)::after {
   content: '/';
-  margin-right: var(--mg-space-2);
+  margin-left: var(--mg-space-2);
   color: var(--mg-border-control);
 }
 .crumbs a {
   display: inline-flex;
   align-items: center;
+  min-width: var(--mg-target-min);
   min-height: var(--mg-target-min);
 }
 .crumbs [aria-current='page'] {
