@@ -315,6 +315,7 @@ describe('admin API route declarations (SEC-43)', () => {
         orderPayments: 'GET',
         reconcile: 'POST',
         refund: 'POST',
+        reask: 'POST',
         resolve: 'POST',
       };
       expect(Object.keys(env.payments).sort()).toEqual(Object.keys(payments).sort());

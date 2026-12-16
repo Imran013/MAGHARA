@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AdminPaymentView } from '@/contracts/payments';
 import {
   canRefundPayment,
+  createRefundKeys,
   parsePaymentFilters,
   paymentsListPath,
   refundTotals,
@@ -64,5 +65,28 @@ describe('refund totals', () => {
   it('offers no refund without remaining money or a capture', () => {
     expect(canRefundPayment(payment({ refunded: money(1000) }))).toBe(false);
     expect(canRefundPayment(payment({ status: 'failed' }))).toBe(false);
+  });
+});
+
+describe('createRefundKeys', () => {
+  const body = { amountMinor: 100, reason: 'r' };
+
+  it('reuses a key only until the submit is answered', () => {
+    const keys = createRefundKeys();
+    const first = keys.request(payment({}), body).key;
+    expect(keys.request(payment({}), body).key).toBe(first);
+    keys.answered('p', body);
+    expect(keys.request(payment({}), body).key).not.toBe(first);
+  });
+
+  it('drops an unanswered key once its refund is on screen at the next dialog', () => {
+    const keys = createRefundKeys();
+    const old = refund(100, 'succeeded');
+    const first = keys.request(payment({ refunds: [old] }), body).key;
+    // A refund that was there before the submit is not the answer to it.
+    keys.dialogOpened(payment({ refunds: [old] }));
+    expect(keys.request(payment({}), body).key).toBe(first);
+    keys.dialogOpened(payment({ refunds: [old, refund(100, 'pending')] }));
+    expect(keys.request(payment({}), body).key).not.toBe(first);
   });
 });

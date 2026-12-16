@@ -325,7 +325,51 @@ export async function createRefund(
     },
   });
 
-  const { refundId } = out.body;
+  const row = await askProvider(db, runtime, out.body.refundId, input);
+  return { status: out.status, body: refundView(row.refund) };
+}
+
+/**
+ * `POST /admin/payments/{id}/refunds/{refundId}/reask`: asks the provider about an existing pending
+ * refund with its stored key, so no second refund can result. A settled refund is returned as is.
+ */
+export async function reaskRefund(
+  db: Db,
+  runtime: PaymentRuntime,
+  input: StaffCall & { paymentId: string; refundId: string },
+): Promise<RefundView> {
+  const [found] = await db
+    .select({ refund: refunds, provider: payments.provider, providerRef: payments.providerRef })
+    .from(refunds)
+    .innerJoin(payments, eq(payments.id, refunds.paymentId))
+    .where(and(eq(refunds.id, input.refundId), eq(refunds.paymentId, input.paymentId)));
+  if (!found) throw new AppError('not-found', 'Not found.');
+  if (found.refund.status !== 'pending') return refundView(found.refund);
+  if (
+    found.refund.mode !== 'provider' ||
+    found.providerRef === null ||
+    found.provider !== runtime.provider.id ||
+    !runtime.provider.refund
+  ) {
+    throw new AppError('conflict', 'This refund cannot be asked at the provider.');
+  }
+  await writeAudit(db, {
+    actor: { type: 'staff', id: input.staffId },
+    permission: 'payments.refund',
+    action: 'payments.refund_reasked',
+    entityType: 'payment',
+    entityId: input.paymentId,
+    metadata: { refundId: input.refundId },
+    request: input.request,
+  });
+  return refundView((await askProvider(db, runtime, input.refundId, input)).refund);
+}
+
+/**
+ * Sends a pending refund to the provider under the refund's own key and closes it on a final
+ * answer. No answer leaves it `pending`. Returns the row as it stands afterwards.
+ */
+async function askProvider(db: Db, runtime: PaymentRuntime, refundId: string, call: StaffCall) {
   const load = async () => {
     const [row] = await db
       .select({ refund: refunds, providerRef: payments.providerRef })
@@ -334,29 +378,29 @@ export async function createRefund(
       .where(eq(refunds.id, refundId));
     return row!;
   };
-  let row = await load();
-  if (row.refund.status === 'pending' && row.providerRef !== null && runtime.provider.refund) {
-    try {
-      const result = await withTimeout(
-        runtime.provider.refund({
-          providerRef: row.providerRef,
-          amountMinor: row.refund.amountMinor,
-          idempotencyKey: input.key,
-        }),
-      );
-      if (result.status !== 'pending') {
-        const { status, providerRef } = result;
-        await closeRefund(db, refundId, { status, providerRef }, input);
-      }
-    } catch (error) {
-      input.logger.error(
-        { err: error, event: 'payment.refund_unconfirmed', refundId },
-        'provider did not confirm the refund',
-      );
-    }
-    row = await load();
+  const row = await load();
+  if (row.refund.status !== 'pending' || row.providerRef === null || !runtime.provider.refund) {
+    return row;
   }
-  return { status: out.status, body: refundView(row.refund) };
+  try {
+    const result = await withTimeout(
+      runtime.provider.refund({
+        providerRef: row.providerRef,
+        amountMinor: row.refund.amountMinor,
+        idempotencyKey: row.refund.idempotencyKey,
+      }),
+    );
+    if (result.status !== 'pending') {
+      const { status, providerRef } = result;
+      await closeRefund(db, refundId, { status, providerRef }, call);
+    }
+  } catch (error) {
+    call.logger.error(
+      { err: error, event: 'payment.refund_unconfirmed', refundId },
+      'provider did not confirm the refund',
+    );
+  }
+  return load();
 }
 
 /** `failed_verification` exit (ADR-017, G-8): staff only, with a reason in the audit row. */

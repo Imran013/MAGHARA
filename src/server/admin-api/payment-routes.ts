@@ -1,6 +1,8 @@
 import 'server-only';
 import {
   adminPaymentListQuery,
+  reaskRefundBody,
+  reaskRefundParams,
   reconcileBody,
   refundBody,
   resolvePaymentBody,
@@ -15,6 +17,7 @@ import {
   listOrderPayments,
   listPayments,
   manualReconcile,
+  reaskRefund,
   resolvePayment,
   type PaymentRuntime,
   type StaffCall,
@@ -91,6 +94,23 @@ export function createAdminPaymentRoutes(options: AdminPaymentRouteOptions = {})
     },
   });
 
+  const reask = defineRoute({
+    route: '/api/v1/admin/payments/{id}/refunds/{refundId}/reask',
+    auth: 'staff',
+    permission: 'payments.refund',
+    stepUp: true,
+    input: { params: reaskRefundParams, body: reaskRefundBody },
+    ...deps,
+    handler: async ({ ctx, request, clientIp, params }) =>
+      json(
+        await reaskRefund(ctx.db, runtime(), {
+          ...staffCall(ctx, request, clientIp),
+          paymentId: params.id,
+          refundId: params.refundId,
+        }),
+      ),
+  });
+
   const resolve = defineRoute({
     route: '/api/v1/admin/payments/{id}/resolve',
     auth: 'staff',
@@ -108,5 +128,5 @@ export function createAdminPaymentRoutes(options: AdminPaymentRouteOptions = {})
       ),
   });
 
-  return { list, orderPayments, reconcile, refund, resolve };
+  return { list, orderPayments, reconcile, refund, reask, resolve };
 }

@@ -12,6 +12,8 @@ export const sandboxDecisionBody = z.strictObject({ decision: z.enum(SANDBOX_DEC
 export const webhookParams = z.strictObject({ provider: z.string().max(40) });
 export const retryPaymentBody = z.strictObject({});
 export const reconcileBody = z.strictObject({});
+export const reaskRefundParams = z.strictObject({ id: z.uuid(), refundId: z.uuid() });
+export const reaskRefundBody = z.strictObject({});
 
 export const refundBody = z.strictObject({
   amountMinor: z.int().min(1).max(1_000_000_000_000),

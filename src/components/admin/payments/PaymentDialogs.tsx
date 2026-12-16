@@ -12,8 +12,7 @@ import { AdminDialog } from '../AdminDialog';
 import { FailureText } from '../admin-states';
 import { formatMinor, minorToInput, parseManat } from '../catalog/money';
 import { useStepUp } from '../StepUp';
-import type { RefundRequest } from './OrderPayments';
-import { PAYMENTS_PATH } from './payments-view';
+import { PAYMENTS_PATH, type RefundRequest } from './payments-view';
 import styles from '../Admin.module.css';
 
 /** Failure of a payment action, worded for payments (the shared "restricted" text is about staff). */
@@ -34,7 +33,7 @@ export function ActionError({ failure }: { failure: AdminFailure }) {
 interface RefundProps {
   paymentId: string;
   remaining: number;
-  requestFor: (paymentId: string, body: RefundBody) => RefundRequest;
+  requestFor: (body: RefundBody) => RefundRequest;
   onClose: () => void;
   onSettled: (request: RefundRequest, refund: RefundView) => void;
   onStale: () => void;
@@ -87,7 +86,7 @@ function RefundForm({
     setFailure(null);
     const body = refundBody.safeParse({ amountMinor: money.ok ? money.minor : 0, reason });
     if (next.amount || next.reason || !body.success) return;
-    const request = requestFor(paymentId, body.data);
+    const request = requestFor(body.data);
     setBusy(true);
     const result = await stepUp(() =>
       adminFetch<RefundView>('POST', `${PAYMENTS_PATH}/${paymentId}/refunds`, {

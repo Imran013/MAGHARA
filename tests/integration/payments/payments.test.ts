@@ -431,6 +431,93 @@ describe('refunds (SEC-42, SEC-75)', () => {
     expect(rows).toHaveLength(1);
   });
 
+  const reask = (paymentId: string, refundId: string, cookie = finance.cookie) =>
+    adminRoutes.reask(
+      adminRequest(`/api/v1/admin/payments/${paymentId}/refunds/${refundId}/reask`, {
+        body: {},
+        cookie,
+      }),
+      { params: Promise.resolve({ id: paymentId, refundId }) },
+    );
+  const provider = () => env.payments.provider as { refund?: PaymentProvider['refund'] };
+  const rowsOf = (paymentId: string) =>
+    db().select().from(refunds).where(eq(refunds.paymentId, paymentId));
+
+  /** A paid payment with one refund of 100 that the provider has not confirmed. */
+  async function unconfirmed(key: string = crypto.randomUUID()) {
+    const placed = await paid();
+    const refund = provider().refund!;
+    try {
+      provider().refund = () => Promise.reject(new Error('down'));
+      const body = { amountMinor: 100, reason: 'damaged' };
+      const first = await admin('refund', placed.payment.id, body, key);
+      return { placed, id: ((await first.json()) as { id: string }).id };
+    } finally {
+      provider().refund = refund;
+    }
+  }
+
+  it('re-asks under the stored key and releases a declined refund once, concurrently', async () => {
+    const key = crypto.randomUUID();
+    const { placed, id } = await unconfirmed(key);
+    const refund = provider().refund!;
+    const asked: string[] = [];
+    try {
+      provider().refund = async (input) => {
+        asked.push(input.idempotencyKey);
+        return { status: 'failed' };
+      };
+      const both = await Promise.all([reask(placed.payment.id, id), reask(placed.payment.id, id)]);
+      expect(both.map((res) => res.status)).toEqual([200, 200]);
+      expect((await paymentOf(placed.payment.id)).refundedMinor).toBe(0);
+      expect(new Set(asked)).toEqual(new Set([key]));
+      const calls = asked.length;
+      expect(await (await reask(placed.payment.id, id)).json()).toMatchObject({ status: 'failed' });
+      expect(asked).toHaveLength(calls);
+    } finally {
+      provider().refund = refund;
+    }
+    expect(await rowsOf(placed.payment.id)).toHaveLength(1);
+  });
+
+  it('confirms a re-asked refund once when asked concurrently', async () => {
+    const { placed, id } = await unconfirmed();
+    const both = await Promise.all([reask(placed.payment.id, id), reask(placed.payment.id, id)]);
+    for (const res of both) expect(await res.json()).toMatchObject({ status: 'succeeded' });
+    expect(await paymentOf(placed.payment.id)).toMatchObject({
+      status: 'partially_refunded',
+      refundedMinor: 100,
+    });
+    expect(await rowsOf(placed.payment.id)).toHaveLength(1);
+  });
+
+  it('keeps the refund pending when a re-ask is not answered', async () => {
+    const { placed, id } = await unconfirmed();
+    const refund = provider().refund!;
+    try {
+      provider().refund = () => Promise.reject(new Error('down'));
+      const res = await reask(placed.payment.id, id);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ status: 'pending' });
+    } finally {
+      provider().refund = refund;
+    }
+    expect((await paymentOf(placed.payment.id)).refundedMinor).toBe(100);
+  });
+
+  it('refuses a re-ask of a foreign refund, without permission or a fresh step-up', async () => {
+    const { placed, id } = await unconfirmed();
+    const other = await paid();
+    const reader = await signedIn(env.c.env, 'Payment Reader', ['payments.read']);
+    expect((await reask(other.payment.id, id)).status).toBe(404);
+    expect((await reask(placed.payment.id, id, reader.cookie)).status).toBe(403);
+    env.c.env.clock.advance(11 * 60_000);
+    expect((await reask(placed.payment.id, id)).status).toBe(401);
+    expect((await rowsOf(placed.payment.id))[0]!.status).toBe('pending');
+    // Later tests use the same staff session.
+    env.c.env.clock.advance(-11 * 60_000);
+  });
+
   it('does not count the event of an already confirmed refund twice', async () => {
     const placed = await paid();
     await admin('refund', placed.payment.id, { amountMinor: 100, reason: 'damaged' });

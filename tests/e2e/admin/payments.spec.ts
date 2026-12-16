@@ -307,9 +307,31 @@ test.describe('owner, mocked states', () => {
     await expect(page.getByRole('status').filter({ hasText: 'təsdiqlənməyib' })).toBeFocused();
     await expect(page.getByText('Təsdiqlənməyib', { exact: true })).toBeVisible();
     await audit(page, 'refund-pending');
-    await page.getByRole('button', { name: 'Provayderdən yenidən soruş' }).click();
+    // Answered, so the key is spent: an identical new refund gets its own.
+    await page.getByRole('button', { name: 'Pulu qaytar' }).click();
+    await dialog.getByLabel('Məbləğ (AZN)').fill('5');
+    await dialog.getByLabel('Səbəb').fill('Gözləyən');
+    await submit.click();
     await expect.poll(() => keys.length).toBe(3);
-    expect(new Set(keys).size).toBe(1);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[1]);
+    await expect(dialog).toBeHidden();
+
+    // A reload loses the screen's memory; the pending refund can still be asked again by its id.
+    await page.reload();
+    await settledPage(page);
+    const asked: string[] = [];
+    await page.route('**/api/v1/admin/payments/*/refunds/*/reask', async (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      pending = false;
+      await route.fulfill({ status: 200, json: { ...refund(), status: 'succeeded' } });
+    });
+    await page.getByRole('button', { name: 'Provayderdən yenidən soruş' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: '5,00 AZN qaytarıldı.' }),
+    ).toBeFocused();
+    expect(asked).toEqual([expect.stringMatching(/\/refunds\/r1\/reask$/)]);
+    expect(keys).toHaveLength(3);
 
     status = 'failed_verification';
     pending = false;

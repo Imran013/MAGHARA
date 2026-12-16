@@ -1,6 +1,10 @@
 // Pure helpers for the admin payment screens. No React, no I/O.
 import { orderNumberParams, PAYMENT_STATUSES, type PaymentStatus } from '@/contracts/orders';
-import { adminPaymentListQuery, type AdminPaymentView } from '@/contracts/payments';
+import {
+  adminPaymentListQuery,
+  type AdminPaymentView,
+  type RefundBody,
+} from '@/contracts/payments';
 
 export const PAYMENTS_PATH = '/api/v1/admin/payments';
 
@@ -52,6 +56,53 @@ export function refundTotals(payment: AdminPaymentView) {
     confirmed: sum('succeeded'),
     pending: sum('pending'),
     remaining: Math.max(0, payment.amount.amountMinor - payment.refunded.amountMinor),
+  };
+}
+
+/** A refund request as sent: repeating it with the same key can never refund twice. */
+export interface RefundRequest {
+  body: RefundBody;
+  key: string;
+}
+
+/**
+ * Idempotency keys of refund submits that got no answer, one per distinct request. A key is only
+ * for retrying that submit: it is dropped once answered, or once its refund is on screen when the
+ * refund dialog is opened again (never while the dialog is open, where a submit is a retry).
+ */
+export function createRefundKeys() {
+  const sent = new Map<
+    string,
+    { paymentId: string; body: RefundBody; key: string; seen: string[] }
+  >();
+  const id = (paymentId: string, body: RefundBody) =>
+    JSON.stringify([paymentId, body.amountMinor, body.reason]);
+  return {
+    request(payment: AdminPaymentView, body: RefundBody): RefundRequest {
+      const signature = id(payment.id, body);
+      const entry = sent.get(signature) ?? {
+        paymentId: payment.id,
+        body,
+        key: crypto.randomUUID(),
+        seen: payment.refunds.map((refund) => refund.id),
+      };
+      sent.set(signature, entry);
+      return { body, key: entry.key };
+    },
+    answered(paymentId: string, body: RefundBody): void {
+      sent.delete(id(paymentId, body));
+    },
+    dialogOpened(payment: AdminPaymentView): void {
+      for (const [signature, entry] of sent) {
+        const landed = payment.refunds.some(
+          (refund) =>
+            !entry.seen.includes(refund.id) &&
+            refund.amount.amountMinor === entry.body.amountMinor &&
+            refund.reason === entry.body.reason,
+        );
+        if (entry.paymentId === payment.id && landed) sent.delete(signature);
+      }
+    },
   };
 }
 

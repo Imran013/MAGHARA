@@ -2,12 +2,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type {
-  AdminPaymentListItem,
-  AdminPaymentView,
-  RefundBody,
-  RefundView,
-} from '@/contracts/payments';
+import type { AdminPaymentListItem, AdminPaymentView, RefundView } from '@/contracts/payments';
 import type { Page } from '@/contracts/staff-admin';
 import { adminFetch, type AdminFailure } from '../admin-api';
 import { ErrorState, LoadingRows } from '../admin-states';
@@ -18,20 +13,15 @@ import { useAdminQuery } from '../use-admin-query';
 import { ActionError, RefundDialog, ResolveDialog } from './PaymentDialogs';
 import {
   canRefundPayment,
+  createRefundKeys,
   isPaymentStatus,
   PAYMENTS_PATH,
   paymentsListPath,
   refundTotals,
+  type RefundRequest,
 } from './payments-view';
 import styles from '../Admin.module.css';
 import local from './Payments.module.css';
-
-/** A refund request as sent: repeating it with the same key asks the provider again. */
-export interface RefundRequest {
-  paymentId: string;
-  body: RefundBody;
-  key: string;
-}
 
 interface Note {
   text: string;
@@ -81,9 +71,8 @@ export function OrderPayments({
     : [];
   const [note, setNote] = useState<Note | null>(null);
   const noteRef = useRef<HTMLParagraphElement>(null);
-  // Keys live as long as this screen: one per distinct request, reused until it is settled.
-  const keys = useRef(new Map<string, string>());
-  const [open, setOpen] = useState<Record<string, RefundRequest>>({});
+  // Keys live as long as this screen.
+  const [keys] = useState(createRefundKeys);
 
   // The button that started an action may be gone after the reload: land on the result message.
   useEffect(() => {
@@ -100,25 +89,12 @@ export function OrderPayments({
     reload();
   }
 
-  const signature = (paymentId: string, body: RefundBody) =>
-    JSON.stringify([paymentId, body.amountMinor, body.reason]);
-
-  function requestFor(paymentId: string, body: RefundBody): RefundRequest {
-    const id = signature(paymentId, body);
-    const key = keys.current.get(id) ?? crypto.randomUUID();
-    keys.current.set(id, key);
-    return { paymentId, body, key };
-  }
-
-  function settled(request: RefundRequest, refund: RefundView) {
+  function settled(refund: RefundView) {
     const amount = formatMinor(refund.amount.amountMinor);
     if (refund.status === 'pending') {
-      setOpen((current) => ({ ...current, [refund.id]: request }));
       done({ tone: 'warn', text: t('refundPending', { amount }) });
       return;
     }
-    // Settled: the next refund with the same amount and reason is a new request.
-    keys.current.delete(signature(request.paymentId, request.body));
     done(
       refund.status === 'succeeded'
         ? { tone: 'ok', text: t('refundDone', { amount }) }
@@ -180,8 +156,7 @@ export function OrderPayments({
                 payment={payment}
                 number={all.length - index}
                 canRefund={canRefund}
-                pending={open}
-                requestFor={requestFor}
+                keys={keys}
                 onSettled={settled}
                 onDone={done}
                 onStale={reload}
@@ -197,8 +172,7 @@ function Attempt({
   payment,
   number,
   canRefund,
-  pending,
-  requestFor,
+  keys,
   onSettled,
   onDone,
   onStale,
@@ -206,9 +180,8 @@ function Attempt({
   payment: AdminPaymentView;
   number: number;
   canRefund: boolean;
-  pending: Record<string, RefundRequest>;
-  requestFor: (paymentId: string, body: RefundBody) => RefundRequest;
-  onSettled: (request: RefundRequest, refund: RefundView) => void;
+  keys: ReturnType<typeof createRefundKeys>;
+  onSettled: (refund: RefundView) => void;
   onDone: (note: Note) => void;
   onStale: () => void;
 }) {
@@ -245,14 +218,13 @@ function Attempt({
     });
   }
 
-  async function askAgain(refundId: string, request: RefundRequest) {
+  async function askAgain(refundId: string) {
     if (busy) return;
     setBusy(refundId);
     setFailure(null);
     const result = await stepUp(() =>
-      adminFetch<RefundView>('POST', `${PAYMENTS_PATH}/${request.paymentId}/refunds`, {
-        body: request.body,
-        idempotencyKey: request.key,
+      adminFetch<RefundView>('POST', `${PAYMENTS_PATH}/${payment.id}/refunds/${refundId}/reask`, {
+        body: {},
       }),
     );
     setBusy(null);
@@ -261,7 +233,7 @@ function Attempt({
       onStale();
       return;
     }
-    onSettled(request, result.data);
+    onSettled(result.data);
   }
 
   const refundable = canRefund && canRefundPayment(payment);
@@ -305,7 +277,14 @@ function Attempt({
             </button>
           )}
           {refundable && (
-            <button type="button" className={styles.button} onClick={() => setDialog('refund')}>
+            <button
+              type="button"
+              className={styles.button}
+              onClick={() => {
+                keys.dialogOpened(payment);
+                setDialog('refund');
+              }}
+            >
               {t('refund')}
             </button>
           )}
@@ -323,33 +302,30 @@ function Attempt({
         <p className={styles.hint}>{t('noRefunds')}</p>
       ) : (
         <ul className={local.records}>
-          {payment.refunds.map((refund) => {
-            const request = pending[refund.id];
-            return (
-              <li key={refund.id}>
-                <p className={local.line}>
-                  <strong>{formatMinor(refund.amount.amountMinor)}</strong>
-                  <span className={styles.chip}>{t(`refundStatus.${refund.status}`)}</span>
-                  <span className={styles.hint}>
-                    {[t(`refundMode.${refund.mode}`), formatDateTime(refund.createdAt, false)].join(
-                      ' · ',
-                    )}
-                  </span>
-                </p>
-                <p className={local.line}>{refund.reason}</p>
-                {canRefund && refund.status === 'pending' && request && (
-                  <button
-                    type="button"
-                    className={styles.button}
-                    aria-disabled={busy !== null}
-                    onClick={() => askAgain(refund.id, request)}
-                  >
-                    {busy === refund.id ? t('asking') : t('askAgain')}
-                  </button>
-                )}
-              </li>
-            );
-          })}
+          {payment.refunds.map((refund) => (
+            <li key={refund.id}>
+              <p className={local.line}>
+                <strong>{formatMinor(refund.amount.amountMinor)}</strong>
+                <span className={styles.chip}>{t(`refundStatus.${refund.status}`)}</span>
+                <span className={styles.hint}>
+                  {[t(`refundMode.${refund.mode}`), formatDateTime(refund.createdAt, false)].join(
+                    ' · ',
+                  )}
+                </span>
+              </p>
+              <p className={local.line}>{refund.reason}</p>
+              {canRefund && refund.status === 'pending' && refund.mode === 'provider' && (
+                <button
+                  type="button"
+                  className={styles.button}
+                  aria-disabled={busy !== null}
+                  onClick={() => askAgain(refund.id)}
+                >
+                  {busy === refund.id ? t('asking') : t('askAgain')}
+                </button>
+              )}
+            </li>
+          ))}
         </ul>
       )}
 
@@ -388,11 +364,12 @@ function Attempt({
             open={dialog === 'refund'}
             paymentId={payment.id}
             remaining={totals.remaining}
-            requestFor={requestFor}
+            requestFor={(body) => keys.request(payment, body)}
             onClose={() => setDialog(null)}
-            onSettled={(request, refund) => {
+            onSettled={(request: RefundRequest, refund) => {
+              keys.answered(payment.id, request.body);
               setDialog(null);
-              onSettled(request, refund);
+              onSettled(refund);
             }}
             onStale={onStale}
           />
