@@ -305,7 +305,7 @@ test.describe('detail', () => {
     await expect(contents.getByRole('listitem').first()).toContainText('× 2');
     await expect(page.getByRole('region', { name: 'Qablaşdırma' })).toContainText('E2E Kraft qutu');
     await expect(page.getByRole('region', { name: 'Təsvir' })).toContainText('İkinci abzas');
-    await expect(page.getByRole('button', { name: /səbət|add to cart/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Səbətə əlavə et' })).toBeEnabled();
     expect(await meta(page, 'link[rel=canonical]', 'href')).toBe(
       `${E2E_APP_ORIGIN}/hediyye-qutulari/e2e-qutu-tam`,
     );

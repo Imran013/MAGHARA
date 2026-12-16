@@ -63,6 +63,7 @@ export interface BoxModel {
   readonly images: readonly GalleryImage[];
   readonly price: string;
   readonly compareAt: string | null;
+  readonly defaultVariantId: string | null;
   readonly available: boolean;
   readonly reason: BoxUnavailableReason | null;
   /** Shown only when a few boxes are left. */
@@ -98,6 +99,7 @@ export function toBoxModel(
     }),
     price: o.fmt(b.price),
     compareAt: onSale && b.compareAt ? o.fmt(b.compareAt) : null,
+    defaultVariantId: b.defaultVariantId,
     available: b.available,
     reason: b.available ? null : (b.unavailableReason ?? 'stock'),
     lowUnits:

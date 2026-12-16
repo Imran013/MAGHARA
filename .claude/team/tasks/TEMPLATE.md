@@ -26,6 +26,9 @@ created: YYYY-MM-DD
 ## Optimized prompt
 <Prompt Engineer output>
 
+## Read first
+<Exact files, with line ranges or symbols for large ones. Read only these; for anything else, grep first and read only the matching part.>
+
 ## Acceptance criteria
 - [ ] ...
 

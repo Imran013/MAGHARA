@@ -261,9 +261,7 @@ test('az: full flow with capacity error, message, review and reload', async ({ p
   await expect(heading(page, 'Yoxlama')).toBeFocused();
 
   const add = page.getByRole('button', { name: 'Səbətə əlavə et' });
-  await expect(add).toHaveAttribute('aria-disabled', 'true');
-  await add.press('Enter');
-  await expect(page.getByText(/Səbət tezliklə açılacaq/)).toBeFocused();
+  await expect(add).toHaveAttribute('aria-disabled', 'false');
   await expect(page.getByRole('complementary').getByText('57,00 ₼')).toBeVisible();
   await audit(page, 'step4');
 

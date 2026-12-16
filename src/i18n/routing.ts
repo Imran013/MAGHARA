@@ -18,6 +18,12 @@ export const routing = defineRouting({
     '/hediyye-qutulari': { az: '/hediyye-qutulari', en: '/gift-boxes' },
     '/hediyye-tap': { az: '/hediyye-tap', en: '/find-a-gift' },
     '/oz-qutunu-yarat': { az: '/oz-qutunu-yarat', en: '/build-your-box' },
+    '/sebet': { az: '/sebet', en: '/cart' },
+    '/sifaris': { az: '/sifaris', en: '/checkout' },
+    '/sifaris/tesdiq/[orderNumber]': {
+      az: '/sifaris/tesdiq/[orderNumber]',
+      en: '/checkout/confirmation/[orderNumber]',
+    },
     '/haqqimizda': { az: '/haqqimizda', en: '/about' },
     '/elaqe': { az: '/elaqe', en: '/contact' },
     '/catdirilma': { az: '/catdirilma', en: '/delivery' },
@@ -27,4 +33,5 @@ export const routing = defineRouting({
   },
 });
 
-export type AppPathname = keyof typeof routing.pathnames;
+/** Pages with a fixed path; dynamic ones need params and are built where they are linked. */
+export type AppPathname = Exclude<keyof typeof routing.pathnames, `${string}[${string}`>;

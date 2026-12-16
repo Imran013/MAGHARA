@@ -1,6 +1,9 @@
 'use client';
-import { useRef } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useRouter } from '@/i18n/navigation';
+import { STORAGE_KEY } from '@/lib/box-builder-ui/draft';
+import { addLine, issueMessageKey } from '@/lib/cart-ui/api';
 import { imageUrl } from '@/lib/box-builder-ui/format';
 import type { BuilderCtx } from './ctx';
 import { SelectedList } from './SelectedList';
@@ -9,11 +12,43 @@ import styles from './BoxBuilder.module.css';
 
 export function ReviewStep({ ctx, priceRows }: { ctx: BuilderCtx; priceRows: React.ReactNode }) {
   const t = useTranslations('builder');
-  const note = useRef<HTMLParagraphElement>(null);
+  const c = useTranslations('cart');
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState('');
   const { packaging, draft } = ctx;
   const stale = ctx.errors.length > 0;
   const nameLang =
     packaging && packaging.contentLocale !== ctx.locale ? packaging.contentLocale : null;
+
+  const blocked = stale || !packaging || draft.items.length === 0;
+
+  async function add() {
+    if (busy || blocked || !draft.packagingId) return;
+    setBusy(true);
+    setFailure('');
+    const res = await addLine(ctx.locale, {
+      type: 'custom_box',
+      packagingId: draft.packagingId,
+      items: draft.items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+      quantity: 1,
+      ...(draft.giftMessage.trim() === '' ? {} : { giftMessage: draft.giftMessage }),
+    });
+    if (res.ok) {
+      // The box now lives in the cart: the draft is done.
+      window.sessionStorage.removeItem(STORAGE_KEY);
+      router.push('/sebet');
+      return;
+    }
+    setBusy(false);
+    setFailure(
+      res.status === 422
+        ? c(`issue.${issueMessageKey(res.errors[0]?.code)}`)
+        : res.status === 429
+          ? c('rateLimited')
+          : c('addFailed'),
+    );
+  }
 
   return (
     <div className={styles.review}>
@@ -106,15 +141,16 @@ export function ReviewStep({ ctx, priceRows }: { ctx: BuilderCtx; priceRows: Rea
         <button
           type="button"
           className={styles.primary}
-          aria-disabled="true"
-          aria-describedby="bb-cart-soon"
-          onClick={() => note.current?.focus()}
+          aria-disabled={busy || blocked}
+          onClick={add}
         >
-          {t('review.addToCart')}
+          {busy ? c('adding') : t('review.addToCart')}
         </button>
-        <p id="bb-cart-soon" ref={note} tabIndex={-1} className={styles.cartSoon}>
-          {t('review.cartSoon')}
-        </p>
+        {failure ? (
+          <p className={styles.cartError} role="alert">
+            {failure}
+          </p>
+        ) : null}
       </div>
     </div>
   );

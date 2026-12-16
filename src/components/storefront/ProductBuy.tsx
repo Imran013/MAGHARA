@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { AddToCart } from '@/components/cart/AddToCart';
 import type { VariantView } from '@/lib/storefront/product-model';
 import styles from './ProductView.module.css';
 
@@ -62,6 +63,7 @@ export function ProductBuy({
           </div>
         </fieldset>
       ) : null}
+      <AddToCart variantId={v.id} available={v.available} />
     </div>
   );
 }

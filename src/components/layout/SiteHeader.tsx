@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { Locale } from '@/contracts/locales';
+import { CartLink } from '@/components/cart/CartLink';
 import { Link } from '@/i18n/navigation';
 import { EarthLabel } from './EarthLabel';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -29,11 +30,7 @@ export function SiteHeader({
   return (
     <header className={styles.header} data-surface="deep">
       <div className={styles.bar}>
-        <Link
-          href="/"
-          className={styles.home}
-          prefetch={prefetch ?? null}
-        >
+        <Link href="/" className={styles.home} prefetch={prefetch ?? null}>
           <Wordmark tail={c('homeTail')} />
         </Link>
         <nav className={styles.nav} aria-label={t('main')}>
@@ -49,6 +46,7 @@ export function SiteHeader({
         </nav>
         <div className={styles.actions}>
           <LanguageSwitcher current={locale} targets={targets} variant="header" />
+          <CartLink />
           <MobileMenu openLabel={c('openMenu')} closeLabel={c('closeMenu')} navLabel={t('mobile')}>
             {NAV.map((item) => (
               <NavLink key={item.href} href={item.href} prefetch={prefetch ?? null}>

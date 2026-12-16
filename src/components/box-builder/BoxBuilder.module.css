@@ -854,13 +854,9 @@
   gap: var(--mg-space-3);
   justify-items: start;
 }
-.cartSoon {
-  color: var(--mg-text);
+.cartError {
+  color: var(--mg-error);
   font-size: var(--mg-text-sm);
-}
-.cartSoon:focus {
-  outline: 3px solid var(--mg-focus);
-  outline-offset: 2px;
 }
 
 /* ---- dialogs ---- */

@@ -215,8 +215,7 @@ for (const width of WIDTHS) {
       await expect(page.getByText('Stokda var')).toBeVisible();
       await expect(page.getByRole('heading', { level: 2, name: 'Təsvir' })).toBeVisible();
       await expect(page.getByText('İkinci abzas')).toBeVisible();
-      // No cart yet: no quantity or add-to-cart control.
-      await expect(page.getByRole('button', { name: /Səbətə/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Səbətə əlavə et' })).toBeVisible();
       await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
         'href',
         `${E2E_APP_ORIGIN}/mehsul/e2e-pdp-stokda`,

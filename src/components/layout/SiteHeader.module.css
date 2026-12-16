@@ -116,9 +116,6 @@
   .actions {
     display: contents;
   }
-  .menuBtn {
-    margin-left: auto;
-  }
 }
 @media (min-width: 72rem) {
   .bar {

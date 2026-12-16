@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { BoxModel } from '@/lib/storefront/boxes';
 import type { GalleryImage } from '@/lib/storefront/product-model';
+import { AddToCart } from '@/components/cart/AddToCart';
 import { ProductGallery } from './ProductGallery';
 import product from './ProductView.module.css';
 import styles from './BoxView.module.css';
@@ -69,6 +70,9 @@ export function BoxView({ model }: { model: BoxModel }) {
                 <p className={styles.reason}>{t('low', { count: model.lowUnits })}</p>
               ) : null}
             </div>
+            {model.available && model.defaultVariantId ? (
+              <AddToCart variantId={model.defaultVariantId} available={model.available} />
+            ) : null}
           </div>
         </div>
       </div>
