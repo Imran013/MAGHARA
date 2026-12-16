@@ -18,7 +18,7 @@ const district = zLine(80);
 // ---- Quote ------------------------------------------------------------------------------------
 
 /** Azerbaijani number: +994 and nine digits; spaces, dashes, dots and parentheses are removed. */
-const azPhone = z
+export const azPhone = z
   .string()
   .max(40)
   .transform((v) => v.replace(/[\s\-().]/g, ''))

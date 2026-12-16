@@ -7,6 +7,7 @@ const src = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const PG_SHARED_DB_FILES = [
   'tests/integration/db/pg-only.test.ts',
   'tests/integration/db/grants.pg.test.ts',
+  'tests/integration/checkout/concurrency.pg.test.ts',
 ];
 
 export default defineConfig({

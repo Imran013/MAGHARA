@@ -13,7 +13,8 @@ export {
 } from './define-route';
 export { gateHost, isAdminPath, type HostGateConfig, type HostGateDecision } from './host-gate';
 export { createLogger, pseudonymize, REDACT_PATHS, scrubLogObject, serializeError } from './logger';
-export { problemResponse, zodToFieldErrors, type ProblemDocument } from './problem';
+export { DomainProblem, problemResponse, zodToFieldErrors, type ProblemDocument } from './problem';
+export { idempotencyKey } from './idempotency-key';
 export { queryArray, searchParamsToObject } from './query';
 export { resolveRequestId, parseTraceId } from './request-id';
 export { absoluteUrl } from './url';

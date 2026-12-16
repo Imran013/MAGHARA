@@ -12,7 +12,7 @@ import { assertCsrf, isUnsafeMethod } from './csrf';
 import { resolveClientIp } from './client-ip';
 import { gateHost, isAdminPath } from './host-gate';
 import { createLogger } from './logger';
-import { problemResponse, zodToFieldErrors } from './problem';
+import { DomainProblem, domainProblemResponse, problemResponse, zodToFieldErrors } from './problem';
 import { searchParamsToObject } from './query';
 import { parseTraceId, resolveRequestId } from './request-id';
 
@@ -337,6 +337,12 @@ export function defineRoute<I extends RouteInput = RouteInput>(def: RouteDefinit
           requestId,
           errors: error.errors,
           retryAfterSeconds: error.retryAfterSeconds,
+        });
+      } else if (error instanceof DomainProblem) {
+        response = domainProblemResponse(error, {
+          origin: deps.origin,
+          instance: url.pathname,
+          requestId,
         });
       } else if (isLastOwnerViolation(error)) {
         logger.warn(

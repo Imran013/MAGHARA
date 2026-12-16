@@ -161,5 +161,15 @@ Deviations from and refinements of the rows above:
 - Pickup points have no version column, so they return no `ETag` and PATCH/DELETE need no `If-Match`.
 - Quote: an inactive district zone offers nothing (no fallback to the city zone); a pickup method without an active point is omitted. `phone` and street fields are validated only, never stored.
 
+### 5.7 Checkout and order notes (MG-171, S5.3-S5.6)
+Deviations from and refinements of the rows above:
+- `POST /checkout/orders` body: `contact {name,email,phone}`, `deliveryMethodId`, `pickupPointId?` (pickup only), `address` (the quote address; `streetLine` required for courier, not stored for pickup), `expectedTotalMinor` (compared only; mismatch → `cart-changed`), `termsAccepted: true`, `locale`, `ageAttestation?`. No payment method yet: cash on delivery is disabled, orders stay `pending_payment` / `initiated` until expiry, and `paymentRedirectUrl` is `null` until M6. Response `201 { orderNumber, total, paymentRedirectUrl }`.
+- Only stock problems → `409 out-of-stock`; any other cart problem or a changed total → `409 cart-changed`. Both carry `cart` (except a shortfall found while reserving); a total mismatch also carries `total` and `deliveryPrice`. `age-attestation-required` carries the current `version`.
+- Guest checkout off → `401 unauthenticated`. A fourth open `pending_payment` order of one cart or customer → `409 conflict`. The cart is kept after placement (M6 converts it on payment).
+- An idempotent replay returns the stored body and, for guests, a fresh `__Host-mg_oa` cookie. The place-order limit counts every attempt, replays included.
+- `GET /orders/{orderNumber}/status` → `{ orderNumber, status, paymentStatus, deliveryStatus, total }`; any unauthorised or unknown number → `404`.
+- `POST /admin/orders/{id}/shipment/transitions` body `{ to, ageCheckConfirmed? }` → `{ orderId, status, deliveryStatus }`. The first step moves the order to `processing`, `delivered` to `completed`. A missing ID check → `422` at `/body/ageCheckConfirmed`.
+- Reservation expiry runs every 60 s in the app process when `JOBS_ENABLED` is true (a timer; pg-boss of ADR-008 is not installed yet).
+
 ## 6. Change policy
 Additive changes are free; breaking changes need `/api/v2` for that resource group plus `Deprecation`/`Sunset` headers. CI runs a breaking-change diff of `openapi.json` against `main`.

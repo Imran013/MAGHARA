@@ -34,16 +34,7 @@ export function ifMatchVersion(request: Request): number {
 
 export const etag = (version: number): string => `"${version}"`;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** `Idempotency-Key` (UUID), required on side-effecting POSTs that declare it (api-contracts section 1). */
-export function idempotencyKey(request: Request): string {
-  const raw = request.headers.get('idempotency-key');
-  if (raw === null) throw headerError('/headers/idempotency-key', 'required');
-  const key = raw.trim();
-  if (!UUID.test(key)) throw headerError('/headers/idempotency-key', 'invalid_format');
-  return key.toLowerCase();
-}
+export { idempotencyKey } from '../http';
 
 /** The actor holds `catalog.publish`, else 403 `forbidden`. */
 export function requirePublish(ctx: Ctx): void {

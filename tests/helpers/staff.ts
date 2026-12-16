@@ -12,6 +12,7 @@ import {
   createAdminDeliveryRoutes,
   createAdminInventoryRoutes,
   createAdminMediaRoutes,
+  createAdminOrderRoutes,
   createAdminStaffRoutes,
 } from '@/server/admin-api';
 import { createAdminDiscoveryRoutes } from '@/lib/discovery';
@@ -90,6 +91,8 @@ export interface StaffEnv {
   discovery: ReturnType<typeof createAdminDiscoveryRoutes>;
   /** Delivery configuration routes (S5.2). */
   delivery: ReturnType<typeof createAdminDeliveryRoutes>;
+  /** Admin order routes (shipment transitions, S5.6). */
+  orders: ReturnType<typeof createAdminOrderRoutes>;
   /** Media routes (upload, get, alt, delete); files go to a temp directory. */
   media: ReturnType<typeof createAdminMediaRoutes>;
   /** Directory the media routes write to. */
@@ -138,6 +141,7 @@ export async function createStaffEnv(
   const discovery = createAdminDiscoveryRoutes({ deps: made.deps });
   const delivery = createAdminDeliveryRoutes({ deps: made.deps });
   const mediaRoot = await mkdtemp(join(tmpdir(), 'mg-media-'));
+  const orders = createAdminOrderRoutes({ deps: made.deps });
   const media = createAdminMediaRoutes({ deps: made.deps, mediaRoot });
   const guarded = defineRoute({
     route: '/api/v1/admin/test/guarded',
@@ -168,6 +172,7 @@ export async function createStaffEnv(
     giftBoxes,
     discovery,
     delivery,
+    orders,
     media,
     mediaRoot,
     mail,

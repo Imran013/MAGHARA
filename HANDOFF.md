@@ -15,7 +15,8 @@ Guided gift discovery (S3.5, S3.6) done and pushed, MG-160..162: migration 0013,
 **M5 in progress** (update often: usage limit near).
 - MG-169 schema (migrations 0014-0016, courier demo seed): QA passed, committed. LOW accepted: `order_line_children` can be inserted into a committed order.
 - MG-170 cart API + delivery admin/quote: QA passed, committed. Open: guest cart creation has no rate limit; guest-cart login merge goes into the M5 security check; real-PostgreSQL concurrency untested.
-- Next MG-171 checkout/placement/reservation/expiry (S5.3-5.6), MG-172 storefront cart+checkout UI and builder add button, MG-173 admin delivery screen, then QA + security-engineer milestone check (verification-checklist M5).
+- MG-171 checkout/placement/reservation/expiry: QA passed, committed. Open: expiry uses an in-process timer (pg-boss not installed); pickup order not tested end to end; one unit test flaked once.
+- Next: MG-172 storefront cart+checkout UI and builder add button (API notes: `api-contracts.md` §5.6-5.7), MG-173 admin delivery screen, then QA + security-engineer milestone check (verification-checklist M5: public checkout, order cookie, admin transition, cart login merge).
 - Payments are M6; COD disabled, so M5 orders stay `pending_payment` until expiry. Delivery interim: courier/Baku/0.00 [DEMO] (Q-04).
 - Later: hardening follow-ups below; M6 payments; M3 (search as RAG) last. M7: anonymisation may null `order_lines.gift_message`.
 2 lesson drafts still queued (MG-114, MG-151 lack verified_fix evidence).

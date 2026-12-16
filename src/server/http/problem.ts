@@ -2,6 +2,52 @@ import 'server-only';
 import type { ZodError } from 'zod';
 import { PROBLEM_TYPES, type FieldError, type ProblemSlug } from '../shared';
 
+/**
+ * Problem types of one feature that carry their own status (api-contracts.md section 1) and, for
+ * `cart-changed` and `out-of-stock`, extension members such as the updated cart.
+ */
+export const DOMAIN_PROBLEMS = {
+  'cart-changed': { status: 409, title: 'The cart changed' },
+  'out-of-stock': { status: 409, title: 'Out of stock' },
+  'age-attestation-required': { status: 422, title: 'Age attestation required' },
+} as const;
+
+export class DomainProblem extends Error {
+  constructor(
+    readonly slug: keyof typeof DOMAIN_PROBLEMS,
+    detail: string,
+    /** Extra top-level members of the problem document. Server-built, client-safe data only. */
+    readonly extensions: Readonly<Record<string, unknown>> = {},
+  ) {
+    super(detail);
+    this.name = 'DomainProblem';
+  }
+}
+
+export function domainProblemResponse(
+  error: DomainProblem,
+  input: { origin: string; instance: string; requestId: string },
+): Response {
+  const def = DOMAIN_PROBLEMS[error.slug];
+  const body = {
+    ...error.extensions,
+    type: `${input.origin.replace(/\/+$/, '')}/problems/${error.slug}`,
+    title: def.title,
+    status: def.status,
+    detail: error.message,
+    instance: input.instance,
+    requestId: input.requestId,
+  };
+  return new Response(JSON.stringify(body), {
+    status: def.status,
+    headers: {
+      'content-type': 'application/problem+json; charset=utf-8',
+      'cache-control': 'private, no-store',
+      'x-request-id': input.requestId,
+    },
+  });
+}
+
 export interface ProblemDocument {
   type: string;
   title: string;

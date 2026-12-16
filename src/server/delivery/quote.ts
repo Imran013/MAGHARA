@@ -19,7 +19,10 @@ import { lowerAz } from '../shared';
  * The zone of an address: the district's area, else the whole-city area (`district IS NULL`). The
  * chosen zone must be active: an inactive district zone never falls back to the city zone.
  */
-async function zoneOf(db: Db, address: DeliveryQuoteBody['address']): Promise<string | null> {
+export async function zoneOf(
+  db: Db,
+  address: DeliveryQuoteBody['address'],
+): Promise<string | null> {
   const areas = await db
     .select({
       zoneId: deliveryZoneAreas.zoneId,
@@ -62,17 +65,16 @@ export async function quoteMethods(
     .orderBy(asc(deliveryMethods.position), asc(deliveryMethods.id));
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
-  const [texts, points] = await Promise.all([
-    db
-      .select()
-      .from(deliveryMethodTranslations)
-      .where(inArray(deliveryMethodTranslations.methodId, ids)),
-    db
-      .select()
-      .from(pickupPoints)
-      .where(and(inArray(pickupPoints.methodId, ids), eq(pickupPoints.status, 'active')))
-      .orderBy(asc(pickupPoints.position), asc(pickupPoints.id)),
-  ]);
+  // Sequential: `db` may be a transaction, and one connection runs one query at a time.
+  const texts = await db
+    .select()
+    .from(deliveryMethodTranslations)
+    .where(inArray(deliveryMethodTranslations.methodId, ids));
+  const points = await db
+    .select()
+    .from(pickupPoints)
+    .where(and(inArray(pickupPoints.methodId, ids), eq(pickupPoints.status, 'active')))
+    .orderBy(asc(pickupPoints.position), asc(pickupPoints.id));
   const pointTexts =
     points.length === 0
       ? []

@@ -305,6 +305,11 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(delivery)) {
         HANDLERS[`delivery.${name}`] = [method, () => (env.delivery as never)[name]];
       }
+      expect(Object.keys(env.orders)).toEqual(['shipmentTransition']);
+      HANDLERS['orders.shipmentTransition'] = [
+        'POST',
+        () => env.orders.shipmentTransition as never,
+      ];
       const media: Record<string, string> = {
         mediaUpload: 'POST',
         mediaGet: 'GET',
