@@ -15,7 +15,8 @@ export interface AdminSection {
     | 'navPackaging'
     | 'navGiftBoxes'
     | 'navDiscovery'
-    | 'navInventory';
+    | 'navInventory'
+    | 'navDelivery';
   /** Key under `admin.home.cards` for the one-line description on the dashboard. */
   hint:
     | 'users'
@@ -28,7 +29,8 @@ export interface AdminSection {
     | 'packaging'
     | 'giftBoxes'
     | 'discovery'
-    | 'inventory';
+    | 'inventory'
+    | 'delivery';
   permission: string;
   /** Rail group; items without one sit at the top level. */
   group?: 'catalog';
@@ -92,6 +94,12 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     hint: 'inventory',
     permission: 'inventory.read',
     group: 'catalog',
+  },
+  {
+    href: '/admin/catdirilma',
+    label: 'navDelivery',
+    hint: 'delivery',
+    permission: 'delivery.read',
   },
   { href: '/admin/audit', label: 'navAudit', hint: 'audit', permission: 'audit.read' },
 ];

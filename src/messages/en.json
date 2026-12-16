@@ -423,7 +423,8 @@
         "inventory": "Stock levels and movements",
         "packaging": "Packaging options and stock",
         "giftBoxes": "Curated gift boxes, contents and availability",
-        "discovery": "Gift finder questions and steps"
+        "discovery": "Gift finder questions and steps",
+        "delivery": "Zones, rates and pickup points"
       }
     },
     "stepUp": {
@@ -1390,7 +1391,105 @@
     },
     "navPackaging": "Packaging",
     "navGiftBoxes": "Gift boxes",
-    "navDiscovery": "Gift finder"
+    "navDiscovery": "Gift finder",
+    "navDelivery": "Delivery",
+    "delivery": {
+      "title": "Delivery",
+      "section": {
+        "zone": "Zones",
+        "method": "Delivery methods",
+        "rate": "Rates",
+        "point": "Pickup points"
+      },
+      "dialog": {
+        "zone": {
+          "new": "New zone",
+          "edit": "Edit zone",
+          "view": "Zone"
+        },
+        "method": {
+          "new": "New method",
+          "edit": "Edit method",
+          "view": "Method"
+        },
+        "rate": {
+          "new": "New rate",
+          "edit": "Edit rate",
+          "view": "Rate"
+        },
+        "point": {
+          "new": "New pickup point",
+          "edit": "Edit pickup point",
+          "view": "Pickup point"
+        }
+      },
+      "empty": {
+        "zone": "No zones yet.",
+        "method": "No methods yet.",
+        "rate": "No rates yet.",
+        "point": "No pickup points yet."
+      },
+      "field": {
+        "name": "Name",
+        "description": "Description",
+        "leadTime": "Lead time",
+        "address": "Address",
+        "hours": "Opening hours",
+        "areas": "Areas",
+        "code": "Code",
+        "type": "Type",
+        "status": "Status",
+        "methodId": "Method",
+        "zoneId": "Zone",
+        "price": "Price (AZN)",
+        "freeOver": "Free delivery from (AZN)"
+      },
+      "type": {
+        "courier": "Courier",
+        "pickup": "Pickup"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "choose": "Choose",
+      "codeHint": "1-40 characters: Latin letters, digits, hyphen and underscore.",
+      "areasHint": "One area per line: city, or city, district.",
+      "freeOverHint": "Leave empty for no free delivery.",
+      "enHint": "Emptying every English field removes the translation.",
+      "colPrice": "Price",
+      "colFreeOver": "Free from",
+      "colActions": "Actions",
+      "rowActions": "Actions for {name}",
+      "edit": "Edit",
+      "view": "View",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "delete": "Delete",
+      "created": "Created.",
+      "saved": "Saved.",
+      "activated": "Activated.",
+      "deactivated": "Deactivated.",
+      "deleted": "Rate deleted.",
+      "deleteTitle": "Delete rate",
+      "deleteBody": "The rate \"{name}\" will be deleted.",
+      "readOnly": "Read only: you do not have permission to make changes.",
+      "conflictForm": "Someone else changed this record. The new version is loaded and your changes are kept.",
+      "conflictList": "Someone else changed this record. The new version is loaded and nothing was changed.",
+      "errors": {
+        "required": "This field is required.",
+        "invalid": "This value was not accepted.",
+        "code": "Use 1-40 Latin letters, digits, - or _.",
+        "codeTaken": "This code is already used.",
+        "price": "Enter an amount (for example 3.50).",
+        "areas": "City and district names allow up to 80 characters and the city cannot be empty.",
+        "areaTaken": "The area \"{area}\" already belongs to a zone.",
+        "tooManyAreas": "Up to 200 areas are allowed.",
+        "rateTaken": "A rate for this method and zone already exists.",
+        "notPickup": "This method is not a pickup method.",
+        "gone": "The selected record no longer exists."
+      }
+    }
   },
   "forms": {
     "summaryTitle": "Please fix the form",

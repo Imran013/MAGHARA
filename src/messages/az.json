@@ -423,7 +423,8 @@
         "inventory": "Anbar qalığı və hərəkətlər",
         "packaging": "Qablaşdırma variantları və qalığı",
         "giftBoxes": "Hazır hədiyyə qutuları, tərkib və qalıq",
-        "discovery": "Hədiyyə seçimi sualları və addımları"
+        "discovery": "Hədiyyə seçimi sualları və addımları",
+        "delivery": "Zonalar, tariflər və təhvil məntəqələri"
       }
     },
     "stepUp": {
@@ -1390,7 +1391,105 @@
     },
     "navPackaging": "Qablaşdırma",
     "navGiftBoxes": "Hədiyyə qutuları",
-    "navDiscovery": "Hədiyyə tapma"
+    "navDiscovery": "Hədiyyə tapma",
+    "navDelivery": "Çatdırılma",
+    "delivery": {
+      "title": "Çatdırılma",
+      "section": {
+        "zone": "Zonalar",
+        "method": "Çatdırılma üsulları",
+        "rate": "Tariflər",
+        "point": "Təhvil məntəqələri"
+      },
+      "dialog": {
+        "zone": {
+          "new": "Yeni zona",
+          "edit": "Zonanı redaktə et",
+          "view": "Zona"
+        },
+        "method": {
+          "new": "Yeni üsul",
+          "edit": "Üsulu redaktə et",
+          "view": "Üsul"
+        },
+        "rate": {
+          "new": "Yeni tarif",
+          "edit": "Tarifi redaktə et",
+          "view": "Tarif"
+        },
+        "point": {
+          "new": "Yeni məntəqə",
+          "edit": "Məntəqəni redaktə et",
+          "view": "Məntəqə"
+        }
+      },
+      "empty": {
+        "zone": "Hələ zona yoxdur.",
+        "method": "Hələ üsul yoxdur.",
+        "rate": "Hələ tarif yoxdur.",
+        "point": "Hələ məntəqə yoxdur."
+      },
+      "field": {
+        "name": "Ad",
+        "description": "Təsvir",
+        "leadTime": "Çatdırılma müddəti",
+        "address": "Ünvan",
+        "hours": "İş saatları",
+        "areas": "Ərazilər",
+        "code": "Kod",
+        "type": "Növ",
+        "status": "Status",
+        "methodId": "Üsul",
+        "zoneId": "Zona",
+        "price": "Qiymət (AZN)",
+        "freeOver": "Pulsuz çatdırılma həddi (AZN)"
+      },
+      "type": {
+        "courier": "Kuryer",
+        "pickup": "Özün götür"
+      },
+      "status": {
+        "active": "Aktiv",
+        "inactive": "Deaktiv"
+      },
+      "choose": "Seçin",
+      "codeHint": "1-40 simvol: latın hərfi, rəqəm, tire və alt xətt.",
+      "areasHint": "Hər sətirdə bir ərazi: şəhər və ya şəhər, rayon.",
+      "freeOverHint": "Boş saxlasanız, pulsuz çatdırılma olmur.",
+      "enHint": "Bütün ingilis sahələrini boşaltsanız, tərcümə silinir.",
+      "colPrice": "Qiymət",
+      "colFreeOver": "Pulsuz hədd",
+      "colActions": "Əməliyyatlar",
+      "rowActions": "{name} üçün əməliyyatlar",
+      "edit": "Redaktə et",
+      "view": "Bax",
+      "activate": "Aktiv et",
+      "deactivate": "Deaktiv et",
+      "delete": "Sil",
+      "created": "Yaradıldı.",
+      "saved": "Yadda saxlanıldı.",
+      "activated": "Aktiv edildi.",
+      "deactivated": "Deaktiv edildi.",
+      "deleted": "Tarif silindi.",
+      "deleteTitle": "Tarifi sil",
+      "deleteBody": "\"{name}\" tarifi silinəcək.",
+      "readOnly": "Yalnız oxuma rejimi: dəyişiklik etmək üçün icazəniz yoxdur.",
+      "conflictForm": "Bu qeyd başqa istifadəçi tərəfindən dəyişdirilib. Yeni versiya yükləndi, sizin dəyişikliklər saxlanıb.",
+      "conflictList": "Bu qeyd başqa istifadəçi tərəfindən dəyişdirilib. Yeni versiya yükləndi, heç nə dəyişmədi.",
+      "errors": {
+        "required": "Bu sahə boş ola bilməz.",
+        "invalid": "Bu dəyər qəbul edilmədi.",
+        "code": "Kod 1-40 simvol olmalı, yalnız latın hərfi, rəqəm, - və _ ola bilər.",
+        "codeTaken": "Bu kod artıq istifadə olunur.",
+        "price": "Məbləği rəqəmlə daxil edin (məs. 3,50).",
+        "areas": "Şəhər və rayon adı ən çox 80 simvol ola bilər və şəhər boş qala bilməz.",
+        "areaTaken": "\"{area}\" ərazisi artıq bir zonaya daxildir.",
+        "tooManyAreas": "Ən çox 200 ərazi ola bilər.",
+        "rateTaken": "Bu üsul və zona üçün tarif artıq var.",
+        "notPickup": "Bu üsul özün götürmə növündə deyil.",
+        "gone": "Seçilmiş qeyd artıq mövcud deyil."
+      }
+    }
   },
   "forms": {
     "summaryTitle": "Formada düzəliş tələb olunur",

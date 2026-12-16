@@ -1,0 +1,32 @@
+/* Short columns fit the content width from 768px, so the shared table minimum is lifted. */
+.section {
+  margin-block-start: var(--mg-space-6);
+}
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mg-space-3);
+  margin-block-end: var(--mg-space-3);
+}
+.sectionHead h2 {
+  margin: 0;
+}
+table.table {
+  min-width: 0;
+}
+table.table tbody th {
+  white-space: normal;
+}
+table.table td {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 768px) {
+  table.table .actionsCell {
+    inline-size: 11rem;
+  }
+  table.table .actionsCell > div {
+    flex-wrap: wrap;
+  }
+}
