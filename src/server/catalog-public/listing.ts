@@ -5,7 +5,6 @@ import { alias } from 'drizzle-orm/pg-core';
 import {
   attributes,
   brands,
-  inventoryItems,
   productMedia,
   productTranslations,
   productVariants,
@@ -24,7 +23,13 @@ import type { Db } from '../context';
 import { signCursor, verifyCursor } from '../shared';
 import { resolveCategorySubtree } from './categories';
 import { azn, loadImages, notFound, validation } from './common';
-import { baseVisible, filterConditions, type Cond, type FilterSet } from './predicates';
+import {
+  baseVisible,
+  filterConditions,
+  inStockCond,
+  type Cond,
+  type FilterSet,
+} from './predicates';
 
 const MAX_BRAND_FACET_VALUES = 50;
 const SCOPE = 'v1|GET /api/v1/products';
@@ -253,7 +258,7 @@ export async function hydrate(
   if (page.length === 0) return [];
   const ids = page.map((r) => r.id);
   const brandIds = [...new Set(page.flatMap((r) => (r.brandId ? [r.brandId] : [])))];
-  const [brandRows, mediaRows, variantRows, ageRows] = await Promise.all([
+  const [brandRows, mediaRows, variantRows, ageRows, stockRows] = await Promise.all([
     brandIds.length
       ? db
           .select({ id: brands.id, slug: brands.slug, name: sql<string>`${brands.name}::text` })
@@ -270,10 +275,8 @@ export async function hydrate(
         id: productVariants.id,
         productId: productVariants.productId,
         compareAt: productVariants.compareAtMinor,
-        available: sql<number | null>`${inventoryItems.available}`,
       })
       .from(productVariants)
-      .leftJoin(inventoryItems, eq(inventoryItems.variantId, productVariants.id))
       .where(and(inArray(productVariants.productId, ids), eq(productVariants.status, 'active')))
       .orderBy(asc(productVariants.position), asc(productVariants.id)),
     db
@@ -285,7 +288,12 @@ export async function hydrate(
           sql`, `,
         )})`,
       ),
+    db
+      .select({ id: products.id })
+      .from(products)
+      .where(and(inArray(products.id, ids), inStockCond())),
   ]);
+  const inStock = new Set(stockRows.map((s) => s.id));
   const firstMedia = new Map<string, string>();
   for (const m of mediaRows)
     if (!firstMedia.has(m.productId)) firstMedia.set(m.productId, m.mediaId);
@@ -308,7 +316,7 @@ export async function hydrate(
       priceTo: azn(r.priceTo ?? r.priceFrom ?? 0),
       compareAt: first?.compareAt != null ? azn(first.compareAt) : null,
       image: mediaId ? (images.get(mediaId) ?? null) : null,
-      inStock: vs.some((v) => (v.available ?? 0) > 0),
+      inStock: inStock.has(r.id),
       boxEligible: r.boxEligible,
       ageRestricted: restricted.get(r.id) ?? false,
       defaultVariantId: first?.id ?? null,

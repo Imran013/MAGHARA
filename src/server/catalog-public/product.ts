@@ -27,7 +27,7 @@ import type { Locale } from '@/contracts/locales';
 import type { Db } from '../context';
 import { breadcrumbOf } from './categories';
 import { azn, loadImages } from './common';
-import { publishedVisible } from './predicates';
+import { boxUnits, publishedVisible } from './predicates';
 
 export type ProductLookup =
   | { readonly kind: 'found'; readonly product: PublicProductDetail }
@@ -118,7 +118,16 @@ export async function getPublicProduct(
     media.map((m) => m.mediaId),
     locale,
   );
-  const variants = await variantsOf(db, vrows, locale);
+  // A gift box variant has no stock row: its units come from packaging and components.
+  let stocked = vrows;
+  if (row.kind === 'gift_box') {
+    const [box] = await db
+      .select({ units: sql<number>`${boxUnits(sql`${id}::uuid`)}` })
+      .from(products)
+      .where(eq(products.id, id));
+    stocked = vrows.map((r) => ({ ...r, available: box?.units ?? 0 }));
+  }
+  const variants = await variantsOf(db, stocked, locale);
   const attributesOut = await pdpAttributes(db, id, locale);
   const primary = row.primaryCategoryId ?? cats[0]?.id;
   const breadcrumb = primary ? await breadcrumbOf(db, primary, locale) : [];

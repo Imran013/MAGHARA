@@ -2,7 +2,10 @@ import 'server-only';
 import { and, eq, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import {
   attributeOptions,
+  giftBoxComponents,
+  giftBoxCompositions,
   inventoryItems,
+  packagingOptions,
   productAttributeValues,
   productCategories,
   productVariants,
@@ -12,6 +15,34 @@ import type { PublicAttrFilter } from '@/contracts/catalog-public';
 
 /** A SQL condition (the `SQL` class itself is banned from imports, SEC-18). */
 export type Cond = ReturnType<typeof sql>;
+
+/**
+ * Sellable units of a gift box: it has no stock of its own. Mirrors the box page rules
+ * (`lib/storefront-boxes`): active packaging with stock and every component active, published,
+ * with sales enabled and enough stock; otherwise 0.
+ */
+export function boxUnits(productId: Cond): Cond {
+  return sql`COALESCE((SELECT CASE WHEN bool_and(cv.status = 'active' AND cp.status = 'published' AND EXISTS (SELECT 1 FROM product_age_effective_v a WHERE a.product_id = cp.id AND a.sales_enabled))
+    THEN GREATEST(0, LEAST(COALESCE(pi.available, 0), MIN(COALESCE(ci.available, 0) / gc.quantity)))
+    ELSE 0 END
+    FROM ${giftBoxCompositions} bc
+    JOIN ${packagingOptions} po ON po.id = bc.packaging_option_id AND po.status = 'active'
+    LEFT JOIN ${inventoryItems} pi ON pi.packaging_option_id = po.id
+    JOIN ${giftBoxComponents} gc ON gc.product_id = bc.product_id
+    JOIN ${productVariants} cv ON cv.id = gc.variant_id
+    JOIN ${products} cp ON cp.id = cv.product_id
+    LEFT JOIN ${inventoryItems} ci ON ci.variant_id = cv.id
+    WHERE bc.product_id = ${productId}
+    GROUP BY bc.product_id, pi.available), 0)::int`;
+}
+
+/** The one in-stock rule for products, shared by the filter and every `inStock` flag. */
+export function inStockCond(): Cond {
+  return sql`CASE WHEN ${products.kind} = 'gift_box'
+    THEN ${boxUnits(sql`${products.id}`)} > 0
+    ELSE EXISTS (SELECT 1 FROM ${productVariants} sv JOIN ${inventoryItems} si ON si.variant_id = sv.id WHERE sv.product_id = ${products.id} AND sv.status = 'active' AND si.available > 0)
+  END`;
+}
 
 /**
  * The base predicate (ADR-022 section 2.4): published, price known, age-restriction sales enabled
@@ -82,11 +113,7 @@ export function filterConditions(f: FilterSet, except?: FacetName): Cond[] {
       )}))`,
     );
   }
-  if (f.inStock) {
-    out.push(
-      sql`EXISTS (SELECT 1 FROM ${productVariants} sv JOIN ${inventoryItems} si ON si.variant_id = sv.id WHERE sv.product_id = ${products.id} AND sv.status = 'active' AND si.available > 0)`,
-    );
-  }
+  if (f.inStock) out.push(inStockCond());
   return out;
 }
 
