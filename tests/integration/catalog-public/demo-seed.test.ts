@@ -6,7 +6,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runSeeds } from '@/db/seed';
 import { createPublicDiscoveryRoutes } from '@/server/discovery';
 import { createPublicCatalogRoutes } from '@/server/catalog-public';
+import { createBoxBuilderRoutes } from '@/lib/box-builder/routes';
+import { createPublicBoxRoutes } from '@/lib/storefront-boxes';
 import { PRODUCTS } from '../../../scripts/db/demo-data/catalog';
+import { DEMO_GIFT_BOXES, DEMO_PACKAGING } from '../../../scripts/db/demo-data/gift-boxes';
 import {
   assertDemoSeedAllowed,
   seedDemoCatalog,
@@ -107,6 +110,26 @@ describe('demo seed', () => {
     for (const c of combos) totals.push(await answer(c));
     expect(totals.filter((n) => n >= 3).length / totals.length).toBeGreaterThanOrEqual(0.7);
   }, 60_000);
+
+  it('fills the gift box list and the builder packaging', async () => {
+    expect(first).toMatchObject({
+      packagingCreated: DEMO_PACKAGING.length,
+      giftBoxesCreated: DEMO_GIFT_BOXES.length,
+    });
+    expect(second).toMatchObject({ packagingCreated: 0, giftBoxesCreated: 0 });
+
+    const boxes = createPublicBoxRoutes({ deps: env.deps, cursorKey: CURSOR_KEY });
+    const listRes = await boxes.boxesList(hostReq(`${ORIGIN}/api/v1/gift-boxes`));
+    const list = (await listRes.json()) as { items: { available: boolean }[] };
+    expect(list.items).toHaveLength(DEMO_GIFT_BOXES.length);
+    expect(list.items.every((b) => b.available)).toBe(true);
+
+    const builder = createBoxBuilderRoutes({ deps: env.deps });
+    const res = await builder.packaging(hostReq(`${ORIGIN}/api/v1/box-builder/packaging`));
+    const packaging = (await res.json()) as { items: { available: boolean }[] };
+    expect(packaging.items).toHaveLength(DEMO_PACKAGING.length);
+    expect(packaging.items.every((p) => p.available)).toBe(true);
+  });
 
   it('refuses production', () => {
     expect(() => assertDemoSeedAllowed({ appEnv: 'production' })).toThrow();

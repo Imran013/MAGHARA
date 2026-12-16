@@ -47,7 +47,6 @@
   background: var(--mg-action-bg);
   color: var(--mg-action-text);
   font-weight: 600;
-  text-decoration: none;
 }
 .primary:hover {
   background: var(--mg-action-bg-hover);
@@ -58,20 +57,6 @@
   align-items: center;
   min-height: 44px;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-}
-/* One effect at a time (MG-108): the earth under the label replaces the underline while it shows. */
-@media (forced-colors: none) {
-  .tertiary:focus-visible {
-    text-decoration-color: transparent;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .tertiary:hover {
-      text-decoration-color: transparent;
-    }
-  }
 }
 /* Stone hand-tool cursor (MG-108, motion.md Revision 4 section 3). TEMPORARY target: there is no gift-box promo
    surface yet, so it sits on this CTA. Move it to the promo surface when that exists. Hotspot 2 2 is the tool tip. */

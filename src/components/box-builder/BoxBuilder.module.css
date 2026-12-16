@@ -71,7 +71,6 @@
   padding: 0 var(--mg-space-5);
   border-radius: var(--mg-radius-sm);
   font-weight: var(--mg-weight-semibold);
-  text-decoration: none;
   cursor: pointer;
 }
 .primary {
@@ -112,8 +111,6 @@
   background: none;
   border: 0;
   color: var(--mg-text);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
   cursor: pointer;
 }
 .tertiary {
@@ -164,10 +161,6 @@
 .stepper li > button {
   color: var(--mg-text);
   cursor: pointer;
-}
-.stepper li > button > span:last-child {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
 }
 .stepper li[data-state='current'] .stepItem {
   color: var(--mg-text-strong);
@@ -533,6 +526,15 @@
 .tile[data-off='true'] .tileLabel,
 .tile[data-off='true'] .radio {
   cursor: not-allowed;
+}
+/* Stone hand-tool cursor on packaging tiles (MG-163). Unavailable tiles keep not-allowed. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .tile:not([data-off='true']) .tileLabel,
+  .tile:not([data-off='true']) .radio {
+    cursor:
+      url('../../app/[locale]/stone-tool.svg') 2 2,
+      pointer;
+  }
 }
 .tick {
   position: absolute;
@@ -945,5 +947,37 @@
 @media (max-width: 79.99rem) {
   .root :is(a, button, input, textarea, [tabindex]) {
     scroll-margin-bottom: 5rem;
+  }
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.tertiary,
+.linkBtn,
+.textBtn,
+.stepper li > button {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tertiary:hover,
+  .linkBtn:hover,
+  .textBtn:hover,
+  .stepper li > button:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.tertiary:focus-visible,
+.linkBtn:focus-visible,
+.textBtn:focus-visible,
+.stepper li > button:focus-visible {
+  color: var(--mg-ember-300);
+}
+
+/* Stone hand-tool cursor on product and gift-box cards (MG-163). Fine pointers only. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .card:not(.skeleton),
+  .card button:not([aria-disabled='true']) {
+    cursor:
+      url('../../app/[locale]/stone-tool.svg') 2 2,
+      pointer;
   }
 }

@@ -35,7 +35,6 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--mg-target-min);
-  text-underline-offset: 0.2em;
 }
 .crumbs [aria-current='page'] {
   color: var(--mg-text);
@@ -74,14 +73,8 @@
   border: 0;
   background: none;
   font-weight: var(--mg-weight-medium);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
 }
 .subcats a:hover,
-.subcats button:hover {
-  text-decoration-thickness: 2px;
-}
 .subcats button {
   color: var(--mg-text-muted);
 }
@@ -139,7 +132,6 @@
   border-radius: var(--mg-radius-sm);
   font-size: var(--mg-text-sm);
   font-weight: var(--mg-weight-medium);
-  text-decoration: none;
 }
 .chip:hover {
   border-color: var(--mg-border-control);
@@ -151,8 +143,6 @@
   padding-inline: var(--mg-space-2);
   font-size: var(--mg-text-sm);
   font-weight: var(--mg-weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
 }
 
 /* ---- layout ---- */
@@ -213,7 +203,6 @@
   border-radius: var(--mg-radius-sm);
   font-weight: var(--mg-weight-medium);
   font-variant-numeric: tabular-nums;
-  text-decoration: none;
 }
 .pager a:hover {
   background: var(--mg-bg-high);
@@ -255,7 +244,6 @@
   color: var(--mg-action-text);
   border-radius: var(--mg-radius-sm);
   font-weight: var(--mg-weight-semibold);
-  text-decoration: none;
 }
 .btn:hover {
   background: var(--mg-action-bg-hover);
@@ -280,7 +268,6 @@
   align-items: center;
   min-height: var(--mg-target-min);
   font-weight: var(--mg-weight-medium);
-  text-underline-offset: 0.25em;
 }
 
 /* ---- skeleton ---- */
@@ -290,4 +277,29 @@
 .skCard {
   aspect-ratio: 4 / 6;
   background: linear-gradient(var(--mg-bg-raised), var(--mg-bg-raised)) top / 100% 83% no-repeat;
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.crumbs a,
+.subcats a,
+.subcats button,
+.clearAll,
+.popular a {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover,
+  .subcats a:hover,
+  .subcats button:hover,
+  .clearAll:hover,
+  .popular a:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.crumbs a:focus-visible,
+.subcats a:focus-visible,
+.subcats button:focus-visible,
+.clearAll:focus-visible,
+.popular a:focus-visible {
+  color: var(--mg-ember-300);
 }

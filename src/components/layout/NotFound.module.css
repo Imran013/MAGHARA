@@ -14,6 +14,17 @@
 }
 .link {
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.link {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.link:focus-visible {
+  color: var(--mg-ember-300);
 }

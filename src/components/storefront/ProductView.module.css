@@ -36,7 +36,6 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--mg-target-min);
-  text-underline-offset: 0.2em;
 }
 .crumbs [aria-current='page'] {
   color: var(--mg-text);
@@ -415,4 +414,17 @@
 .skLine {
   height: 2.5rem;
   background: var(--mg-bg-raised);
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.crumbs a {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.crumbs a:focus-visible {
+  color: var(--mg-ember-300);
 }

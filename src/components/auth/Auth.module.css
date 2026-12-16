@@ -37,7 +37,6 @@
   align-items: center;
   min-height: var(--mg-target-min);
   font-weight: var(--mg-weight-semibold);
-  text-underline-offset: 3px;
 }
 .status {
   display: grid;
@@ -72,7 +71,6 @@
   font-weight: var(--mg-weight-semibold);
   display: inline-flex;
   align-items: center;
-  text-decoration: none;
 }
 @media (min-width: 64rem) {
   .wrap {
@@ -86,4 +84,28 @@
     /* Cave pentagon (cave-geometry.md): gable over a rectangular wall. */
     clip-path: polygon(0 var(--mg-cave-mid), 50% 0, 100% var(--mg-cave-mid), 100% 100%, 0 100%);
   }
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.links a,
+.inline {
+  font-weight: var(--mg-weight-semibold);
+}
+/* Stand-alone form links are coloured at rest so they do not read as field labels. */
+.links a {
+  color: var(--mg-ember-300);
+}
+@media (hover: hover) and (pointer: fine) {
+  .links a:hover {
+    color: var(--mg-text-strong);
+  }
+  .inline:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.links a:focus-visible {
+  color: var(--mg-text-strong);
+}
+.inline:focus-visible {
+  color: var(--mg-ember-300);
 }

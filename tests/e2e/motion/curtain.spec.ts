@@ -175,17 +175,16 @@ test.describe('earth and impact', () => {
     expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
   });
 
-  test('hero CTA: earth replaces the underline; stone cursor on this link and the nav tabs', async ({
+  test('hero CTA: earth on hover, never underlined; stone cursor on this link and the nav tabs', async ({
     page,
   }) => {
     await page.goto(HOME);
     const cta = page.locator('#main').getByRole('link', { name: 'Qutulara bax' });
-    const line = (l: Locator) => l.evaluate((el) => getComputedStyle(el).textDecorationColor);
-    const rest = await line(cta);
-    expect(rest).not.toBe('rgba(0, 0, 0, 0)');
+    const line = () => cta.evaluate((el) => getComputedStyle(el).textDecorationLine);
+    expect(await line()).toBe('none');
     await cta.hover();
     await settle(page);
-    expect(await line(cta)).toBe('rgba(0, 0, 0, 0)');
+    expect(await line()).toBe('none');
     expect(await css(cta.locator('.mg-earth'), '.mg-earth__soil', 'opacity')).toBe('1');
     const cursor = (l: Locator) => l.evaluate((el) => getComputedStyle(el).cursor);
     expect(await cursor(cta)).toMatch(/stone-tool.*\.svg"\) 2 2, pointer$/);

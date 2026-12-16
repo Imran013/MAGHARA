@@ -126,7 +126,9 @@
 }
 @media (min-width: 64rem) {
   .body {
-    padding: 0 var(--mg-space-4) 0 0;
+    /* 6px bleed keeps 3px + 2px focus rings inside the scroll box. */
+    margin-inline-start: -6px;
+    padding: 6px var(--mg-space-4) 6px 6px;
   }
 }
 .group {
@@ -160,7 +162,10 @@
 .list {
   max-height: 15rem;
   overflow-y: auto;
-  padding-bottom: var(--mg-space-2);
+  scrollbar-gutter: stable;
+  margin-inline-start: -6px;
+  /* End padding keeps counts clear of overlay scrollbars. */
+  padding: 0 var(--mg-space-4) var(--mg-space-2) 6px;
 }
 
 .check {

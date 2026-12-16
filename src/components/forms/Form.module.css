@@ -70,9 +70,6 @@
 .check .error {
   grid-column: 2;
 }
-.checkText a {
-  text-underline-offset: 3px;
-}
 .summary {
   padding: var(--mg-space-4);
   background: var(--mg-bg-raised);
@@ -91,7 +88,6 @@
 }
 .summary a {
   color: var(--mg-text);
-  text-underline-offset: 3px;
 }
 .submit {
   display: inline-flex;
@@ -120,4 +116,20 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.checkText a,
+.summary a {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .checkText a:hover,
+  .summary a:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.checkText a:focus-visible,
+.summary a:focus-visible {
+  color: var(--mg-ember-300);
 }

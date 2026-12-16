@@ -71,3 +71,10 @@ Header, mega panel (disclosure button, not hover-only; Esc closes), mobile drawe
 - Live regions: result counts, cart changes, builder capacity, toasts.
 - Contrast pairs only from brand.md §3.
 - Pointer: no hover-only functionality; drag always has a button alternative; 24px minimum target spacing satisfied by 44px storefront targets.
+
+## Links and cursor (MG-163, supersedes earlier underline rules here, in brand.md and motion.md)
+
+- No underlines under any text, storefront or admin, at rest, hover or focus. No animated link bar.
+- Affordance: semibold weight (links in running text must differ in weight from the text), ember-300 on hover and focus. Focus rings and the header's current-page bar stay.
+- The stone-tool cursor also applies to product cards, builder cards and gift-box content links (fine pointers only).
+- Scroll containers keep at least 6px around focusable controls so focus rings are not clipped.

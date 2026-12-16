@@ -63,6 +63,12 @@ ol {
 }
 a {
   color: inherit;
+  text-decoration: none;
+}
+/* Unclassed links inside running text stay distinct by weight (WCAG 1.4.1). */
+:where(p) a:where(:not([class])) {
+  color: var(--mg-text-strong);
+  font-weight: var(--mg-weight-semibold);
 }
 button,
 input,
@@ -78,48 +84,20 @@ button {
   display: none !important;
 }
 
-/* Animated underline link (MG-098). Opt in with class "mg-link" on an inline text link.
-   Rest: static 1px underline (WCAG 1.4.1). Hover/focus: ember bar draws from the left. */
-.mg-link,
-.mg-link-nav {
-  position: relative;
-}
+/* Text links (MG-163): no underlines anywhere. Colour and weight carry the affordance.
+   Opt in with "mg-link" (inline text) or "mg-link-nav" (short stand-alone link). */
 .mg-link {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-/* Nav variant: no rest underline, for short single-line links in centered flex boxes. */
-.mg-link-nav {
-  text-decoration: none;
-}
-.mg-link-nav::after {
-  bottom: calc(50% - 0.95em);
-}
-.mg-link::after,
-.mg-link-nav::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: -0.15em;
-  height: 1.5px;
-  background: var(--mg-ember-400);
-  transform: scaleX(0);
-  transform-origin: right;
-  pointer-events: none;
-  transition: transform var(--mg-duration-underline) var(--mg-ease-stone);
+  font-weight: var(--mg-weight-semibold);
 }
 @media (hover: hover) and (pointer: fine) {
-  .mg-link:hover::after,
-  .mg-link-nav:hover::after {
-    transform: scaleX(1);
-    transform-origin: left;
+  .mg-link:hover,
+  .mg-link-nav:hover {
+    color: var(--mg-ember-300);
   }
 }
-.mg-link:focus-visible::after,
-.mg-link-nav:focus-visible::after {
-  transform: scaleX(1);
-  transition: none;
+.mg-link:focus-visible,
+.mg-link-nav:focus-visible {
+  color: var(--mg-ember-300);
 }
 
 /* Earth and impact (MG-108, docs/design/motion.md Revision 4 section 2). Wrap a link label in <EarthLabel>.
@@ -244,9 +222,5 @@ button {
   .mg-earth__soil,
   .mg-earth__impact {
     display: none;
-  }
-  a:hover .mg-earth,
-  a:focus-visible .mg-earth {
-    text-decoration: underline;
   }
 }

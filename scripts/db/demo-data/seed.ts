@@ -32,6 +32,7 @@ import { MediaStore, uploadMedia } from '../../../src/server/media';
 import { slugifyAz } from '../../../src/server/shared';
 import type { StaffPrincipal } from '../../../src/server/context';
 import type { AuthRequest } from '../../../src/server/staff';
+import { seedDemoGiftBoxes } from './gift-boxes';
 import { AXES, BRANDS, CATEGORIES, PRODUCTS, type AxisKey, type DemoProduct } from './catalog';
 
 export class DemoSeedRefusedError extends Error {}
@@ -51,6 +52,8 @@ export interface DemoSeedResult {
   brands: number;
   productsCreated: number;
   productsExisting: number;
+  packagingCreated: number;
+  giftBoxesCreated: number;
 }
 
 const DEMO_EMAIL = 'demo-seed@maghara.invalid';
@@ -121,6 +124,8 @@ export async function seedDemoCatalog(
     brands: 0,
     productsCreated: 0,
     productsExisting: 0,
+    packagingCreated: 0,
+    giftBoxesCreated: 0,
   };
 
   // Categories (upsert by az slug).
@@ -218,8 +223,10 @@ export async function seedDemoCatalog(
     return row.version;
   };
 
-  const makeImages = async (p: DemoProduct): Promise<string[]> => {
-    const count = 1 + (hueOf(p.key) % 3);
+  const makeImages = async (
+    p: Pick<DemoProduct, 'key' | 'az' | 'en'>,
+    count = 1 + (hueOf(p.key) % 3),
+  ): Promise<string[]> => {
     const ids: string[] = [];
     for (let i = 0; i < count; i++) {
       const dto = await uploadMedia(db, store, req, actor, {
@@ -303,9 +310,18 @@ export async function seedDemoCatalog(
       .where(eq(products.id, id));
     if (row && row.status !== 'published')
       await transitionProduct(db, req, actor, id, row.version, 'publish');
+    // The box builder only offers box-eligible products; also fixes already-seeded databases.
+    await db.update(products).set({ boxEligible: true }).where(eq(products.id, id));
     if (existed) result.productsExisting += 1;
     else result.productsCreated += 1;
     log(`${existed ? 'kept' : 'created'} ${p.key}`);
   }
-  return result;
+  const gifts = await seedDemoGiftBoxes({
+    db,
+    req,
+    actor,
+    images: (key, az, en) => makeImages({ key, az, en }, 1),
+    log,
+  });
+  return { ...result, ...gifts };
 }

@@ -93,7 +93,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  text-decoration: none;
   min-height: var(--mg-target-admin);
   padding: 0 var(--mg-space-4);
   white-space: nowrap;
@@ -140,7 +139,6 @@
   border-radius: var(--mg-radius-sm);
   background: none;
   color: inherit;
-  text-decoration: none;
   font: inherit;
   cursor: pointer;
   min-width: 0;
@@ -487,7 +485,6 @@
   border: 1px solid var(--mg-border-control);
   border-radius: var(--mg-radius-sm);
   color: inherit;
-  text-decoration: none;
 }
 .card:hover {
   background: var(--mg-bg-raised);
@@ -525,7 +522,6 @@
 }
 .summaryList a {
   color: inherit;
-  text-underline-offset: 0.2em;
 }
 .bannerText {
   margin: 0 0 var(--mg-space-2);
@@ -542,8 +538,6 @@
   background: none;
   color: inherit;
   font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
   cursor: pointer;
   min-height: 1.5rem;
 }
@@ -736,7 +730,6 @@ summary.groupTitle:focus-visible {
   min-height: var(--mg-target-admin);
   color: inherit;
   font-weight: var(--mg-weight-semibold);
-  text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
 }
 .cellLink:focus-visible {
@@ -1068,4 +1061,23 @@ summary.groupTitle:focus-visible {
   .layout.treeLayout {
     grid-template-columns: minmax(18rem, 28rem) 1fr;
   }
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.summaryList a,
+.linkButton,
+.cellLink {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .summaryList a:hover,
+  .linkButton:hover,
+  .cellLink:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.summaryList a:focus-visible,
+.linkButton:focus-visible,
+.cellLink:focus-visible {
+  color: var(--mg-ember-300);
 }

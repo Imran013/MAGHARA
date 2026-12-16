@@ -66,7 +66,6 @@ p.item {
   align-items: center;
   min-height: var(--mg-target-min);
   color: var(--mg-text-strong);
-  text-underline-offset: 0.2em;
 }
 .note {
   font-size: var(--mg-text-xs);
@@ -77,4 +76,26 @@ p.item {
   font-weight: var(--mg-weight-semibold);
   color: var(--mg-text-strong);
   white-space: nowrap;
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.itemText a {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .itemText a:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.itemText a:focus-visible {
+  color: var(--mg-ember-300);
+}
+
+/* Stone hand-tool cursor on product and gift-box cards (MG-163). Fine pointers only. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .itemText a {
+    cursor:
+      url('../../app/[locale]/stone-tool.svg') 2 2,
+      pointer;
+  }
 }

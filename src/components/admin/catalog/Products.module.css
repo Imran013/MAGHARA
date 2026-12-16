@@ -107,7 +107,6 @@
   min-height: var(--mg-target-admin);
   padding-inline: var(--mg-space-2);
   color: inherit;
-  text-underline-offset: 0.2em;
 }
 .sectionNav a:focus-visible {
   outline: 2px solid var(--mg-focus);
@@ -311,7 +310,6 @@
   justify-content: center;
   flex: 1 1 8rem;
   min-height: 2.75rem;
-  text-decoration: none;
 }
 .checklistTitle,
 .noMargin {
@@ -331,7 +329,6 @@
   align-items: center;
   min-height: var(--mg-target-admin);
   color: inherit;
-  text-underline-offset: 0.2em;
 }
 .checklist a:focus-visible {
   outline: 2px solid var(--mg-focus);
@@ -381,4 +378,20 @@
 /* Containing block for .srOnly (absolute) spans inside scrolling tables, so they cannot widen the page. */
 .scrollBox {
   position: relative;
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.sectionNav a,
+.checklist a {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sectionNav a:hover,
+  .checklist a:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.sectionNav a:focus-visible,
+.checklist a:focus-visible {
+  color: var(--mg-ember-300);
 }

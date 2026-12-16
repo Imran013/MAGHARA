@@ -166,20 +166,14 @@
   }
 }
 
-/* Restrained admin underline (MG-098): underline only, hover-capable pointers and keyboard focus. */
+/* Admin nav hover and focus: colour only (MG-163). */
 @media (hover: hover) and (pointer: fine) {
   .link:hover {
-    text-decoration: underline;
-    text-decoration-color: var(--mg-ember-400);
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 0.25em;
+    color: var(--mg-ember-300);
   }
 }
 .link:focus-visible {
-  text-decoration: underline;
-  text-decoration-color: var(--mg-ember-400);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.25em;
+  color: var(--mg-ember-300);
 }
 
 /* Rail group heading and breadcrumb trail. */

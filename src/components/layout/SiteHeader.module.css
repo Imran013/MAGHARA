@@ -47,8 +47,7 @@
 .list a[aria-current='page'] {
   border-bottom-color: var(--mg-ember-400);
 }
-/* One effect at a time (MG-108): while the earth shows (hover or focus), the current-page border steps aside.
-   Forced colours keep the border and use a system underline instead. */
+/* One effect at a time (MG-108): while the earth shows (hover or focus), the current-page border steps aside. */
 @media (forced-colors: none) {
   .list a[aria-current='page']:focus-visible {
     border-bottom-color: transparent;
@@ -57,12 +56,6 @@
     .list a[aria-current='page']:hover {
       border-bottom-color: transparent;
     }
-  }
-}
-@media (forced-colors: active) {
-  .list a[aria-current='page'] {
-    text-decoration: underline;
-    text-underline-offset: 6px;
   }
 }
 /* Stone hand-tool cursor on the desktop nav tabs (MG-142, motion.md Revision 4 section 3). Fine pointers only. */

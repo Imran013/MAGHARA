@@ -27,7 +27,6 @@
   background: none;
   border: 0;
   color: inherit;
-  text-decoration: underline;
   cursor: pointer;
 }
 .keyLabel {
@@ -74,4 +73,17 @@
 .primary:focus-visible {
   outline: 2px solid var(--mg-focus);
   outline-offset: 2px;
+}
+
+/* No underlines (MG-163): weight and colour mark these as links. */
+.switch {
+  font-weight: var(--mg-weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .switch:hover {
+    color: var(--mg-ember-300);
+  }
+}
+.switch:focus-visible {
+  color: var(--mg-ember-300);
 }
