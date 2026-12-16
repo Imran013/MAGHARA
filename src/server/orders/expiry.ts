@@ -1,7 +1,13 @@
 import 'server-only';
-import { and, asc, count, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import type { Logger } from 'pino';
-import { inventoryItems, inventoryMovements, orders, stockReservations } from '@/db/schema';
+import {
+  inventoryItems,
+  inventoryMovements,
+  orders,
+  payments,
+  stockReservations,
+} from '@/db/schema';
 import type { PaymentStatus } from '@/contracts/orders';
 import type { Db } from '../context';
 import { recordStatusEvent, transitionOrder } from './events';
@@ -24,6 +30,13 @@ async function expireOne(db: Db, orderId: string, now: Date): Promise<boolean> {
       .for('update');
     if (order?.status !== 'pending_payment') return false;
     await transitionOrder(tx, { id: orderId, status: order.status }, 'expired', SYSTEM, now);
+
+    await tx
+      .update(payments)
+      .set({ status: 'expired', completedAt: now, updatedAt: now })
+      .where(
+        and(eq(payments.orderId, orderId), inArray(payments.status, ['initiated', 'pending'])),
+      );
 
     const paymentStatus = order.paymentStatus as PaymentStatus;
     if (paymentStatus === 'initiated' || paymentStatus === 'pending') {
@@ -79,7 +92,13 @@ async function expireOne(db: Db, orderId: string, now: Date): Promise<boolean> {
  * Releases reservations past their TTL and marks the orders `expired` (S5.4). A failing order is
  * logged and left for the next run; it never blocks the others. Returns how many expired.
  */
-export async function expireOrders(db: Db, now: Date, logger: Logger): Promise<number> {
+export async function expireOrders(
+  db: Db,
+  now: Date,
+  logger: Logger,
+  /** ADR-017: asks the provider once; a confirmed order is then left alone. */
+  beforeExpire?: (orderId: string) => Promise<void>,
+): Promise<number> {
   const due = await db
     .selectDistinct({ id: orders.id })
     .from(stockReservations)
@@ -94,6 +113,11 @@ export async function expireOrders(db: Db, now: Date, logger: Logger): Promise<n
     .limit(BATCH);
   let expired = 0;
   for (const { id } of due) {
+    try {
+      await beforeExpire?.(id);
+    } catch (error) {
+      logger.error({ err: error, event: 'orders.status_query_failed', orderId: id }, 'not queried');
+    }
     try {
       if (await expireOne(db, id, now)) expired += 1;
     } catch (error) {

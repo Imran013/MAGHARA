@@ -14,10 +14,10 @@ Guided gift discovery (S3.5, S3.6) done and pushed, MG-160..162: migration 0013,
 ## 3. Next steps (exact)
 **M5 done** (MG-169..175): cart, delivery, checkout, reservation/expiry, storefront and admin UI; security check VC-M5-01..09 passed, guest-cart limit added (30/h/IP, purge job). COD disabled, so orders stay `pending_payment` until expiry; cart and header count stay until M6 payment. Delivery interim: courier/Baku/0.00 [DEMO] (Q-04).
 
-**Next: M6 payments** (S6.1-S6.5, `docs/product/backlog.md`); M3 (search as RAG) last. M7: anonymisation may null `order_lines.gift_message`.
+**M6 in progress:** schema (MG-176) and server side (MG-177: provider interface, sandbox adapter, webhook inbox, reconcile, admin payments API, contracts §5.8) verified by security, incl. PostgreSQL tests. Next: storefront sandbox page, return page and cart clearing (S6.2, SEC-73), then admin payments UI. Residual: capture >5 min after its refund event leaves that event `error`. Curate MG-177 `verified_fix` (task log) at M6 close. Lint tests can exceed the 5 s default timeout under full load. M3 (search as RAG) last. M7: anonymisation may null `order_lines.gift_message`.
 
 M5 open items: expiry uses an in-process timer (pg-boss not installed); pickup order and real age-restricted order not tested end to end; no checkout city list, no cart images, custom box not editable from cart; delivery rates have no active flag; `order_line_children` insertable into a committed order (LOW); cart purge/order race at the expiry instant (LOW); owner review of the new UI and AZ copy.
-2 lesson drafts still queued (MG-114, MG-151 lack verified_fix evidence).
+2 lesson drafts plus the MG-177 fix queued (MG-114, MG-151 lack verified_fix evidence).
 
 Owner UI review done (MG-163, MG-164): no text underlines anywhere (owner rule), club cursor on cards, demo packaging and gift boxes via `db:seed:demo`. MG-165 aligned builder card buttons. **Full e2e is green (MG-166..168): 387 passed, 3 skipped.** `admin-products.spec` 1024px stock dialog timed out once in a full run (flaky).
 

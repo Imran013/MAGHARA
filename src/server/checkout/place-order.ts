@@ -24,6 +24,7 @@ import { quoteMethods, zoneOf } from '../delivery';
 import { DomainProblem } from '../http';
 import { runIdempotent } from '../idempotency';
 import { recordStatusEvent } from '../orders';
+import { insertPayment, type PaymentRuntime } from '../payments';
 import { AppError, bakuParts, sha256 } from '../shared';
 
 /** SEC-65: open `pending_payment` orders per cart token or customer. */
@@ -244,7 +245,7 @@ export interface Placement {
   readonly actor: CartActor;
   readonly body: CheckoutOrderBody;
   readonly now: Date;
-  readonly isTest: boolean;
+  readonly payments: Pick<PaymentRuntime, 'provider'>;
 }
 
 /** The order transaction (SEC-64): revalidate, reprice, reserve, snapshot. */
@@ -321,7 +322,7 @@ async function createOrder(tx: Db, input: Placement) {
       deliveryMinor: method.price.amountMinor,
       taxMinor: 0,
       totalMinor: total,
-      isTest: input.isTest,
+      isTest: input.payments.provider.testMode,
       placedAt: now,
       createdAt: now,
       updatedAt: now,
@@ -334,6 +335,7 @@ async function createOrder(tx: Db, input: Placement) {
     .returning({ id: orders.id });
   const orderId = order!.id;
   await writeLines(tx, orderId, view.lines, variants);
+  if (total > 0) await insertPayment(tx, { id: orderId, totalMinor: total }, input.payments, now);
 
   if (!point) {
     const a = body.address;

@@ -112,6 +112,28 @@ describe.skipIf(!url)('role grants (real PostgreSQL)', () => {
     expect(checked).toBe(present.length); // every existing append-only table was actually checked
   });
 
+  // Needs the payment_events block in scripts/db/grants.sql: its section 2 re-grants table DML.
+  it('mg_app may update only the processing columns of payment_events and never delete', async () => {
+    expect(await tablePriv('mg_app', 'payment_events', 'SELECT')).toBe(true);
+    expect(await tablePriv('mg_app', 'payment_events', 'INSERT')).toBe(true);
+    for (const p of ['UPDATE', 'DELETE', 'TRUNCATE'])
+      expect(await tablePriv('mg_app', 'payment_events', p)).toBe(false);
+    const column = (c: string) =>
+      one(`SELECT has_column_privilege('mg_app', 'public.payment_events', '${c}', 'UPDATE')`);
+    for (const c of ['processed_at', 'outcome', 'attempts', 'last_error'])
+      expect(await column(c)).toBe(true);
+    expect(await column('payload_redacted')).toBe(false);
+  });
+
+  it('mg_app may update but never delete refunds (MG-177)', async () => {
+    for (const p of ['SELECT', 'INSERT', 'UPDATE']) {
+      expect(await tablePriv('mg_app', 'refunds', p), p).toBe(true);
+    }
+    for (const p of ['DELETE', 'TRUNCATE']) {
+      expect(await tablePriv('mg_app', 'refunds', p), p).toBe(false);
+    }
+  });
+
   it('audit_log (M1) exists and is append-only for mg_app; permissions is read-only reference data', async () => {
     expect(await tablePriv('mg_app', 'audit_log', 'SELECT')).toBe(true);
     expect(await tablePriv('mg_app', 'audit_log', 'INSERT')).toBe(true);

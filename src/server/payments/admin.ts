@@ -1,0 +1,321 @@
+import 'server-only';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { Logger } from 'pino';
+import { orders, paymentEvents, payments, refunds } from '@/db/schema';
+import type { PaymentStatus } from '@/contracts/orders';
+import type {
+  AdminPaymentView,
+  RefundBody,
+  RefundView,
+  ResolvePaymentBody,
+} from '@/contracts/payments';
+import { writeAudit, type AuditRequestMeta } from '../audit';
+import { azn } from '../catalog-public';
+import type { Db } from '../context';
+import { runIdempotent } from '../idempotency';
+import { AppError } from '../shared';
+import { withTimeout } from './provider';
+import { reconcilePayment } from './reconcile';
+import type { PaymentRuntime } from './registry';
+import {
+  CAPTURED,
+  lockPayment,
+  markPaid,
+  mirrorStatus,
+  settleRefunded,
+  updatePayment,
+} from './settle';
+
+export interface StaffCall {
+  readonly staffId: string;
+  readonly now: Date;
+  readonly logger: Logger;
+  readonly request: AuditRequestMeta;
+}
+
+const refundView = (r: typeof refunds.$inferSelect): RefundView => ({
+  id: r.id,
+  amount: azn(r.amountMinor),
+  reason: r.reason,
+  mode: r.mode as RefundView['mode'],
+  status: r.status as RefundView['status'],
+  staffUserId: r.staffUserId,
+  createdAt: r.createdAt.toISOString(),
+  completedAt: r.completedAt?.toISOString() ?? null,
+});
+
+export async function listOrderPayments(db: Db, orderId: string) {
+  const [order] = await db.select({ id: orders.id }).from(orders).where(eq(orders.id, orderId));
+  if (!order) throw new AppError('not-found', 'Not found.');
+  const rows = await db
+    .select()
+    .from(payments)
+    .where(eq(payments.orderId, orderId))
+    .orderBy(desc(payments.initiatedAt));
+  const ids = rows.map((p) => p.id);
+  const events = ids.length
+    ? await db
+        .select()
+        .from(paymentEvents)
+        .where(inArray(paymentEvents.paymentId, ids))
+        .orderBy(asc(paymentEvents.receivedAt))
+    : [];
+  const done = await db
+    .select()
+    .from(refunds)
+    .where(eq(refunds.orderId, orderId))
+    .orderBy(asc(refunds.createdAt));
+  const items: AdminPaymentView[] = rows.map((p) => ({
+    id: p.id,
+    provider: p.provider,
+    providerRef: p.providerRef,
+    method: p.method,
+    status: p.status as PaymentStatus,
+    isTest: p.isTest,
+    amount: azn(p.amountMinor),
+    refunded: azn(p.refundedMinor),
+    initiatedAt: p.initiatedAt.toISOString(),
+    paidAt: p.paidAt?.toISOString() ?? null,
+    events: events
+      .filter((e) => e.paymentId === p.id)
+      .map((e) => ({
+        id: e.id,
+        type: e.type,
+        amountMinor: e.amountMinor,
+        occurredAt: e.occurredAt?.toISOString() ?? null,
+        receivedAt: e.receivedAt.toISOString(),
+        outcome: e.outcome,
+        attempts: e.attempts,
+      })),
+    refunds: done.filter((r) => r.paymentId === p.id).map(refundView),
+  }));
+  return { items };
+}
+
+export async function manualReconcile(
+  db: Db,
+  runtime: PaymentRuntime,
+  paymentId: string,
+  call: StaffCall,
+) {
+  const [payment] = await db.select().from(payments).where(eq(payments.id, paymentId));
+  if (!payment) throw new AppError('not-found', 'Not found.');
+  if (payment.provider !== runtime.provider.id || payment.providerRef === null) {
+    throw new AppError('conflict', 'This payment cannot be queried at the provider.');
+  }
+  let result;
+  try {
+    result = await reconcilePayment(
+      db,
+      runtime,
+      { id: payment.id, providerRef: payment.providerRef },
+      call.now,
+      call.logger,
+    );
+  } catch (error) {
+    call.logger.error({ err: error, event: 'payment.reconcile_failed', paymentId }, 'query failed');
+    throw new AppError('service-unavailable', 'The payment provider did not answer.');
+  }
+  await writeAudit(db, {
+    actor: { type: 'staff', id: call.staffId },
+    permission: 'payments.refund',
+    action: 'payments.reconciled',
+    entityType: 'payment',
+    entityId: paymentId,
+    metadata: { result },
+    request: call.request,
+  });
+  const [after] = await db
+    .select({ status: payments.status })
+    .from(payments)
+    .where(eq(payments.id, paymentId));
+  return { paymentId, status: after!.status as PaymentStatus, result };
+}
+
+/** Closes a pending provider refund; `failed` gives the reserved capacity back (SEC-75). */
+async function closeRefund(
+  db: Db,
+  refundId: string,
+  result: { status: 'succeeded' | 'failed'; providerRef?: string | undefined },
+  call: StaffCall,
+) {
+  await db.transaction(async (tx) => {
+    const [ref] = await tx
+      .select({ paymentId: refunds.paymentId })
+      .from(refunds)
+      .where(eq(refunds.id, refundId));
+    const locked = await lockPayment(tx, ref!.paymentId);
+    const [closed] = await tx
+      .update(refunds)
+      .set({ status: result.status, providerRef: result.providerRef, completedAt: call.now })
+      .where(and(eq(refunds.id, refundId), eq(refunds.status, 'pending')))
+      .returning();
+    if (!closed) return;
+    if (result.status === 'failed') {
+      await tx
+        .update(payments)
+        .set({ refundedMinor: sql`${payments.refundedMinor} - ${closed.amountMinor}` })
+        .where(eq(payments.id, closed.paymentId));
+    }
+    const actor = { type: 'staff' as const, id: call.staffId };
+    await settleRefunded({ tx, ...locked, actor, now: call.now, logger: call.logger });
+    await writeAudit(tx, {
+      actor,
+      permission: 'payments.refund',
+      action: `payments.refund_${result.status}`,
+      entityType: 'payment',
+      entityId: closed.paymentId,
+      metadata: { refundId, amountMinor: closed.amountMinor },
+      request: call.request,
+    });
+  });
+}
+
+/**
+ * `POST /admin/payments/{id}/refunds`. Capacity is reserved under the row lock before the provider
+ * is called. An unanswered call leaves the refund `pending` (the money stays reserved); repeating
+ * the request with the same key asks the provider again with the same key.
+ */
+export async function createRefund(
+  db: Db,
+  runtime: PaymentRuntime,
+  input: StaffCall & { paymentId: string; body: RefundBody; key: string },
+) {
+  const out = await runIdempotent(db, {
+    scope: `staff:${input.staffId}`,
+    key: input.key,
+    endpoint: 'POST /admin/payments/{id}/refunds',
+    body: { paymentId: input.paymentId, ...input.body },
+    now: input.now,
+    work: async (tx) => {
+      const locked = await lockPayment(tx, input.paymentId);
+      const { payment, order } = locked;
+      // `refunds.idempotency_key` is unique for good, unlike the 24 h replay record.
+      const [used] = await tx
+        .select({ id: refunds.id })
+        .from(refunds)
+        .where(eq(refunds.idempotencyKey, input.key));
+      if (used) {
+        throw new AppError('idempotency-key-reused', 'This Idempotency-Key was already used.');
+      }
+      if (!CAPTURED.includes(payment.status)) {
+        throw new AppError('invalid-state-transition', 'This payment cannot be refunded.');
+      }
+      const { amountMinor, reason } = input.body;
+      const [reserved] = await tx
+        .update(payments)
+        .set({
+          refundedMinor: sql`${payments.refundedMinor} + ${amountMinor}`,
+          version: sql`${payments.version} + 1`,
+          updatedAt: input.now,
+        })
+        .where(
+          and(
+            eq(payments.id, payment.id),
+            sql`${payments.refundedMinor} + ${amountMinor} <= ${payments.amountMinor}`,
+          ),
+        )
+        .returning({ id: payments.id });
+      if (!reserved) {
+        throw new AppError('validation', 'The refund exceeds the remaining amount.', [
+          { pointer: '/body/amountMinor', code: 'too_big', message: 'Məbləğ qalıqdan çoxdur.' },
+        ]);
+      }
+      const viaProvider = payment.provider === runtime.provider.id && !!runtime.provider.refund;
+      const [refund] = await tx
+        .insert(refunds)
+        .values({
+          paymentId: payment.id,
+          orderId: order.id,
+          amountMinor,
+          reason,
+          mode: viaProvider ? 'provider' : 'manual',
+          status: viaProvider ? 'pending' : 'succeeded',
+          staffUserId: input.staffId,
+          idempotencyKey: input.key,
+          createdAt: input.now,
+          completedAt: viaProvider ? null : input.now,
+        })
+        .returning({ id: refunds.id });
+      const actor = { type: 'staff' as const, id: input.staffId };
+      await writeAudit(tx, {
+        actor,
+        permission: 'payments.refund',
+        action: 'payments.refund',
+        entityType: 'payment',
+        entityId: payment.id,
+        metadata: { refundId: refund!.id, amountMinor, reason },
+        request: input.request,
+      });
+      if (!viaProvider) {
+        await settleRefunded({ tx, ...locked, actor, now: input.now, logger: input.logger });
+      }
+      return { status: 201, body: { refundId: refund!.id } };
+    },
+  });
+
+  const { refundId } = out.body;
+  const load = async () => {
+    const [row] = await db
+      .select({ refund: refunds, providerRef: payments.providerRef })
+      .from(refunds)
+      .innerJoin(payments, eq(payments.id, refunds.paymentId))
+      .where(eq(refunds.id, refundId));
+    return row!;
+  };
+  let row = await load();
+  if (row.refund.status === 'pending' && row.providerRef !== null && runtime.provider.refund) {
+    try {
+      const result = await withTimeout(
+        runtime.provider.refund({
+          providerRef: row.providerRef,
+          amountMinor: row.refund.amountMinor,
+          idempotencyKey: input.key,
+        }),
+      );
+      if (result.status !== 'pending') {
+        const { status, providerRef } = result;
+        await closeRefund(db, refundId, { status, providerRef }, input);
+      }
+    } catch (error) {
+      input.logger.error(
+        { err: error, event: 'payment.refund_unconfirmed', refundId },
+        'provider did not confirm the refund',
+      );
+    }
+    row = await load();
+  }
+  return { status: out.status, body: refundView(row.refund) };
+}
+
+/** `failed_verification` exit (ADR-017, G-8): staff only, with a reason in the audit row. */
+export async function resolvePayment(
+  db: Db,
+  input: StaffCall & { paymentId: string; body: ResolvePaymentBody },
+) {
+  return db.transaction(async (tx) => {
+    const locked = await lockPayment(tx, input.paymentId);
+    if (locked.payment.status !== 'failed_verification') {
+      throw new AppError('invalid-state-transition', 'This payment needs no resolution.');
+    }
+    const actor = { type: 'staff' as const, id: input.staffId };
+    const s = { tx, ...locked, actor, now: input.now, logger: input.logger };
+    if (input.body.to === 'paid') await markPaid(s, null);
+    else {
+      await updatePayment(s, { status: 'failed', completedAt: input.now });
+      await mirrorStatus(s, 'failed');
+    }
+    await writeAudit(tx, {
+      actor,
+      permission: 'payments.refund',
+      action: 'payments.resolve',
+      entityType: 'payment',
+      entityId: input.paymentId,
+      before: { status: 'failed_verification' },
+      after: { status: input.body.to },
+      metadata: { reason: input.body.reason },
+      request: input.request,
+    });
+    return { paymentId: input.paymentId, status: input.body.to as PaymentStatus };
+  });
+}

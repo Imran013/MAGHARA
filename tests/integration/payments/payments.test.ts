@@ -1,0 +1,548 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { auditLog, carts, paymentEvents, payments, refunds, stockReservations } from '@/db/schema';
+import { createAdminPaymentRoutes } from '@/server/admin-api';
+import { createLogger } from '@/server/http';
+import { expireOrders } from '@/server/orders';
+import { sha256 } from '@/server/shared';
+import {
+  createPaymentRoutes,
+  createPaymentRuntime,
+  reconcileDue,
+  reconcileOrder,
+  recordEvent,
+  retryEvents,
+  startPayment,
+  type PaymentProvider,
+  type PaymentRuntime,
+  type ProviderPaymentStatus,
+} from '@/server/payments';
+import { ORIGIN } from '../../helpers/http';
+import { adminRequest, signedIn, withId } from '../../helpers/staff';
+import { makeItem, shopRequest } from '../cart/helpers';
+import {
+  cartWith,
+  clearRateLimits,
+  createCheckoutEnv,
+  orderBody,
+  orderByNumber,
+  placeOrder,
+  stockOf,
+  testPayments,
+  type CheckoutEnv,
+} from '../checkout/helpers';
+
+let env: CheckoutEnv;
+let item: Awaited<ReturnType<typeof makeItem>>;
+let finance: { id: string; cookie: string };
+let adminRoutes: ReturnType<typeof createAdminPaymentRoutes>;
+const silent = createLogger('silent');
+const DELIVERY = 700;
+
+beforeAll(async () => {
+  env = await createCheckoutEnv();
+  item = await makeItem(env);
+  finance = await signedIn(env.c.env, 'Payment Staff', ['payments.read', 'payments.refund']);
+  // Same adapter instance as the storefront routes, so tests can stub the provider once.
+  adminRoutes = createAdminPaymentRoutes({ deps: env.c.env.deps, payments: env.payments });
+}, 60_000);
+afterAll(async () => {
+  await env.close();
+});
+beforeEach(() => clearRateLimits(env));
+
+const db = () => env.c.env.handle.db;
+const now = () => env.c.env.clock.now;
+const sandbox = () => env.payments.sandbox!;
+const total = () => item.priceMinor + DELIVERY;
+
+const attempts = (orderId: string) =>
+  db().select().from(payments).where(eq(payments.orderId, orderId)).orderBy(payments.initiatedAt);
+const paymentOf = async (id: string) =>
+  (await db().select().from(payments).where(eq(payments.id, id)))[0]!;
+
+async function place() {
+  const cart = await cartWith(env, item.variantId);
+  const res = await placeOrder(env, orderBody(env, total()), cart);
+  expect(res.status).toBe(201);
+  const body = (await res.json()) as { orderNumber: string; paymentRedirectUrl: string };
+  const order = await orderByNumber(env, body.orderNumber);
+  const [payment] = await attempts(order.id);
+  const oa = res.headers.get('set-cookie')!.split(';', 1)[0]!;
+  return { order, payment: payment!, cookie: `${cart}; ${oa}`, url: body.paymentRedirectUrl };
+}
+type Placed = Awaited<ReturnType<typeof place>>;
+
+const orderOf = (placed: Placed) => orderByNumber(env, placed.order.number);
+const outcomes = async (paymentId: string) =>
+  (
+    await db()
+      .select()
+      .from(paymentEvents)
+      .where(eq(paymentEvents.paymentId, paymentId))
+      .orderBy(paymentEvents.receivedAt, paymentEvents.id)
+  ).map((e) => e.outcome);
+
+type Status = 'paid' | 'failed' | 'cancelled' | 'refunded';
+function signed(
+  placed: Placed,
+  status: Status,
+  extra: { amountMinor?: number; eventId?: string; occurredAt?: Date; signedAt?: Date } = {},
+) {
+  return sandbox().sign(
+    {
+      providerRef: `sbx_${placed.payment.id}`,
+      paymentId: placed.payment.id,
+      status,
+      amountMinor: extra.amountMinor ?? placed.payment.amountMinor,
+      occurredAt: extra.occurredAt ?? now(),
+      ...(extra.eventId ? { eventId: extra.eventId } : {}),
+    },
+    extra.signedAt ?? now(),
+  );
+}
+const send = (
+  delivery: { headers: Headers; rawBody: Uint8Array },
+  provider = 'sandbox',
+  routes = env.paymentRoutes,
+) =>
+  routes.webhook(
+    new Request(`${ORIGIN}/api/v1/payments/webhooks/${provider}`, {
+      method: 'POST',
+      headers: { ...Object.fromEntries(delivery.headers), host: new URL(ORIGIN).host },
+      body: Buffer.from(delivery.rawBody),
+    }),
+    { params: Promise.resolve({ provider }) },
+  );
+
+const decide = (placed: Placed, decision: string, cookie = placed.cookie) =>
+  env.paymentRoutes.sandboxDecide(
+    shopRequest(`/api/v1/payments/sandbox/${placed.payment.id}`, {
+      method: 'POST',
+      body: { decision },
+      cookie,
+    }),
+    { params: Promise.resolve({ paymentId: placed.payment.id }) },
+  );
+
+const retry = (placed: Placed, key: string = crypto.randomUUID(), cookie = placed.cookie) =>
+  env.paymentRoutes.retry(
+    shopRequest(`/api/v1/orders/${placed.order.number}/payments`, {
+      method: 'POST',
+      body: {},
+      cookie,
+      headers: { 'idempotency-key': key },
+    }),
+    { params: Promise.resolve({ orderNumber: placed.order.number }) },
+  );
+
+const admin = (
+  action: 'refund' | 'resolve' | 'reconcile',
+  paymentId: string,
+  body: unknown,
+  key: string = crypto.randomUUID(),
+) =>
+  adminRoutes[action](
+    adminRequest(
+      `/api/v1/admin/payments/${paymentId}/${action === 'refund' ? 'refunds' : action}`,
+      { body, cookie: finance.cookie, headers: { 'idempotency-key': key } },
+    ),
+    withId(paymentId),
+  );
+
+/** A provider whose status query answers are chosen by the test. */
+function stubbed(state: () => Promise<ProviderPaymentStatus>): PaymentRuntime {
+  return { ...env.payments, provider: { ...env.payments.provider, fetchStatus: state } };
+}
+
+describe('placement and retry (S6.1, S6.3)', () => {
+  it('creates a test payment for the stored total and returns an own-origin redirect', async () => {
+    const placed = await place();
+    expect(placed.url).toBe(`${ORIGIN}/odenis/sandbox/${placed.payment.id}`);
+    expect(placed.payment).toMatchObject({
+      status: 'pending',
+      amountMinor: total(),
+      isTest: true,
+      providerRef: `sbx_${placed.payment.id}`,
+    });
+    expect((await orderOf(placed)).paymentStatus).toBe('pending');
+  });
+
+  it('never returns a redirect outside the adapter allowlist (SEC-21)', async () => {
+    const placed = await place();
+    const rogue: PaymentRuntime = {
+      ...env.payments,
+      provider: {
+        ...env.payments.provider,
+        createPayment: async () => ({ providerRef: 'x', redirectUrl: 'https://evil.example/p' }),
+      },
+    };
+    expect(await startPayment(db(), rogue, placed.order.id, now(), silent)).toBeNull();
+  });
+
+  it('keeps the order after a decline and retries into one new attempt per key', async () => {
+    const placed = await place();
+    expect((await decide(placed, 'decline')).status).toBe(200);
+    expect(await orderOf(placed)).toMatchObject({
+      status: 'pending_payment',
+      paymentStatus: 'failed',
+    });
+    const key = crypto.randomUUID();
+    const first = await retry(placed, key);
+    expect(first.status).toBe(200);
+    const again = await retry(placed, key);
+    expect(await again.json()).toEqual(await first.json());
+    expect((await attempts(placed.order.id)).map((p) => p.status)).toEqual(['failed', 'pending']);
+    expect((await orderOf(placed)).paymentStatus).toBe('pending');
+  });
+
+  it('refuses a retry without access and after confirmation', async () => {
+    const placed = await place();
+    expect((await retry(placed, crypto.randomUUID(), '')).status).toBe(404);
+    expect((await decide(placed, 'approve', '')).status).toBe(404);
+    await decide(placed, 'approve');
+    expect((await retry(placed)).status).toBe(409);
+    expect((await decide(placed, 'decline')).status).toBe(409);
+  });
+});
+
+describe('webhook (SEC-70, SEC-71)', () => {
+  it('confirms the order, sells the stock and converts the cart, once', async () => {
+    const before = await stockOf(env, item.itemId);
+    const placed = await place();
+    const delivery = signed(placed, 'paid', { eventId: `evt-${placed.payment.id}` });
+    expect((await send(delivery)).status).toBe(200);
+    expect((await send(delivery)).status).toBe(200);
+    expect(await orderOf(placed)).toMatchObject({ status: 'confirmed', paymentStatus: 'paid' });
+    expect(await outcomes(placed.payment.id)).toEqual(['applied']);
+    expect(await stockOf(env, item.itemId)).toEqual({
+      onHand: before.onHand - 1,
+      reserved: before.reserved,
+    });
+    const [held] = await db()
+      .select()
+      .from(stockReservations)
+      .where(eq(stockReservations.orderId, placed.order.id));
+    expect(held!.status).toBe('converted');
+    const [cart] = await db().select().from(carts).where(eq(carts.id, placed.order.cartId!));
+    expect(cart).toMatchObject({ status: 'converted', convertedOrderId: placed.order.id });
+  });
+
+  it('rejects a bad signature, a stale timestamp and a foreign provider without writing', async () => {
+    const placed = await place();
+    const forged = signed(placed, 'paid');
+    forged.rawBody[forged.rawBody.length - 2]! ^= 1;
+    const old = signed(placed, 'paid', { signedAt: new Date(now().getTime() - 6 * 60_000) });
+    for (const delivery of [forged, old]) {
+      const res = await send(delivery);
+      expect(res.status).toBe(401);
+      expect(((await res.json()) as { detail: string }).detail).toBe('');
+    }
+    expect((await send(signed(placed, 'paid'), 'acme')).status).toBe(404);
+    expect(await outcomes(placed.payment.id)).toEqual([]);
+    expect((await orderOf(placed)).status).toBe('pending_payment');
+  });
+
+  it('ignores a failure that arrives after the success', async () => {
+    const placed = await place();
+    await send(signed(placed, 'paid'));
+    await send(signed(placed, 'failed'));
+    expect(await outcomes(placed.payment.id)).toEqual(['applied', 'duplicate_state']);
+    expect((await paymentOf(placed.payment.id)).status).toBe('paid');
+  });
+
+  it('still applies a success that is older than an earlier failure', async () => {
+    const placed = await place();
+    await send(signed(placed, 'failed'));
+    await send(signed(placed, 'paid', { occurredAt: new Date(now().getTime() - 1000) }));
+    expect((await paymentOf(placed.payment.id)).status).toBe('paid');
+    expect((await orderOf(placed)).status).toBe('confirmed');
+  });
+
+  it('records an unknown payment and changes nothing', async () => {
+    const delivery = sandbox().sign(
+      { providerRef: 'nobody', status: 'paid', amountMinor: 1, occurredAt: now() },
+      now(),
+    );
+    expect((await send(delivery)).status).toBe(200);
+    const rows = await db()
+      .select()
+      .from(paymentEvents)
+      .where(eq(paymentEvents.outcome, 'unknown_payment'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.paymentId).toBeNull();
+  });
+
+  it('never marks a wrong amount paid, and staff resolve it with an audit row (SEC-50)', async () => {
+    const placed = await place();
+    await send(signed(placed, 'paid', { amountMinor: placed.payment.amountMinor - 1 }));
+    expect((await paymentOf(placed.payment.id)).status).toBe('failed_verification');
+    expect((await orderOf(placed)).status).toBe('pending_payment');
+    expect(await outcomes(placed.payment.id)).toEqual(['amount_mismatch']);
+    expect((await retry(placed)).status).toBe(409);
+    await send(signed(placed, 'paid'));
+    expect((await paymentOf(placed.payment.id)).status).toBe('failed_verification');
+
+    const res = await admin('resolve', placed.payment.id, { to: 'paid', reason: 'bank statement' });
+    expect(res.status).toBe(200);
+    expect((await orderOf(placed)).status).toBe('confirmed');
+    const rows = await db().select().from(auditLog).where(eq(auditLog.entityId, placed.payment.id));
+    expect(rows.map((a) => a.action)).toEqual(
+      expect.arrayContaining(['payments.failed_verification', 'payments.resolve']),
+    );
+  });
+});
+
+describe('expiry, late success and reconcile (ADR-017, SEC-72, SEC-74)', () => {
+  const later = () => new Date(now().getTime() + 2 * 60 * 60 * 1000);
+  const paidStatus = (placed: Placed): ProviderPaymentStatus => ({
+    status: 'paid',
+    amountMinor: placed.payment.amountMinor,
+    currency: 'AZN',
+  });
+
+  it('records money for an expired order and flags it without confirming', async () => {
+    const placed = await place();
+    await expireOrders(db(), later(), silent);
+    expect((await paymentOf(placed.payment.id)).status).toBe('expired');
+    const stock = await stockOf(env, item.itemId);
+    await send(signed(placed, 'paid'));
+    expect(await orderOf(placed)).toMatchObject({
+      status: 'expired',
+      paymentStatus: 'paid',
+      reviewReason: 'late_payment',
+    });
+    expect(await outcomes(placed.payment.id)).toEqual(['late_success']);
+    expect(await stockOf(env, item.itemId)).toEqual(stock);
+
+    const res = await admin('refund', placed.payment.id, {
+      amountMinor: placed.payment.amountMinor,
+      reason: 'late',
+    });
+    expect(res.status).toBe(201);
+    expect((await orderOf(placed)).reviewResolvedAt).not.toBeNull();
+  });
+
+  it('asks the provider before expiring and confirms a paid order', async () => {
+    const placed = await place();
+    const paid = stubbed(async () => paidStatus(placed));
+    await expireOrders(db(), later(), silent, async (id) => {
+      if (id === placed.order.id) await reconcileOrder(db(), paid, id, now(), silent);
+    });
+    expect((await orderOf(placed)).status).toBe('confirmed');
+  });
+
+  it('expires as before when the status query fails', async () => {
+    const placed = await place();
+    const down = stubbed(() => Promise.reject(new Error('down')));
+    await expireOrders(db(), later(), silent, (id) =>
+      reconcileOrder(db(), down, id, now(), silent),
+    );
+    expect((await orderOf(placed)).status).toBe('expired');
+  });
+
+  it('reconciles only attempts older than 15 minutes, and a manual run is audited', async () => {
+    const placed = await place();
+    let calls = 0;
+    const paid = stubbed(async () => {
+      calls += 1;
+      return paidStatus(placed);
+    });
+    await reconcileDue(db(), paid, new Date(now().getTime() + 60_000), silent);
+    expect(calls).toBe(0);
+    await reconcileDue(db(), paid, new Date(now().getTime() + 16 * 60_000), silent);
+    expect((await orderOf(placed)).status).toBe('confirmed');
+
+    const other = await place();
+    const res = await admin('reconcile', other.payment.id, {});
+    expect(await res.json()).toMatchObject({ result: 'pending', status: 'pending' });
+    const rows = await db().select().from(auditLog).where(eq(auditLog.entityId, other.payment.id));
+    expect(rows.map((r) => r.action)).toContain('payments.reconciled');
+  });
+});
+
+describe('refunds (SEC-42, SEC-75)', () => {
+  async function paid() {
+    const placed = await place();
+    await send(signed(placed, 'paid'));
+    return placed;
+  }
+
+  it('caps refunds at the captured amount and replays a key once', async () => {
+    const placed = await paid();
+    const key = crypto.randomUUID();
+    const body = { amountMinor: 100, reason: 'damaged' };
+    const first = await admin('refund', placed.payment.id, body, key);
+    const replay = await admin('refund', placed.payment.id, body, key);
+    expect(first.status).toBe(201);
+    expect(await replay.json()).toEqual(await first.json());
+    expect(await paymentOf(placed.payment.id)).toMatchObject({
+      status: 'partially_refunded',
+      refundedMinor: 100,
+    });
+    const over = { amountMinor: total() - 99, reason: 'too much' };
+    expect((await admin('refund', placed.payment.id, over)).status).toBe(422);
+    const rest = { amountMinor: total() - 100, reason: 'rest' };
+    expect((await admin('refund', placed.payment.id, rest)).status).toBe(201);
+    expect((await paymentOf(placed.payment.id)).status).toBe('refunded');
+    expect((await orderOf(placed)).paymentStatus).toBe('refunded');
+  });
+
+  it('reserves the full amount while the provider is silent, then releases it on failure', async () => {
+    const placed = await paid();
+    const key = crypto.randomUUID();
+    const body = { amountMinor: total(), reason: 'all' };
+    const provider = env.payments.provider as { refund?: PaymentProvider['refund'] };
+    const refund = provider.refund!;
+    try {
+      provider.refund = () => Promise.reject(new Error('down'));
+      const first = await admin('refund', placed.payment.id, body, key);
+      expect(await first.json()).toMatchObject({ status: 'pending' });
+      expect(await paymentOf(placed.payment.id)).toMatchObject({
+        status: 'paid',
+        refundedMinor: total(),
+      });
+      const more = { amountMinor: 1, reason: 'x' };
+      expect((await admin('refund', placed.payment.id, more)).status).toBe(422);
+      provider.refund = async () => ({ status: 'failed' });
+      const second = await admin('refund', placed.payment.id, body, key);
+      expect(await second.json()).toMatchObject({ status: 'failed' });
+      expect((await paymentOf(placed.payment.id)).refundedMinor).toBe(0);
+    } finally {
+      provider.refund = refund;
+    }
+    const rows = await db().select().from(refunds).where(eq(refunds.paymentId, placed.payment.id));
+    expect(rows).toHaveLength(1);
+  });
+
+  it('does not count the event of an already confirmed refund twice', async () => {
+    const placed = await paid();
+    await admin('refund', placed.payment.id, { amountMinor: 100, reason: 'damaged' });
+    const [row] = await db().select().from(refunds).where(eq(refunds.paymentId, placed.payment.id));
+    const event = (refundRef?: string) =>
+      sandbox().sign(
+        {
+          providerRef: `sbx_${placed.payment.id}`,
+          status: 'refunded',
+          amountMinor: 100,
+          occurredAt: now(),
+          ...(refundRef ? { refundRef } : {}),
+        },
+        now(),
+      );
+    await send(event(row!.providerRef!));
+    await send(event());
+    expect((await paymentOf(placed.payment.id)).refundedMinor).toBe(100);
+    await send(event('made-at-provider'));
+    expect((await paymentOf(placed.payment.id)).refundedMinor).toBe(200);
+  });
+
+  const refundEvent = (placed: Placed, refundRef: string) =>
+    sandbox().sign(
+      {
+        providerRef: `sbx_${placed.payment.id}`,
+        status: 'refunded',
+        amountMinor: 100,
+        occurredAt: now(),
+        refundRef,
+      },
+      now(),
+    );
+
+  it('counts an external refund once, even under a second event id', async () => {
+    const placed = await paid();
+    await send(refundEvent(placed, 'ext-1'));
+    await send(refundEvent(placed, 'ext-1'));
+    expect((await paymentOf(placed.payment.id)).refundedMinor).toBe(100);
+    expect(await outcomes(placed.payment.id)).toEqual(['applied', 'applied', 'duplicate_state']);
+  });
+
+  it('keeps a refund event that overtook its paid event and applies it later', async () => {
+    const placed = await place();
+    await send(refundEvent(placed, 'early-1'));
+    expect(await outcomes(placed.payment.id)).toEqual([null]);
+    await send(signed(placed, 'paid'));
+    await retryEvents(db(), new Date(now().getTime() + 2 * 60_000), silent);
+    expect(await paymentOf(placed.payment.id)).toMatchObject({
+      status: 'partially_refunded',
+      refundedMinor: 100,
+    });
+  });
+
+  it('records a new status event after one was closed as error', async () => {
+    const placed = await place();
+    const amount = placed.payment.amountMinor;
+    const providerRef = `sbx_${placed.payment.id}`;
+    const eventId = `status:${sha256(`${providerRef}|paid|${amount}|AZN`).toString('hex')}`;
+    const id = await recordEvent(
+      db(),
+      'sandbox',
+      {
+        eventId,
+        providerRef,
+        status: 'paid',
+        amountMinor: amount,
+        currency: 'AZN',
+        occurredAt: now(),
+      },
+      'status_query',
+      now(),
+    );
+    await db()
+      .update(paymentEvents)
+      .set({ processedAt: now(), outcome: 'error' })
+      .where(eq(paymentEvents.id, id!));
+    const paidAtProvider: PaymentRuntime = {
+      ...env.payments,
+      provider: {
+        ...env.payments.provider,
+        fetchStatus: async () => ({ status: 'paid', amountMinor: amount, currency: 'AZN' }),
+      },
+    };
+    await reconcileOrder(db(), paidAtProvider, placed.order.id, now(), silent);
+    expect((await paymentOf(placed.payment.id)).status).toBe('paid');
+  });
+
+  it('lets the buyer of a paid cart start a new one with the same cookie', async () => {
+    const placed = await paid();
+    await cartWith(env, item.variantId, 1, placed.cookie);
+  });
+
+  it('requires a fresh step-up', async () => {
+    const placed = await paid();
+    env.c.env.clock.advance(11 * 60_000);
+    const res = await admin('refund', placed.payment.id, { amountMinor: 1, reason: 'late' });
+    expect(res.status).toBe(401);
+    expect((await paymentOf(placed.payment.id)).refundedMinor).toBe(0);
+  });
+});
+
+describe('environment guards (SEC-05, SEC-76)', () => {
+  const config = {
+    APP_ORIGIN: ORIGIN,
+    PAYMENT_PROVIDER: 'sandbox',
+    SANDBOX_WEBHOOK_SECRET: 'ab'.repeat(32),
+  };
+
+  it('refuses the sandbox in production and any unknown provider', () => {
+    expect(() => createPaymentRuntime({ ...config, APP_ENV: 'production' })).toThrow();
+    expect(() =>
+      createPaymentRuntime({ ...config, APP_ENV: 'test', PAYMENT_PROVIDER: 'acme' }),
+    ).toThrow();
+  });
+
+  it('answers 404 on sandbox surfaces when the sandbox is not the provider', async () => {
+    const { provider, appOrigin } = testPayments();
+    const routes = createPaymentRoutes({
+      deps: env.c.env.deps,
+      payments: { provider: { ...provider, id: 'acme' }, appOrigin },
+    });
+    const placed = await place();
+    expect((await send(signed(placed, 'paid'), 'sandbox', routes)).status).toBe(404);
+    const res = await routes.sandboxView(
+      shopRequest(`/api/v1/payments/sandbox/${placed.payment.id}`, { cookie: placed.cookie }),
+      { params: Promise.resolve({ paymentId: placed.payment.id }) },
+    );
+    expect(res.status).toBe(404);
+  });
+});

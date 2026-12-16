@@ -5,6 +5,7 @@ export {
   authorizedOrder,
   issueCheckoutAccess,
 } from './access';
+export { confirmPaidOrder } from './confirm';
 export { recordStatusEvent, transitionOrder, type StatusActor } from './events';
 export { expireOrders } from './expiry';
 export { createOrderRoutes, STATUS_LIMIT, type OrderRouteOptions } from './routes';

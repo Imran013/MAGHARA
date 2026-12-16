@@ -35,6 +35,6 @@ export type CheckoutOrderBody = z.output<typeof checkoutOrderBody>;
 export interface PlacedOrder {
   readonly orderNumber: string;
   readonly total: PublicMoney;
-  /** `null` until online payment exists (M6). */
+  /** `null` when the provider could not be reached; the buyer retries the payment. */
   readonly paymentRedirectUrl: string | null;
 }

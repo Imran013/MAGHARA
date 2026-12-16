@@ -327,7 +327,7 @@ Ledger invariants (verified nightly and in restore drills, not constraint-enforc
 | last_event_at | timestamptz NULL | provider `occurred_at` of the last applied event (stale-event guard) |
 | initiated_at / completed_at | timestamptz | `completed_at` set on terminal states |
 Constraints that carry invariant 4 (`paid` only after verification):
-`payments_paid_requires_verification_ck CHECK (status NOT IN ('paid','partially_refunded','refunded') OR (paid_at IS NOT NULL AND verified_amount_minor = amount_minor))` and `CHECK (status <> 'partially_refunded' OR (refunded_minor > 0 AND refunded_minor < amount_minor))`, `CHECK (status <> 'refunded' OR refunded_minor = amount_minor)`.
+`payments_paid_requires_verification_ck CHECK (status NOT IN ('paid','partially_refunded','refunded') OR (paid_at IS NOT NULL AND verified_amount_minor = amount_minor))` and `CHECK (status <> 'partially_refunded' OR refunded_minor > 0)` (MG-176, 0019/0020: a pending refund reserves capacity, so it may equal `amount_minor`; the upper bound is `refunded_minor <= amount_minor`), `CHECK (status <> 'refunded' OR refunded_minor = amount_minor)`.
 At most one **open** attempt per order: partial unique `payments_one_open_per_order_uq ON (order_id) WHERE status IN ('initiated','pending')`. Status transitions guarded by trigger (§12). Cash-on-delivery rows use `provider='cash_on_delivery'`, `method='cash_on_delivery'`, `status` `pending` until staff records collection (`paid`, `verified_amount_minor` = staff-entered amount, audited).
 
 **`payment_events`** (M6) — webhook / status-query inbox.
@@ -351,6 +351,8 @@ At most one **open** attempt per order: partial unique `payments_one_open_per_or
 - Out-of-order (`paid` arrives before `pending`): allowed transitions include `initiated → paid` (§12). `refunded` events for amounts exceeding `amount_minor − refunded_minor` ⇒ `amount_mismatch`.
 
 **`refunds`** (M6) — `payment_id → payments RESTRICT`, `order_id → orders RESTRICT`, `amount_minor money_minor CHECK (> 0)`, `reason text NOT NULL ≤ 300`, `mode text CHECK IN ('provider','manual')`, `status text CHECK IN ('pending','succeeded','failed') DEFAULT 'pending'`, `staff_user_id → staff_users RESTRICT NOT NULL`, `provider_ref text NULL`, `idempotency_key uuid NOT NULL UNIQUE` (from the API header), `created_at`, `completed_at NULL`. Capacity is reserved atomically at creation: `UPDATE payments SET refunded_minor = refunded_minor + :a WHERE id=:p AND status IN ('paid','partially_refunded') AND refunded_minor + :a <= amount_minor RETURNING …` (0 rows ⇒ 422); on `failed` the amount is returned the same way. A `pending` provider refund therefore blocks double refunding.
+
+**Implementation notes (MG-176, migrations 0017-0020; M6).** `payment_events` UPDATE is frozen by trigger except `processed_at`, `outcome`, `attempts`, `last_error` (also column-level grant for `mg_app`; `scripts/db/grants.sql` repeats it because its blanket grant would restore table DML). `status_transitions` needed no new rows. `refunds_completed_idx` is left to M10. Rollout: `db:migrate`, then `db:grants`, then the app. Rollback: redeploy the previous app (new tables stay unused); forward-fix only.
 
 ## 10. Cart (M5)
 

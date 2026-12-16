@@ -17,3 +17,4 @@ export {
 } from './catalog-product-routes';
 export { createAdminDeliveryRoutes, type AdminDeliveryRouteOptions } from './delivery-routes';
 export { createAdminOrderRoutes, type AdminOrderRouteOptions } from './order-routes';
+export { createAdminPaymentRoutes, type AdminPaymentRouteOptions } from './payment-routes';

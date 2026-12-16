@@ -4,6 +4,7 @@ import { getConfig } from '../config';
 import { getDb } from '../context';
 import { createLogger } from '../http';
 import { expireOrders } from '../orders';
+import { getPaymentRuntime, reconcileDue, reconcileOrder } from '../payments';
 
 const EXPIRY_EVERY_MS = 60_000;
 let started = false;
@@ -25,8 +26,12 @@ export function startJobs(): void {
     void getDb()
       .then(async (db) => {
         // One job failing must not stop the other.
+        const payments = getPaymentRuntime();
         const results = await Promise.allSettled([
-          expireOrders(db, new Date(), logger),
+          expireOrders(db, new Date(), logger, (orderId) =>
+            reconcileOrder(db, payments, orderId, new Date(), logger),
+          ),
+          reconcileDue(db, payments, new Date(), logger),
           purgeExpiredGuestCarts(db, new Date()),
         ]);
         for (const r of results) if (r.status === 'rejected') failed(r.reason);

@@ -174,3 +174,14 @@ Deviations from and refinements of the rows above:
 
 ## 6. Change policy
 Additive changes are free; breaking changes need `/api/v2` for that resource group plus `Deprecation`/`Sunset` headers. CI runs a breaking-change diff of `openapi.json` against `main`.
+
+### 5.8 Payment notes (MG-177, S6.1-S6.5)
+Deviations from and refinements of the rows above and of `overview.md` §5-6:
+- `POST /checkout/orders` returns `paymentRedirectUrl`, or `null` when the provider did not answer (the order stays payable by retry). `POST /orders/{orderNumber}/payments` body `{}` (+ `Idempotency-Key`) → `200 { paymentRedirectUrl }`; `409 conflict` for a non-`pending_payment` order or a `failed_verification` attempt; `503` when the provider did not answer. A replayed key never creates a second attempt.
+- A `failed`/`cancelled` payment does **not** release the reservation (overview §5 says it does): the order stays `pending_payment` until its TTL so the buyer can retry. Retry does not extend the TTL.
+- `ProviderEvent` adds `currency`, `paymentId?` and `refundRef?`; `verifyWebhook` receives `now`. A refund event without `refundRef` that matches no pending refund changes nothing (outcome `error`, alert). A `paid` event is never dropped as `stale`.
+- Webhook: `200 {}`; bad signature or stale timestamp `401` with empty `detail`; a provider other than the configured one `404`.
+- Sandbox (404 unless it is the configured provider): `GET /payments/sandbox/{paymentId}` → `{ orderNumber, status, amount }`; `POST` the same path `{ decision: approve|decline|cancel|timeout }` → `{ orderNumber }`. Both need order access; a finished payment → `409`. Decisions run synchronously (no job queue exists).
+- `POST /admin/payments/{id}/reconcile` body `{}` needs `payments.refund` (it changes state) → `{ paymentId, status, result }`. Refunds: `{ amountMinor, reason }` + `Idempotency-Key` → `201` refund; `pending` means the provider has not confirmed, and repeating the same request asks it again. Resolve: `{ to, reason }` → `{ paymentId, status }`. `GET /admin/orders/{id}/payments` → `{ items }` with events (no payloads) and refunds.
+- Status queries confirm payments only, not refunds. The jobs are in-process timers (no pg-boss).
+- A refund event that arrives before the capture is retried by the job; after 5 attempts it closes as `error` with an alert. A `refundRef` already applied is `duplicate_state`.

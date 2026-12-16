@@ -11,8 +11,10 @@ import type { DbHandle } from '@/db/driver';
 import { createCartRoutes } from '@/server/cart';
 import { createCheckoutRoutes } from '@/server/checkout';
 import { createOrderRoutes } from '@/server/orders';
+import { createPaymentRoutes, createPaymentRuntime, type PaymentRuntime } from '@/server/payments';
 import { createAdminCatalogTaxonomyRoutes } from '@/server/admin-api';
 import { createCustomerEnv } from '../../helpers/customer';
+import { ORIGIN } from '../../helpers/http';
 import { createStaffEnv, signedIn } from '../../helpers/staff';
 import { deliverySeed } from '@/db/seed/delivery';
 import { added, createCartEnv, shopRequest, type CartEnv } from '../cart/helpers';
@@ -21,7 +23,18 @@ export type CheckoutEnv = CartEnv & {
   checkout: ReturnType<typeof createCheckoutRoutes>;
   orderRoutes: ReturnType<typeof createOrderRoutes>;
   courierId: string;
+  payments: PaymentRuntime;
+  paymentRoutes: ReturnType<typeof createPaymentRoutes>;
 };
+
+/** The sandbox adapter on the test origin. */
+export const testPayments = () =>
+  createPaymentRuntime({
+    APP_ENV: 'test',
+    APP_ORIGIN: ORIGIN,
+    PAYMENT_PROVIDER: 'sandbox',
+    SANDBOX_WEBHOOK_SECRET: 'ab'.repeat(32),
+  });
 
 /** A cart environment on an existing database (real PostgreSQL), mirroring `createCartEnv`. */
 async function cartEnvOn(handle: DbHandle): Promise<CartEnv> {
@@ -55,9 +68,12 @@ export async function createCheckoutEnv(handle?: DbHandle): Promise<CheckoutEnv>
     .update(deliveryRates)
     .set({ priceMinor: 700 })
     .where(eq(deliveryRates.methodId, courier!.id));
+  const payments = testPayments();
   return {
     ...env,
-    checkout: createCheckoutRoutes({ deps: env.c.env.deps, isTest: () => true }),
+    payments,
+    paymentRoutes: createPaymentRoutes({ deps: env.c.env.deps, payments }),
+    checkout: createCheckoutRoutes({ deps: env.c.env.deps, payments }),
     orderRoutes: createOrderRoutes({ deps: env.c.env.deps }),
     courierId: courier!.id,
   };

@@ -120,6 +120,41 @@
       "when": 1797408580591,
       "tag": "0016_inventory_index_movement_links",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797424820663,
+      "tag": "0017_payments_create_events_refunds",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797424821515,
+      "tag": "0018_payments_events_guard_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797425301741,
+      "tag": "0019_payments_relax_partial_refund_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797425302536,
+      "tag": "0020_payments_validate_partial_refund_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797427041242,
+      "tag": "0021_payments_refunds_revoke_delete",
+      "breakpoints": true
     }
   ]
 }

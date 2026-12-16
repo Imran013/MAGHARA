@@ -492,7 +492,16 @@ describe('upgrade of an already migrated database', () => {
       writeFileSync(journalPath, full);
       const upgraded = await runMigrations(db, { dir });
       expect(upgraded.alreadyApplied).toBe(14);
-      expect(upgraded.applied.map((t) => t.slice(0, 4))).toEqual(['0014', '0015', '0016']);
+      expect(upgraded.applied.map((t) => t.slice(0, 4))).toEqual([
+        '0014',
+        '0015',
+        '0016',
+        '0017',
+        '0018',
+        '0019',
+        '0020',
+        '0021',
+      ]);
       expect((await runMigrations(db, { dir })).applied).toEqual([]);
       const [kept] = await sqlRows(db, 'SELECT count(*)::int AS n FROM inventory_movements');
       expect(kept?.n).toBe(1);

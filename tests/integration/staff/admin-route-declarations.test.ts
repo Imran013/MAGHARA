@@ -310,6 +310,16 @@ describe('admin API route declarations (SEC-43)', () => {
         'POST',
         () => env.orders.shipmentTransition as never,
       ];
+      const payments: Record<string, string> = {
+        orderPayments: 'GET',
+        reconcile: 'POST',
+        refund: 'POST',
+        resolve: 'POST',
+      };
+      expect(Object.keys(env.payments).sort()).toEqual(Object.keys(payments).sort());
+      for (const [name, method] of Object.entries(payments)) {
+        HANDLERS[`payments.${name}`] = [method, () => (env.payments as never)[name]];
+      }
       const media: Record<string, string> = {
         mediaUpload: 'POST',
         mediaGet: 'GET',

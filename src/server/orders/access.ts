@@ -31,7 +31,13 @@ async function customerIdOf(db: Db, cookieHeader: string | null, now: Date) {
   }
 }
 
-async function holdsToken(db: Db, orderId: string, cookieHeader: string | null, now: Date) {
+async function holdsToken(
+  db: Db,
+  orderId: string,
+  cookieHeader: string | null,
+  now: Date,
+  origin?: 'checkout',
+) {
   const token = readCookie(cookieHeader, ORDER_ACCESS_COOKIE);
   if (token === undefined) return false;
   const [held] = await db
@@ -43,6 +49,7 @@ async function holdsToken(db: Db, orderId: string, cookieHeader: string | null, 
         eq(orderAccessTokens.orderId, orderId),
         gt(orderAccessTokens.expiresAt, now),
         isNull(orderAccessTokens.revokedAt),
+        origin ? eq(orderAccessTokens.origin, origin) : undefined,
       ),
     );
   return held !== undefined;
@@ -57,12 +64,14 @@ export async function authorizedOrder(
   orderNumber: string,
   cookieHeader: string | null,
   now: Date,
+  /** Restricts the accepted token origin (payment retry: `checkout`). */
+  tokenOrigin?: 'checkout',
 ) {
   const [order] = await db.select().from(orders).where(eq(orders.number, orderNumber));
   if (order) {
     const customerId = await customerIdOf(db, cookieHeader, now);
     if (customerId !== undefined && order.customerId === customerId) return order;
-    if (await holdsToken(db, order.id, cookieHeader, now)) return order;
+    if (await holdsToken(db, order.id, cookieHeader, now, tokenOrigin)) return order;
   }
   throw new AppError('not-found', 'Not found.');
 }

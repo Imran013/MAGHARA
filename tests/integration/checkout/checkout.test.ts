@@ -74,7 +74,7 @@ describe('order placement (S5.3, S5.5)', () => {
     expect(body).toEqual({
       orderNumber: expect.stringMatching(/^MG-2026-\d{6}$/),
       total: { amountMinor: total(2), currency: 'AZN' },
-      paymentRedirectUrl: null,
+      paymentRedirectUrl: expect.stringMatching(/\/odenis\/sandbox\/[0-9a-f-]{36}$/),
     });
 
     const cookie = res.headers.get('set-cookie') ?? '';
@@ -88,7 +88,7 @@ describe('order placement (S5.3, S5.5)', () => {
     const order = await orderByNumber(env, body.orderNumber);
     expect(order).toMatchObject({
       status: 'pending_payment',
-      paymentStatus: 'initiated',
+      paymentStatus: 'pending',
       subtotalMinor: item.priceMinor * 2,
       deliveryMinor: DELIVERY,
       totalMinor: total(2),
@@ -117,6 +117,7 @@ describe('order placement (S5.3, S5.5)', () => {
     expect(events.map((e) => `${e.kind}:${e.toStatus}`).sort()).toEqual([
       'order:pending_payment',
       'payment:initiated',
+      'payment:pending',
     ]);
   });
 
@@ -373,7 +374,7 @@ describe('order access (VC-M5-07)', () => {
     expect(await ok.json()).toEqual({
       orderNumber: mine.orderNumber,
       status: 'pending_payment',
-      paymentStatus: 'initiated',
+      paymentStatus: 'pending',
       deliveryStatus: 'not_started',
       total: { amountMinor: total(), currency: 'AZN' },
     });

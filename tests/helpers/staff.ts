@@ -13,6 +13,7 @@ import {
   createAdminInventoryRoutes,
   createAdminMediaRoutes,
   createAdminOrderRoutes,
+  createAdminPaymentRoutes,
   createAdminStaffRoutes,
 } from '@/server/admin-api';
 import { createAdminDiscoveryRoutes } from '@/lib/discovery';
@@ -23,7 +24,8 @@ import { defineRoute, json, type RouteDeps } from '@/server/http';
 import { hashPassword, totpCodeAt, type StaffAuthConfig } from '@/server/staff';
 import { decryptTotpSecret } from '@/server/staff';
 import { createMigratedDb } from '../integration/db/helpers';
-import { ADMIN_ORIGIN, makeDeps } from './http';
+import { createPaymentRuntime } from '@/server/payments';
+import { ADMIN_ORIGIN, makeDeps, ORIGIN } from './http';
 
 export const TEST_PASSWORD = 'correct horse battery staple';
 export const TOTP_KEY_BYTES = Uint8Array.from({ length: 32 }, (_, i) => i + 1);
@@ -93,6 +95,8 @@ export interface StaffEnv {
   delivery: ReturnType<typeof createAdminDeliveryRoutes>;
   /** Admin order routes (shipment transitions, S5.6). */
   orders: ReturnType<typeof createAdminOrderRoutes>;
+  /** Payment administration routes (S6.5). */
+  payments: ReturnType<typeof createAdminPaymentRoutes>;
   /** Media routes (upload, get, alt, delete); files go to a temp directory. */
   media: ReturnType<typeof createAdminMediaRoutes>;
   /** Directory the media routes write to. */
@@ -142,6 +146,15 @@ export async function createStaffEnv(
   const delivery = createAdminDeliveryRoutes({ deps: made.deps });
   const mediaRoot = await mkdtemp(join(tmpdir(), 'mg-media-'));
   const orders = createAdminOrderRoutes({ deps: made.deps });
+  const payments = createAdminPaymentRoutes({
+    deps: made.deps,
+    payments: createPaymentRuntime({
+      APP_ENV: 'test',
+      APP_ORIGIN: ORIGIN,
+      PAYMENT_PROVIDER: 'sandbox',
+      SANDBOX_WEBHOOK_SECRET: 'ab'.repeat(32),
+    }),
+  });
   const media = createAdminMediaRoutes({ deps: made.deps, mediaRoot });
   const guarded = defineRoute({
     route: '/api/v1/admin/test/guarded',
@@ -173,6 +186,7 @@ export async function createStaffEnv(
     discovery,
     delivery,
     orders,
+    payments,
     media,
     mediaRoot,
     mail,

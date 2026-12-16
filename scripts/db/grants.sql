@@ -46,6 +46,23 @@ BEGIN
   END LOOP;
 END $$;
 
+-- payment_events is mostly append-only (MG-176): no DELETE, UPDATE only of the processing columns.
+DO $$ BEGIN
+  IF to_regclass('public.payment_events') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON payment_events FROM PUBLIC';
+    EXECUTE 'REVOKE UPDATE, DELETE, TRUNCATE ON payment_events FROM mg_app';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE (processed_at, outcome, attempts, last_error) ON payment_events TO mg_app';
+  END IF;
+END $$;
+
+-- refunds are money evidence (MG-177): no DELETE.
+DO $$ BEGIN
+  IF to_regclass('public.refunds') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON refunds FROM PUBLIC';
+    EXECUTE 'REVOKE DELETE, TRUNCATE ON refunds FROM mg_app';
+  END IF;
+END $$;
+
 -- 5. pgboss (G-10, ADR-020): owned by mg_owner, no CREATE for the runtime ---------------------
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'pgboss') THEN

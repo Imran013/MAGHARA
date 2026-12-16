@@ -17,4 +17,9 @@ export const MIGRATION_MANIFEST: readonly { readonly tag: string; readonly when:
   { tag: '0014_orders_create_cart_delivery_order_tables', when: 1797408578932 },
   { tag: '0015_orders_triggers_grants_seed', when: 1797408579739 },
   { tag: '0016_inventory_index_movement_links', when: 1797408580591 },
+  { tag: '0017_payments_create_events_refunds', when: 1797424820663 },
+  { tag: '0018_payments_events_guard_grants', when: 1797424821515 },
+  { tag: '0019_payments_relax_partial_refund_check', when: 1797425301741 },
+  { tag: '0020_payments_validate_partial_refund_check', when: 1797425302536 },
+  { tag: '0021_payments_refunds_revoke_delete', when: 1797427041242 },
 ];
