@@ -54,7 +54,6 @@ export async function startPayment(
     .orderBy(desc(payments.initiatedAt));
   if (!row || row.orders.status !== 'pending_payment') return null;
   const { payments: payment, orders: order } = row;
-  const path = order.locale === 'en' ? '/en/checkout/confirmation/' : '/sifaris/tesdiq/';
   try {
     const created = await withTimeout(
       runtime.provider.createPayment({
@@ -63,7 +62,7 @@ export async function startPayment(
         amountMinor: payment.amountMinor,
         currency: 'AZN',
         description: `MAĞARA ${order.number}`,
-        returnUrl: `${runtime.appOrigin}${path}${order.number}`,
+        returnUrl: `${runtime.appOrigin}/odenis/return/${order.locale}/${order.number}`,
         callbackUrl: `${runtime.appOrigin}/api/v1/payments/webhooks/${runtime.provider.id}`,
         customer: {
           ...(order.contactEmail ? { email: order.contactEmail } : {}),
@@ -89,7 +88,10 @@ export async function startPayment(
           .where(and(eq(payments.id, payment.id), isNull(payments.providerRef)));
       }
     });
-    return created.redirectUrl;
+    // The sandbox page is ours and localized; a real provider's URL is used as given.
+    const redirect = new URL(created.redirectUrl);
+    if (runtime.sandbox && order.locale === 'en') redirect.pathname = `/en${redirect.pathname}`;
+    return redirect.href;
   } catch (error) {
     logger.error(
       { err: error, event: 'payment.create_failed', paymentId: payment.id },

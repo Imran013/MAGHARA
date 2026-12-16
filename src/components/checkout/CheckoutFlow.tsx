@@ -211,6 +211,9 @@ export function CheckoutFlow() {
       'idempotency-key': idem.current.key,
     });
     if (res.ok) {
+      const pay = res.data.paymentRedirectUrl;
+      // `replace`: Back must not return to a submitted form.
+      if (pay !== null) return window.location.replace(pay);
       router.push({
         pathname: '/sifaris/tesdiq/[orderNumber]',
         params: { orderNumber: res.data.orderNumber },
@@ -511,7 +514,7 @@ export function CheckoutFlow() {
                     {t('changeDelivery')}
                   </button>
                 </div>
-                <p className={cartStyles.muted}>{t('noPayment')}</p>
+                <p className={cartStyles.muted}>{t('payNext')}</p>
                 {restricted ? (
                   <CheckboxField
                     id="co-age"

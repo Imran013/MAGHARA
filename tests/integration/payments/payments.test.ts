@@ -1,6 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { auditLog, carts, paymentEvents, payments, refunds, stockReservations } from '@/db/schema';
+import {
+  GET as returnGet,
+  POST as returnPost,
+} from '@/app/odenis/return/[locale]/[orderNumber]/route';
 import { createAdminPaymentRoutes } from '@/server/admin-api';
 import { createLogger } from '@/server/http';
 import { expireOrders } from '@/server/orders';
@@ -544,5 +548,52 @@ describe('environment guards (SEC-05, SEC-76)', () => {
       { params: Promise.resolve({ paymentId: placed.payment.id }) },
     );
     expect(res.status).toBe(404);
+    const decided = await routes.sandboxDecide(
+      shopRequest(`/api/v1/payments/sandbox/${placed.payment.id}`, {
+        method: 'POST',
+        cookie: placed.cookie,
+        body: { decision: 'approve' },
+      }),
+      { params: Promise.resolve({ paymentId: placed.payment.id }) },
+    );
+    expect(decided.status).toBe(404);
+    expect((await paymentOf(placed.payment.id)).status).toBe(placed.payment.status);
+  });
+});
+
+describe('provider return route (SEC-73)', () => {
+  const to = (locale: string, orderNumber: string) => ({
+    params: Promise.resolve({ locale, orderNumber }),
+  });
+
+  it('answers GET and a cross-site POST with 303 and changes nothing', async () => {
+    const placed = await place();
+    const before = { order: await orderOf(placed), payments: await attempts(placed.order.id) };
+    const number = placed.order.number;
+    for (const [handler, method] of [
+      [returnGet, 'GET'],
+      [returnPost, 'POST'],
+    ] as const) {
+      const request = () =>
+        new Request(`${ORIGIN}/odenis/return/az/${number}?status=paid`, {
+          method,
+          headers: { origin: 'https://provider.example' },
+          ...(method === 'POST' ? { body: 'status=paid' } : {}),
+        });
+      const res = await handler(request(), to('az', number));
+      expect(res.status).toBe(303);
+      expect(res.headers.get('location')).toBe(`/sifaris/tesdiq/${number}`);
+      const en = await handler(request(), to('en', number));
+      expect(en.headers.get('location')).toBe(`/en/checkout/confirmation/${number}`);
+    }
+    expect({ order: await orderOf(placed), payments: await attempts(placed.order.id) }).toEqual(
+      before,
+    );
+  });
+
+  it('is 404 for an unknown locale or a malformed order number', async () => {
+    const request = new Request(`${ORIGIN}/odenis/return/x/y`);
+    expect((await returnGet(request, to('de', 'MG-2026-000001'))).status).toBe(404);
+    expect((await returnGet(request, to('az', '//evil.example'))).status).toBe(404);
   });
 });

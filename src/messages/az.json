@@ -1934,7 +1934,7 @@
     "termsRequired": "Şərtlərlə razılıq vacibdir.",
     "age": "18 yaşımın tamam olduğunu təsdiq edirəm. Çatdırılma zamanı sənəd yoxlanıla bilər.",
     "ageRequired": "Yaşınızı təsdiq edin.",
-    "noPayment": "Onlayn ödəniş hələ qoşulmayıb. Sifariş ödəniş gözləyən kimi qeydə alınacaq.",
+    "payNext": "Sifariş verdikdən sonra ödəniş səhifəsinə keçəcəksiniz.",
     "place": "Sifariş ver",
     "placing": "Sifariş göndərilir…",
     "cartChanged": "Səbət və ya qiymət dəyişib. Yenilənmiş sifarişi yoxlayıb yenidən təsdiq edin.",
@@ -1946,11 +1946,9 @@
     "rateLimited": "Çox sayda cəhd. Bir az sonra yenidən yoxlayın.",
     "failed": "Sorğu alınmadı. Bağlantını yoxlayıb yenidən cəhd edin.",
     "confirm": {
-      "title": "Sifarişiniz qeydə alındı",
       "metaTitle": "Sifariş təsdiqi",
       "number": "Sifariş nömrəsi",
       "total": "Məbləğ",
-      "awaiting": "Sifariş ödəniş gözləyir. Onlayn ödəniş hələ qoşulmayıb, ödəniş edilməyən sifarişin müddəti bitir.",
       "loading": "Sifariş yüklənir…",
       "notFoundTitle": "Sifariş tapılmadı",
       "notFound": "Bu brauzerdə həmin sifarişə baxmaq mümkün deyil.",
@@ -1963,7 +1961,71 @@
         "expired": "Müddəti bitib",
         "cancelled": "Ləğv edilib"
       },
-      "home": "Ana səhifəyə qayıt"
+      "home": "Ana səhifəyə qayıt",
+      "view": {
+        "paid": {
+          "title": "Sifarişiniz qəbul edildi",
+          "body": "Ödəniş alındı."
+        },
+        "pending": {
+          "title": "Ödəniş təsdiqi gözlənilir",
+          "body": "Təkrar ödəniş etməyin. Nəticə gələn kimi bu səhifə yenilənəcək."
+        },
+        "failed": {
+          "title": "Ödəniş alınmadı",
+          "body": "Sifarişiniz saxlanılıb. Müddəti bitməmiş yenidən cəhd edə bilərsiniz."
+        },
+        "cancelled": {
+          "title": "Ödəniş ləğv edildi",
+          "body": "Sifarişiniz saxlanılıb. Müddəti bitməmiş ödənişə qayıda bilərsiniz."
+        },
+        "unstarted": {
+          "title": "Ödəniş başlanmayıb",
+          "body": "Sifarişiniz qeydə alınıb, amma ödəniş səhifəsi açılmadı."
+        },
+        "review": {
+          "title": "Ödəniş yoxlanılır",
+          "body": "Təkrar ödəniş etməyin. Əməkdaşlarımız ödənişi yoxlamalıdır."
+        },
+        "expired": {
+          "title": "Sifarişin müddəti bitib",
+          "body": "Ödəniş vaxtında tamamlanmadı. Yeni sifariş verə bilərsiniz."
+        },
+        "orderCancelled": {
+          "title": "Sifariş ləğv edilib",
+          "body": "Bu sifariş üçün ödəniş etmək olmur."
+        }
+      },
+      "action": {
+        "failed": "Yenidən cəhd et",
+        "cancelled": "Ödənişə qayıt",
+        "unstarted": "Ödənişə keç"
+      },
+      "check": "Statusu yoxla",
+      "working": "Gözləyin…",
+      "retryFailed": "Ödəniş başladıla bilmədi. Bir az sonra yenidən cəhd edin.",
+      "rateLimited": "Çox sayda cəhd. Bir az sonra yenidən yoxlayın.",
+      "notAllowed": "Ödənişi yalnız sifarişin verildiyi brauzerdən başlatmaq olar."
+    },
+    "sandbox": {
+      "metaTitle": "Test ödənişi",
+      "banner": "TEST ÖDƏNİŞ — pul çıxılmır",
+      "title": "Ödəniş nəticəsini seçin",
+      "number": "Sifariş nömrəsi",
+      "amount": "Məbləğ",
+      "loading": "Ödəniş yüklənir…",
+      "notFoundTitle": "Ödəniş tapılmadı",
+      "notFound": "Bu brauzerdə həmin ödənişə baxmaq mümkün deyil.",
+      "failed": "Seçim göndərilmədi. Yenidən cəhd edin.",
+      "finished": "Bu ödəniş artıq tamamlanıb.",
+      "toOrder": "Sifarişə keç",
+      "sending": "Göndərilir…",
+      "decision": {
+        "approve": "Təsdiq et",
+        "decline": "Rədd et",
+        "cancel": "Ləğv et",
+        "timeout": "Cavabsız saxla"
+      }
     }
   }
 }

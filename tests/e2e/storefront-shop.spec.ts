@@ -190,6 +190,8 @@ async function audit(page: Page, name: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
+const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
+
 const PRODUCT = '/mehsul/e2e-shop-kise';
 
 async function addProduct(page: Page, path = PRODUCT, label = 'Səbətə əlavə et'): Promise<void> {
@@ -290,12 +292,17 @@ test('az: add product, gift box and custom box, edit the cart, order by courier'
 
   await page.getByLabel(/razıyam/).check();
   await page.getByRole('button', { name: 'Sifariş ver' }).click();
+  await expect(page).toHaveURL(/\/odenis\/sandbox\//);
+  await expect(page.getByText('TEST ÖDƏNİŞ — pul çıxılmır')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Təsdiq et' })).toBeVisible();
+  await audit(page, 'sandbox');
+  await page.getByRole('button', { name: 'Təsdiq et' }).press('Enter');
   await expect(page).toHaveURL(/\/sifaris\/tesdiq\/[A-Z]+-\d{4}-\d{6}$/);
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Sifarişiniz qeydə alındı' }),
-  ).toBeFocused();
-  await expect(page.getByText('Ödəniş gözlənilir', { exact: true })).toBeVisible();
-  await audit(page, 'confirmation');
+  await expect(title(page, 'Sifarişiniz qəbul edildi')).toBeFocused();
+  await expect(page.getByRole('banner').getByRole('link', { name: /^Səbət/ })).toHaveAccessibleName(
+    'Səbət',
+  );
+  await audit(page, 'paid');
 });
 
 test('en: order with pickup', async ({ page }) => {
@@ -319,9 +326,18 @@ test('en: order with pickup', async ({ page }) => {
   await page.getByLabel(/I accept/).check();
   await audit(page, 'en-review');
   await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page).toHaveURL(/\/en\/odenis\/sandbox\//);
+  await expect(page.getByText('TEST PAYMENT — no money is taken')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve' })).toBeVisible();
+  await audit(page, 'en-sandbox');
+  await page.getByRole('button', { name: 'Decline' }).click();
   await expect(page).toHaveURL(/\/en\/checkout\/confirmation\//);
-  await expect(page.getByText('Awaiting payment', { exact: true })).toBeVisible();
-  await audit(page, 'en-confirmation');
+  await expect(title(page, 'Payment failed')).toBeFocused();
+  await audit(page, 'en-failed');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Approve' }).click();
+  await expect(title(page, 'Your order is confirmed')).toBeFocused();
+  await audit(page, 'en-paid');
 });
 
 test('409 and 422 answers, stock problems and load failures are explained', async ({ page }) => {
@@ -463,7 +479,7 @@ test('real 409 cart-changed, then a lost response is retried with the same key',
   await page.getByRole('button', { name: 'Sifariş ver' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Sorğu alınmadı' })).toBeVisible();
   await page.getByRole('button', { name: 'Sifariş ver' }).click();
-  await expect(page).toHaveURL(/\/sifaris\/tesdiq\//);
+  await expect(page).toHaveURL(/\/odenis\/sandbox\//);
   expect(keys).toHaveLength(3);
   expect(keys[2]).toBe(keys[1]);
   expect(keys[1]).not.toBe(keys[0]);
@@ -477,17 +493,86 @@ test('adding more than the stock does not claim that none is left', async ({ pag
   await expect(note).not.toContainText('qalıq: 0', { timeout: 1000 });
 });
 
-test('the header keeps the cart count until payment (api-contracts.md §5.7)', async ({ page }) => {
-  // The server keeps the cart after placement; M6 converts it on payment.
+/** Places an order and stops on the sandbox payment page. */
+async function toSandbox(page: Page): Promise<void> {
   await addProduct(page);
   await toReview(page);
   await page.getByLabel(/razıyam/).check();
   await page.getByRole('button', { name: 'Sifariş ver' }).click();
-  // Assert on the settled page: a header that is still hydrating shows no count for a moment.
-  await expect(page.getByText('Ödəniş gözlənilir', { exact: true })).toBeVisible();
-  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('button', { name: 'Təsdiq et' })).toBeVisible();
+}
+
+test('decline, a failed retry call, retry, cancel; the cart stays until payment', async ({
+  page,
+}) => {
+  await toSandbox(page);
+  await page.getByRole('button', { name: 'Rədd et' }).click();
+  await expect(title(page, 'Ödəniş alınmadı')).toBeFocused();
+  // The server keeps the cart until payment (api-contracts.md §5.7).
   await expect(page.getByRole('banner').getByRole('link', { name: /^Səbət/ })).toHaveAccessibleName(
     /^Səbət.*1/,
-    { timeout: 3000 },
   );
+  await audit(page, 'failed');
+
+  const keys: string[] = [];
+  await page.route('**/api/v1/orders/*/payments', (route) => {
+    keys.push(route.request().headers()['idempotency-key'] ?? '');
+    return keys.length > 1 ? route.continue() : route.fulfill({ status: 503, body: '{}' });
+  });
+  const again = page.getByRole('button', { name: 'Yenidən cəhd et' });
+  await again.press('Enter');
+  await expect(page.getByRole('alert').filter({ hasText: 'başladıla bilmədi' })).toBeVisible();
+  await audit(page, 'retry-error');
+  await again.press('Enter');
+  await expect(page).toHaveURL(/\/odenis\/sandbox\//);
+  expect(keys[1]).toBe(keys[0]);
+
+  await page.getByRole('button', { name: 'Ləğv et' }).click();
+  await expect(title(page, 'Ödəniş ləğv edildi')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Ödənişə qayıt' })).toBeVisible();
+  await audit(page, 'cancelled');
+});
+
+test('timeout stays pending; other states; sandbox loading, error and not found', async ({
+  page,
+}) => {
+  await toSandbox(page);
+  const paymentUrl = page.url();
+  await page.route('**/api/v1/payments/sandbox/*', (route) => route.abort());
+  await page.goto(paymentUrl);
+  await expect(page.getByRole('alert').filter({ hasText: 'alınmadı' })).toBeVisible();
+  await audit(page, 'sandbox-load-failed');
+  await page.unroute('**/api/v1/payments/sandbox/*');
+  await page.getByRole('button', { name: 'Yenidən cəhd et' }).click();
+  await page.getByRole('button', { name: 'Cavabsız saxla' }).click();
+  await expect(title(page, 'Ödəniş təsdiqi gözlənilir')).toBeFocused();
+  await audit(page, 'pending');
+  const number = page.url().split('/').pop() ?? '';
+
+  // States the sandbox cannot produce on demand are set on the status answer.
+  for (const [name, patch, heading] of [
+    ['expired', { status: 'expired' }, 'Sifarişin müddəti bitib'],
+    ['unstarted', { paymentStatus: 'initiated' }, 'Ödəniş başlanmayıb'],
+    ['review', { paymentStatus: 'failed_verification' }, 'Ödəniş yoxlanılır'],
+    ['order-cancelled', { status: 'cancelled' }, 'Sifariş ləğv edilib'],
+  ] as const) {
+    await page.route('**/api/v1/orders/*/status', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), ...patch } });
+    });
+    await page.goto(`/sifaris/tesdiq/${number}`);
+    await expect(title(page, heading)).toBeFocused();
+    await audit(page, name);
+    await page.unroute('**/api/v1/orders/*/status');
+  }
+
+  await page.route('**/api/v1/orders/*/status', () => {});
+  await page.goto(`/sifaris/tesdiq/${number}`);
+  await expect(page.getByRole('status').filter({ hasText: 'yüklənir' })).toBeAttached();
+  await audit(page, 'status-loading');
+  await page.unroute('**/api/v1/orders/*/status');
+
+  await page.goto('/odenis/sandbox/00000000-0000-4000-8000-000000000000');
+  await expect(title(page, 'Ödəniş tapılmadı')).toBeVisible();
+  await audit(page, 'sandbox-missing');
 });

@@ -65,7 +65,11 @@ function contentLanguage(pathname: string): string {
 }
 
 const skipsLocaleRouting = (p: string) =>
-  isAdminPath(p) || p.startsWith('/_next/') || p.startsWith('/media/');
+  isAdminPath(p) ||
+  p.startsWith('/_next/') ||
+  p.startsWith('/media/') ||
+  // The provider return route handler (SEC-73) has no locale page.
+  p.startsWith('/odenis/return/');
 
 export function createProxy(origins: () => HostGateConfig, options: ProxyOptions = {}) {
   const production = options.production ?? process.env['NODE_ENV'] === 'production';

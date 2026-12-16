@@ -1934,7 +1934,7 @@
     "termsRequired": "You need to accept the terms.",
     "age": "I confirm that I am 18 or older. An ID may be checked on delivery.",
     "ageRequired": "Confirm your age.",
-    "noPayment": "Online payment is not available yet. The order will be recorded as awaiting payment.",
+    "payNext": "After placing the order you will go to the payment page.",
     "place": "Place order",
     "placing": "Sending the order…",
     "cartChanged": "Your cart or a price changed. Check the updated order and confirm again.",
@@ -1946,11 +1946,9 @@
     "rateLimited": "Too many attempts. Try again shortly.",
     "failed": "The request did not go through. Check your connection and try again.",
     "confirm": {
-      "title": "Your order is recorded",
       "metaTitle": "Order confirmation",
       "number": "Order number",
       "total": "Amount",
-      "awaiting": "The order is awaiting payment. Online payment is not available yet, and an unpaid order expires.",
       "loading": "Loading the order…",
       "notFoundTitle": "Order not found",
       "notFound": "This order cannot be viewed in this browser.",
@@ -1963,7 +1961,71 @@
         "expired": "Expired",
         "cancelled": "Cancelled"
       },
-      "home": "Back to home"
+      "home": "Back to home",
+      "view": {
+        "paid": {
+          "title": "Your order is confirmed",
+          "body": "Payment received."
+        },
+        "pending": {
+          "title": "Waiting for payment confirmation",
+          "body": "Do not pay again. This page updates when the result arrives."
+        },
+        "failed": {
+          "title": "Payment failed",
+          "body": "Your order is saved. You can try again before it expires."
+        },
+        "cancelled": {
+          "title": "Payment cancelled",
+          "body": "Your order is saved. You can return to payment before it expires."
+        },
+        "unstarted": {
+          "title": "Payment not started",
+          "body": "Your order is recorded, but the payment page did not open."
+        },
+        "review": {
+          "title": "Payment under review",
+          "body": "Do not pay again. Our staff need to check this payment."
+        },
+        "expired": {
+          "title": "The order has expired",
+          "body": "Payment was not completed in time. You can place a new order."
+        },
+        "orderCancelled": {
+          "title": "The order is cancelled",
+          "body": "This order cannot be paid."
+        }
+      },
+      "action": {
+        "failed": "Try again",
+        "cancelled": "Return to payment",
+        "unstarted": "Go to payment"
+      },
+      "check": "Check status",
+      "working": "Please wait…",
+      "retryFailed": "The payment could not be started. Try again shortly.",
+      "rateLimited": "Too many attempts. Try again shortly.",
+      "notAllowed": "Payment can only be started from the browser that placed the order."
+    },
+    "sandbox": {
+      "metaTitle": "Test payment",
+      "banner": "TEST PAYMENT — no money is taken",
+      "title": "Choose the payment result",
+      "number": "Order number",
+      "amount": "Amount",
+      "loading": "Loading the payment…",
+      "notFoundTitle": "Payment not found",
+      "notFound": "This payment cannot be viewed in this browser.",
+      "failed": "Your choice was not sent. Try again.",
+      "finished": "This payment is already finished.",
+      "toOrder": "Go to the order",
+      "sending": "Sending…",
+      "decision": {
+        "approve": "Approve",
+        "decline": "Decline",
+        "cancel": "Cancel",
+        "timeout": "Time out"
+      }
     }
   }
 }

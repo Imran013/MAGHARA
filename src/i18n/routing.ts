@@ -24,6 +24,7 @@ export const routing = defineRouting({
       az: '/sifaris/tesdiq/[orderNumber]',
       en: '/checkout/confirmation/[orderNumber]',
     },
+    '/odenis/sandbox/[paymentId]': '/odenis/sandbox/[paymentId]',
     '/haqqimizda': { az: '/haqqimizda', en: '/about' },
     '/elaqe': { az: '/elaqe', en: '/contact' },
     '/catdirilma': { az: '/catdirilma', en: '/delivery' },

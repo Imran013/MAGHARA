@@ -1,0 +1,18 @@
+.banner {
+  padding: var(--mg-space-4);
+  background: var(--mg-bg-raised);
+  border: var(--mg-line-strong) dashed var(--mg-text-strong);
+  border-radius: var(--mg-radius-sm);
+  font-weight: var(--mg-weight-semibold);
+}
+.choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mg-space-3);
+}
+@media (min-width: 40rem) {
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 32rem;
+  }
+}
