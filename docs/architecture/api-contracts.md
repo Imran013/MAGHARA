@@ -153,5 +153,13 @@ Host CLIs (no HTTP surface, ADR-018): `npm run staff:bootstrap -- --email <e>` (
 | POST `/payments/webhooks/{provider}` | webhook signature | provider events (raw body preserved for signature) |
 | GET `/api/health/live` · GET `/api/health/ready` | public (no details in body beyond status) | container/orchestrator checks |
 
+### 5.6 Cart and delivery notes (MG-170, S5.1/S5.2)
+Deviations from and refinements of the rows above:
+- Cart responses carry no applied promotion yet; `/cart/coupon` arrives with S8.2. Every write returns the whole cart (`201` on add, `200` on change and delete). `locale` is a query parameter on all cart routes and on the quote.
+- Line problems on read are `lines[].issues[] { code, available?, max?, variantId? }` with `hasIssues`; `subtotal` counts only lines without issues. A write that would produce an issue is `422 validation`; lowering a quantity or editing the message is always accepted.
+- Admin delivery lists return all rows as `{ items, nextCursor: null }` (no `limit`/`cursor`).
+- Pickup points have no version column, so they return no `ETag` and PATCH/DELETE need no `If-Match`.
+- Quote: an inactive district zone offers nothing (no fallback to the city zone); a pickup method without an active point is omitted. `phone` and street fields are validated only, never stored.
+
 ## 6. Change policy
 Additive changes are free; breaking changes need `/api/v2` for that resource group plus `Deprecation`/`Sunset` headers. CI runs a breaking-change diff of `openapi.json` against `main`.

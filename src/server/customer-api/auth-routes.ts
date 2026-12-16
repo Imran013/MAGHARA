@@ -8,6 +8,7 @@ import {
   verifyEmailBody,
   type CustomerMe,
 } from '@/contracts/customer-auth';
+import { clearCartCookie, mergeGuestCart, readCartCookie } from '../cart';
 import { getConfig } from '../config';
 import type { CustomerPrincipal, Ctx } from '../context';
 import {
@@ -108,14 +109,20 @@ export function createCustomerAuthRoutes(options: CustomerAuthRouteOptions = {})
         presentedToken: readCustomerCookie(request.headers.get('cookie')),
       });
       if (!result.ok) throw REJECTED();
-      return json(
-        { state: 'authenticated' },
-        {
-          headers: {
-            'set-cookie': customerCookie(result.session.token, result.session.maxAgeSeconds),
-          },
-        },
-      );
+      const headers = new Headers({
+        'set-cookie': customerCookie(result.session.token, result.session.maxAgeSeconds),
+      });
+      const guestCart = readCartCookie(request.headers.get('cookie'));
+      if (guestCart !== undefined) {
+        // The sign-in already succeeded: a failed merge keeps the guest cookie for the next one.
+        try {
+          await mergeGuestCart(ctx.db, result.customerId, guestCart, ctx.now());
+          headers.append('set-cookie', clearCartCookie());
+        } catch (error) {
+          ctx.logger.error({ event: 'cart.merge_failed', err: error }, 'guest cart merge failed');
+        }
+      }
+      return json({ state: 'authenticated' }, { headers });
     },
   });
 

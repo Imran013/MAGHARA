@@ -279,6 +279,32 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(discovery)) {
         HANDLERS[`discovery.${name}`] = [method, () => (env.discovery as never)[name]];
       }
+      const delivery: Record<string, string> = {
+        zoneList: 'GET',
+        zoneCreate: 'POST',
+        zoneGet: 'GET',
+        zonePatch: 'PATCH',
+        zoneDelete: 'DELETE',
+        methodList: 'GET',
+        methodCreate: 'POST',
+        methodGet: 'GET',
+        methodPatch: 'PATCH',
+        methodDelete: 'DELETE',
+        rateList: 'GET',
+        rateCreate: 'POST',
+        rateGet: 'GET',
+        ratePatch: 'PATCH',
+        rateDelete: 'DELETE',
+        pickupPointList: 'GET',
+        pickupPointCreate: 'POST',
+        pickupPointGet: 'GET',
+        pickupPointPatch: 'PATCH',
+        pickupPointDelete: 'DELETE',
+      };
+      expect(Object.keys(env.delivery).sort()).toEqual(Object.keys(delivery).sort());
+      for (const [name, method] of Object.entries(delivery)) {
+        HANDLERS[`delivery.${name}`] = [method, () => (env.delivery as never)[name]];
+      }
       const media: Record<string, string> = {
         mediaUpload: 'POST',
         mediaGet: 'GET',

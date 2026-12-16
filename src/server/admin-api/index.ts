@@ -15,3 +15,4 @@ export {
   createAdminCatalogProductRoutes,
   type AdminCatalogProductRouteOptions,
 } from './catalog-product-routes';
+export { createAdminDeliveryRoutes, type AdminDeliveryRouteOptions } from './delivery-routes';

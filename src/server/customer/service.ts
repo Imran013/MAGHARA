@@ -457,7 +457,8 @@ export async function resendVerification(
 // Login / logout (S1.7)
 // ---------------------------------------------------------------------------------------------
 
-export type LoginResult = { ok: true; session: CreatedCustomerSession } | { ok: false };
+export type LoginResult =
+  { ok: true; session: CreatedCustomerSession; customerId: string } | { ok: false };
 
 /**
  * `POST /auth/login`. Unknown, wrong-password, `disabled` and anonymised accounts all return
@@ -520,7 +521,7 @@ export async function loginCustomer(
     });
     return created;
   });
-  return { ok: true, session };
+  return { ok: true, session, customerId: user.id };
 }
 
 /** `POST /auth/logout`: revokes the session the cookie points to, if it is live. Never fails. */

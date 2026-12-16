@@ -1,0 +1,324 @@
+import 'server-only';
+import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { cartLineChildren, cartLines, carts } from '@/db/schema';
+import type { Cart, CartLineCreateBody, CartLinePatchBody } from '@/contracts/cart';
+import type { Locale } from '@/contracts/locales';
+import { validateBox } from '@/lib/box-builder/service';
+import type { Db } from '../context';
+import { authenticateCustomer } from '../customer';
+import { AppError, generateToken, pgViolation, sha256, type FieldError } from '../shared';
+import { CART_TTL_SECONDS, readCartCookie } from './cookie';
+import { cartLimits, loadCartView, loadVariants, sellable } from './view';
+
+/** Who owns the cart of a request. A live customer session wins over the guest cookie. */
+export type CartActor =
+  | { readonly kind: 'customer'; readonly customerId: string }
+  | { readonly kind: 'guest'; readonly token: string | undefined };
+
+export async function resolveCartActor(
+  db: Db,
+  cookieHeader: string | null,
+  now: Date,
+): Promise<CartActor> {
+  try {
+    const customer = await authenticateCustomer(db, cookieHeader, now);
+    return { kind: 'customer', customerId: customer.customerId };
+  } catch (error) {
+    if (!(error instanceof AppError) || error.slug !== 'unauthenticated') throw error;
+    return { kind: 'guest', token: readCartCookie(cookieHeader) };
+  }
+}
+
+const expiry = (now: Date) => new Date(now.getTime() + CART_TTL_SECONDS * 1000);
+
+/** The actor's active cart id, optionally row-locked. Never creates. */
+async function findCart(db: Db, actor: CartActor, now: Date, lock = false): Promise<string | null> {
+  let owner;
+  if (actor.kind === 'customer') owner = eq(carts.customerId, actor.customerId);
+  else if (actor.token === undefined) return null;
+  else {
+    owner = and(
+      eq(carts.guestTokenHash, sha256(actor.token)),
+      isNull(carts.customerId),
+      gt(carts.expiresAt, now),
+    );
+  }
+  const query = db
+    .select({ id: carts.id })
+    .from(carts)
+    .where(and(owner, eq(carts.status, 'active')));
+  const [row] = lock ? await query.for('update') : await query;
+  return row?.id ?? null;
+}
+
+/**
+ * The locked cart for a write, created on first use (SEC-67). A guest always gets a fresh token:
+ * a presented value that matches nothing is never adopted (no fixation).
+ */
+async function ensureCart(
+  tx: Db,
+  actor: CartActor,
+  now: Date,
+): Promise<{ id: string; token: string | undefined }> {
+  const found = await findCart(tx, actor, now, true);
+  if (found) return { id: found, token: actor.kind === 'guest' ? actor.token : undefined };
+  if (actor.kind === 'guest') {
+    const token = generateToken();
+    const [row] = await tx
+      .insert(carts)
+      .values({ guestTokenHash: sha256(token), expiresAt: expiry(now) })
+      .returning({ id: carts.id });
+    return { id: row!.id, token };
+  }
+  // A concurrent first write of the same customer loses the partial unique index and reuses it.
+  await tx
+    .insert(carts)
+    .values({ customerId: actor.customerId, expiresAt: expiry(now) })
+    .onConflictDoNothing();
+  const id = await findCart(tx, actor, now, true);
+  if (!id) throw new AppError('conflict', 'The cart changed. Try again.');
+  return { id, token: undefined };
+}
+
+const touch = (tx: Db, cartId: string, now: Date) =>
+  tx
+    .update(carts)
+    .set({ expiresAt: expiry(now), updatedAt: now })
+    .where(eq(carts.id, cartId));
+
+const invalid = (errors: readonly FieldError[]) =>
+  new AppError('validation', 'The cart line cannot be added or changed.', errors);
+const fieldError = (pointer: string, code: string): FieldError => ({
+  pointer,
+  code,
+  message: 'Səbət sətri qəbul edilmədi.',
+});
+const lineNotFound = () => new AppError('not-found', 'Not found.');
+
+export interface CartWrite {
+  readonly cart: Cart;
+  /** Guest token to (re)send in `__Host-mg_cart`; undefined for customers. */
+  readonly token: string | undefined;
+}
+
+export async function getCart(db: Db, actor: CartActor, now: Date, locale: Locale): Promise<Cart> {
+  return loadCartView(db, await findCart(db, actor, now), locale);
+}
+
+/** Rolls the write back when the resulting line cannot be sold. */
+function assertSellable(view: Cart, lineId: string, pointer: string): void {
+  const issues = view.lines.find((l) => l.id === lineId)?.issues ?? [];
+  if (issues.length > 0) throw invalid(issues.map((i) => fieldError(pointer, i.code)));
+}
+
+/** Everything a new line references is checked before anything is written. */
+async function assertAddable(tx: Db, body: CartLineCreateBody): Promise<void> {
+  if (body.type === 'custom_box') {
+    const checked = await validateBox(tx, {
+      packagingId: body.packagingId,
+      items: body.items,
+      ...(body.giftMessage ? { giftMessage: body.giftMessage } : {}),
+    });
+    if (checked.valid) return;
+    throw invalid(
+      checked.errors.map((e) =>
+        fieldError(
+          `/body${e.path}`,
+          e.code === 'unpublished' || e.code === 'age-restricted' ? 'unavailable' : e.code,
+        ),
+      ),
+    );
+  }
+  const variant = (await loadVariants(tx, [body.variantId])).get(body.variantId);
+  // One answer for unknown, unpublished and hidden items: nothing leaks.
+  if (!variant || !sellable(variant)) {
+    throw invalid([fieldError('/body/variantId', 'unavailable')]);
+  }
+}
+
+export async function addCartLine(
+  db: Db,
+  actor: CartActor,
+  now: Date,
+  locale: Locale,
+  body: CartLineCreateBody,
+): Promise<CartWrite> {
+  try {
+    return await db.transaction(async (tx) => {
+      const limits = await cartLimits(tx);
+      if (body.quantity > limits.maxQuantityPerLine) {
+        throw invalid([fieldError('/body/quantity', 'quantity-over-limit')]);
+      }
+      await assertAddable(tx, body);
+
+      const cart = await ensureCart(tx, actor, now);
+      const lines = await tx
+        .select({
+          id: cartLines.id,
+          variantId: cartLines.variantId,
+          quantity: cartLines.quantity,
+          position: cartLines.position,
+        })
+        .from(cartLines)
+        .where(eq(cartLines.cartId, cart.id));
+      const same =
+        body.type === 'custom_box' ? undefined : lines.find((l) => l.variantId === body.variantId);
+      let lineId: string;
+      if (same) {
+        const quantity = same.quantity + body.quantity;
+        if (quantity > limits.maxQuantityPerLine) {
+          throw invalid([fieldError('/body/quantity', 'quantity-over-limit')]);
+        }
+        await tx
+          .update(cartLines)
+          .set({
+            quantity,
+            ...(body.giftMessage !== undefined ? { giftMessage: body.giftMessage || null } : {}),
+          })
+          .where(eq(cartLines.id, same.id));
+        lineId = same.id;
+      } else {
+        if (lines.length >= limits.maxLines) {
+          throw invalid([fieldError('/body', 'too-many-lines')]);
+        }
+        const [row] = await tx
+          .insert(cartLines)
+          .values({
+            cartId: cart.id,
+            ...(body.type === 'custom_box'
+              ? { type: 'custom_box', packagingOptionId: body.packagingId }
+              : { type: 'variant', variantId: body.variantId }),
+            quantity: body.quantity,
+            giftMessage: body.giftMessage || null,
+            position: lines.reduce((max, l) => Math.max(max, l.position + 1), 0),
+          })
+          .returning({ id: cartLines.id });
+        lineId = row!.id;
+        if (body.type === 'custom_box') {
+          const cartLineId = lineId;
+          await tx.insert(cartLineChildren).values(body.items.map((i) => ({ ...i, cartLineId })));
+        }
+      }
+      await touch(tx, cart.id, now);
+      const view = await loadCartView(tx, cart.id, locale);
+      assertSellable(view, lineId, '/body/quantity');
+      return { cart: view, token: cart.token };
+    });
+  } catch (error) {
+    // The database's own 50-line trigger is the backstop.
+    if (pgViolation(error)?.constraint === 'cart_lines_limit_ck') {
+      throw invalid([fieldError('/body', 'too-many-lines')]);
+    }
+    throw error;
+  }
+}
+
+/** The line, only if it belongs to the actor's cart (SEC-46): otherwise the same 404. */
+async function ownLine(tx: Db, actor: CartActor, now: Date, lineId: string) {
+  const cartId = await findCart(tx, actor, now, true);
+  if (!cartId) throw lineNotFound();
+  const [line] = await tx
+    .select({ id: cartLines.id, quantity: cartLines.quantity })
+    .from(cartLines)
+    .where(and(eq(cartLines.id, lineId), eq(cartLines.cartId, cartId)));
+  if (!line) throw lineNotFound();
+  return { cartId, line };
+}
+
+const tokenOf = (actor: CartActor) => (actor.kind === 'guest' ? actor.token : undefined);
+
+export async function updateCartLine(
+  db: Db,
+  actor: CartActor,
+  now: Date,
+  locale: Locale,
+  lineId: string,
+  body: CartLinePatchBody,
+): Promise<CartWrite> {
+  return db.transaction(async (tx) => {
+    const { cartId, line } = await ownLine(tx, actor, now, lineId);
+    const limits = await cartLimits(tx);
+    if (body.quantity !== undefined && body.quantity > limits.maxQuantityPerLine) {
+      throw invalid([fieldError('/body/quantity', 'quantity-over-limit')]);
+    }
+    await tx
+      .update(cartLines)
+      .set({
+        ...(body.quantity !== undefined ? { quantity: body.quantity } : {}),
+        ...(body.giftMessage !== undefined ? { giftMessage: body.giftMessage || null } : {}),
+      })
+      .where(and(eq(cartLines.id, line.id), eq(cartLines.cartId, cartId)));
+    await touch(tx, cartId, now);
+    const view = await loadCartView(tx, cartId, locale);
+    // Lowering a quantity or editing the message always works, so a broken line can be fixed.
+    if (body.quantity !== undefined && body.quantity > line.quantity) {
+      assertSellable(view, line.id, '/body/quantity');
+    }
+    return { cart: view, token: tokenOf(actor) };
+  });
+}
+
+export async function removeCartLine(
+  db: Db,
+  actor: CartActor,
+  now: Date,
+  locale: Locale,
+  lineId: string,
+): Promise<CartWrite> {
+  return db.transaction(async (tx) => {
+    const { cartId, line } = await ownLine(tx, actor, now, lineId);
+    await tx.delete(cartLines).where(and(eq(cartLines.id, line.id), eq(cartLines.cartId, cartId)));
+    await touch(tx, cartId, now);
+    return { cart: await loadCartView(tx, cartId, locale), token: tokenOf(actor) };
+  });
+}
+
+/**
+ * Login merge (SEC-67): guest lines move into the customer cart, equal variants are summed and
+ * capped, lines past the limit are dropped, and the guest cart (so its token) is deleted.
+ */
+export async function mergeGuestCart(
+  db: Db,
+  customerId: string,
+  token: string,
+  now: Date,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const guestId = await findCart(tx, { kind: 'guest', token }, now, true);
+    if (!guestId) return;
+    const limits = await cartLimits(tx);
+    const target = await ensureCart(tx, { kind: 'customer', customerId }, now);
+    const mine = await tx.select().from(cartLines).where(eq(cartLines.cartId, target.id));
+    const theirs = await tx
+      .select()
+      .from(cartLines)
+      .where(eq(cartLines.cartId, guestId))
+      .orderBy(asc(cartLines.position), asc(cartLines.createdAt), asc(cartLines.id));
+    let count = mine.length;
+    let position = mine.reduce((max, l) => Math.max(max, l.position + 1), 0);
+    for (const line of theirs) {
+      const same = line.variantId ? mine.find((l) => l.variantId === line.variantId) : undefined;
+      if (same) {
+        await tx
+          .update(cartLines)
+          .set({
+            quantity: Math.min(same.quantity + line.quantity, limits.maxQuantityPerLine),
+            giftMessage: sql`coalesce(${cartLines.giftMessage}, ${line.giftMessage})`,
+          })
+          .where(eq(cartLines.id, same.id));
+      } else if (count < limits.maxLines) {
+        await tx
+          .update(cartLines)
+          .set({
+            cartId: target.id,
+            position: position++,
+            quantity: Math.min(line.quantity, limits.maxQuantityPerLine),
+          })
+          .where(eq(cartLines.id, line.id));
+        count += 1;
+      }
+    }
+    await tx.delete(carts).where(eq(carts.id, guestId));
+    await touch(tx, target.id, now);
+  });
+}
