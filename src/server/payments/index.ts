@@ -2,6 +2,7 @@ import 'server-only';
 export {
   createRefund,
   listOrderPayments,
+  listPayments,
   manualReconcile,
   resolvePayment,
   type StaffCall,

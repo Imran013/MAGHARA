@@ -1,6 +1,14 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { auditLog, carts, paymentEvents, payments, refunds, stockReservations } from '@/db/schema';
+import {
+  auditLog,
+  carts,
+  orders,
+  paymentEvents,
+  payments,
+  refunds,
+  stockReservations,
+} from '@/db/schema';
 import {
   GET as returnGet,
   POST as returnPost,
@@ -48,7 +56,11 @@ beforeAll(async () => {
   item = await makeItem(env);
   finance = await signedIn(env.c.env, 'Payment Staff', ['payments.read', 'payments.refund']);
   // Same adapter instance as the storefront routes, so tests can stub the provider once.
-  adminRoutes = createAdminPaymentRoutes({ deps: env.c.env.deps, payments: env.payments });
+  adminRoutes = createAdminPaymentRoutes({
+    deps: env.c.env.deps,
+    payments: env.payments,
+    cursorKey: new Uint8Array(32).fill(7),
+  });
 }, 60_000);
 afterAll(async () => {
   await env.close();
@@ -595,5 +607,95 @@ describe('provider return route (SEC-73)', () => {
     const request = new Request(`${ORIGIN}/odenis/return/x/y`);
     expect((await returnGet(request, to('de', 'MG-2026-000001'))).status).toBe(404);
     expect((await returnGet(request, to('az', '//evil.example'))).status).toBe(404);
+  });
+});
+
+describe('admin payment list (S6.5)', () => {
+  const list = (query = '', cookie = finance.cookie) =>
+    adminRoutes.list(adminRequest(`/api/v1/admin/payments${query}`, { method: 'GET', cookie }));
+  type Body = { items: Record<string, unknown>[]; nextCursor: string | null };
+  const read = async (query: string) => {
+    const res = await list(query);
+    expect(res.status).toBe(200);
+    return (await res.json()) as Body;
+  };
+
+  it('requires payments.read', async () => {
+    const other = await signedIn(env.c.env, 'No Payments', ['inventory.read']);
+    expect((await list('', other.cookie)).status).toBe(403);
+    expect((await list('', '')).status).toBe(401);
+  });
+
+  it('filters by order number and status without customer data', async () => {
+    const placed = await place();
+    await decide(placed, 'decline');
+    await retry(placed);
+    const byOrder = `?orderNumber=${placed.order.number}`;
+    expect((await read(byOrder)).items).toHaveLength(2);
+    const { items } = await read(`${byOrder}&status=failed`);
+    expect(items).toEqual([
+      {
+        id: placed.payment.id,
+        orderId: placed.order.id,
+        orderNumber: placed.order.number,
+        orderStatus: 'pending_payment',
+        reviewReason: null,
+        provider: 'sandbox',
+        status: 'failed',
+        isTest: true,
+        amount: expect.anything(),
+        refunded: expect.anything(),
+        initiatedAt: expect.any(String),
+        paidAt: null,
+        completedAt: expect.any(String),
+      },
+    ]);
+  });
+
+  it('filters on the open review flag', async () => {
+    const placed = await place();
+    const byOrder = `?orderNumber=${placed.order.number}`;
+    const flag = (set: Partial<typeof orders.$inferInsert>) =>
+      db().update(orders).set(set).where(eq(orders.id, placed.order.id));
+    await flag({ reviewRequiredAt: now(), reviewReason: 'late_payment' });
+    const flagged = await read(`${byOrder}&reviewFlagged=true`);
+    expect(flagged.items).toMatchObject([{ reviewReason: 'late_payment' }]);
+    expect((await read(`${byOrder}&reviewFlagged=false`)).items).toEqual([]);
+    await flag({ reviewResolvedAt: now() });
+    expect((await read(`${byOrder}&reviewFlagged=true`)).items).toEqual([]);
+    expect((await read(`${byOrder}&reviewFlagged=false`)).items).toMatchObject([
+      { reviewReason: null },
+    ]);
+  });
+
+  it('pages newest first without gaps or repeats', async () => {
+    await place();
+    await place();
+    await place();
+    const all = (await read('?limit=100')).items.map((p) => p.id);
+    const seen: unknown[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Body = await read(`?limit=2${cursor ? `&cursor=${cursor}` : ''}`);
+      expect(page.items.length).toBeLessThanOrEqual(2);
+      seen.push(...page.items.map((p) => p.id));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(seen).toEqual(all);
+  });
+
+  it('rejects a bad, foreign-filter or unknown query', async () => {
+    await place();
+    await place();
+    const { nextCursor } = await read('?limit=1');
+    for (const query of [
+      '?cursor=nope',
+      `?status=paid&cursor=${nextCursor}`,
+      '?status=unknown',
+      '?limit=0',
+      '?email=a',
+    ]) {
+      expect((await list(query)).status, query).toBe(422);
+    }
   });
 });

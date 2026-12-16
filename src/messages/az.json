@@ -424,7 +424,8 @@
         "packaging": "Qablaşdırma variantları və qalığı",
         "giftBoxes": "Hazır hədiyyə qutuları, tərkib və qalıq",
         "discovery": "Hədiyyə seçimi sualları və addımları",
-        "delivery": "Zonalar, tariflər və təhvil məntəqələri"
+        "delivery": "Zonalar, tariflər və təhvil məntəqələri",
+        "payments": "Ödəniş statusları və pulun qaytarılması"
       }
     },
     "stepUp": {
@@ -1488,6 +1489,128 @@
         "rateTaken": "Bu üsul və zona üçün tarif artıq var.",
         "notPickup": "Bu üsul özün götürmə növündə deyil.",
         "gone": "Seçilmiş qeyd artıq mövcud deyil."
+      }
+    },
+    "navPayments": "Ödənişlər",
+    "payments": {
+      "title": "Ödənişlər",
+      "tableLabel": "Ödəniş cəhdləri",
+      "filterStatus": "Ödəniş statusu",
+      "filterReview": "Yoxlama qeydi",
+      "filterOrder": "Sifariş nömrəsi (tam)",
+      "all": "Hamısı",
+      "reviewOpen": "Yoxlama tələb edir",
+      "reviewNone": "Qeyd yoxdur",
+      "orderInvalid": "Nömrəni tam yazın, məsələn MG-2026-000001.",
+      "empty": "Hələ ödəniş yoxdur.",
+      "emptyFilter": "Filtrə uyğun ödəniş yoxdur.",
+      "colOrder": "Sifariş",
+      "colStatus": "Ödəniş",
+      "colAmount": "Məbləğ",
+      "colRefunded": "Qaytarma (gözləyən daxil)",
+      "colOrderStatus": "Sifarişin statusu",
+      "colInitiated": "Başlanıb",
+      "test": "Test",
+      "back": "Bütün ödənişlər",
+      "orderStatusLine": "Sifarişin statusu: {status}",
+      "orderTitle": "Sifariş {number}",
+      "notFound": "Bu sifariş üçün ödəniş tapılmadı.",
+      "reviewNotice": "Sifariş yoxlama tələb edir: {reason}.",
+      "attempt": "Cəhd {number}",
+      "refundedConfirmed": "Təsdiqlənmiş qaytarma",
+      "refundedPending": "Təsdiq gözləyən qaytarma",
+      "provider": "Provayder",
+      "mode": "Rejim",
+      "modeTest": "Test",
+      "modeLive": "Canlı",
+      "providerRef": "Provayder istinadı",
+      "paidAt": "Ödənilib",
+      "reconcile": "Statusu yoxla",
+      "reconciling": "Yoxlanılır…",
+      "reconciled": "Provayder yoxlanıldı. Nəticə: {outcome}. Ödəniş: {status}.",
+      "refund": "Pulu qaytar",
+      "refundTitle": "Pulun qaytarılması",
+      "refundRemaining": "Qaytarıla bilən qalıq: {amount}.",
+      "amountLabel": "Məbləğ (AZN)",
+      "reasonLabel": "Səbəb",
+      "refundSubmit": "Qaytar",
+      "sending": "Göndərilir…",
+      "refundDone": "{amount} qaytarıldı.",
+      "refundPending": "{amount} qaytarılması hələ təsdiqlənməyib. Məbləğ rezervdə saxlanılır.",
+      "refundFailed": "{amount} qaytarılmadı: provayder rədd etdi.",
+      "askAgain": "Provayderdən yenidən soruş",
+      "asking": "Soruşulur…",
+      "resolve": "Yoxlamanı həll et",
+      "resolveTitle": "Uğursuz yoxlamanın həlli",
+      "resolveBody": "Ödənişi provayderdə yoxlayın, sonra nəticəni seçin.",
+      "decisionLabel": "Nəticə",
+      "decisionChoose": "Seçin",
+      "resolveSubmit": "Təsdiq et",
+      "resolved": "Ödəniş həll edildi: {status}.",
+      "refunds": "Qaytarmalar",
+      "noRefunds": "Qaytarma yoxdur.",
+      "events": "Hadisələr",
+      "noEvents": "Hadisə yoxdur.",
+      "unprocessed": "İşlənməyib",
+      "attempts": "Emal cəhdi: {count}",
+      "errors": {
+        "amount": "Müsbət məbləğ daxil edin, məsələn 12,50.",
+        "tooMuch": "Məbləğ qalıqdan çoxdur.",
+        "reason": "Səbəbi yazın.",
+        "decision": "Nəticəni seçin.",
+        "state": "Ödənişin vəziyyəti bu əməliyyata imkan vermir. Səhifəni yeniləyin.",
+        "provider": "Provayder cavab vermədi. Bir az sonra yenidən cəhd edin.",
+        "keyReused": "Bu sorğu artıq istifadə olunub. Səhifəni yeniləyib qaytarmaları yoxlayın."
+      },
+      "status": {
+        "initiated": "Başladılıb",
+        "pending": "Gözləyir",
+        "paid": "Ödənilib",
+        "failed": "Uğursuz",
+        "cancelled": "Ləğv edilib",
+        "expired": "Vaxtı bitib",
+        "partially_refunded": "Qismən qaytarılıb",
+        "refunded": "Qaytarılıb",
+        "failed_verification": "Yoxlama uğursuz"
+      },
+      "orderStatus": {
+        "pending_payment": "Ödəniş gözləyir",
+        "confirmed": "Təsdiqlənib",
+        "processing": "Hazırlanır",
+        "completed": "Tamamlanıb",
+        "expired": "Vaxtı bitib",
+        "cancelled": "Ləğv edilib"
+      },
+      "review": {
+        "late_payment": "Gecikmiş ödəniş",
+        "duplicate_payment": "Təkrar ödəniş"
+      },
+      "refundStatus": {
+        "pending": "Təsdiqlənməyib",
+        "succeeded": "Uğurlu",
+        "failed": "Uğursuz"
+      },
+      "refundMode": {
+        "provider": "Provayder vasitəsilə",
+        "manual": "Əl ilə"
+      },
+      "eventType": {
+        "status_query": "Status sorğusu",
+        "authorized": "Bloklanıb",
+        "paid": "Ödənilib",
+        "failed": "Uğursuz",
+        "cancelled": "Ləğv edilib",
+        "refunded": "Qaytarılıb"
+      },
+      "outcome": {
+        "pending": "Hələ yekun cavab yoxdur",
+        "applied": "Tətbiq edildi",
+        "duplicate_state": "Dəyişiklik yoxdur",
+        "stale": "Köhnəlmiş",
+        "amount_mismatch": "Məbləğ uyğun deyil",
+        "unknown_payment": "Ödəniş tapılmadı",
+        "late_success": "Gecikmiş uğur",
+        "error": "Xəta"
       }
     }
   },

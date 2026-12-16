@@ -147,6 +147,7 @@ export async function createStaffEnv(
   const mediaRoot = await mkdtemp(join(tmpdir(), 'mg-media-'));
   const orders = createAdminOrderRoutes({ deps: made.deps });
   const payments = createAdminPaymentRoutes({
+    cursorKey: CURSOR_KEY,
     deps: made.deps,
     payments: createPaymentRuntime({
       APP_ENV: 'test',

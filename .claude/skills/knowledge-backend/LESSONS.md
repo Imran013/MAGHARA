@@ -70,3 +70,17 @@ Full entry: `knowledge-shared/LESSONS.md`. Tags: [backend, frontend]. A JSON-onl
 - Regression test: `tests/integration/payments/payments.test.ts` (errored event re-application); `test:pg` run
 - Files: `src/server/payments/inbox.ts`, `tests/integration/payments/payments.test.ts`
 - Verified by: security-engineer (MG-177 verified_fix, LOW 3)
+
+### LES-041 — A composite product's stock must come from its components through one shared predicate
+- Date: 2026-12-16
+- Task: MG-181
+- Component: catalog public listing, discovery and detail stock filter
+- Stage: implementation
+- Bug: In-stock composite boxes showed as out of stock and were dropped by the inStock filter.
+- Root cause: Stock for a derived (composite) product was read from the variant inventory, which is empty for a composite, so it read as zero.
+- Incorrect approach: Each read path (listing, discovery, detail) computing stock with its own query.
+- Verified solution: One shared stock predicate used by listing, discovery and detail.
+- Prevention: Derive stock for composite products through one shared predicate used by every read path, and test a composite at the public entry points.
+- Regression test: tests/integration/catalog-public/box-stock.test.ts (fails on the old code)
+- Files: tests/integration/catalog-public/box-stock.test.ts
+- Verified by: qa-engineer (MG-181 verified_fix)

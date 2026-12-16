@@ -1,0 +1,62 @@
+.attempt {
+  display: grid;
+  gap: var(--mg-space-4);
+  min-width: 0;
+  padding: var(--mg-space-4);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
+}
+.attempt h2,
+.attempt h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.attempt h3 {
+  font-size: var(--mg-text-md);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--mg-space-3) var(--mg-space-4);
+  margin: 0;
+}
+.facts div {
+  min-width: 0;
+}
+.facts dt {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.records {
+  display: grid;
+  gap: var(--mg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.records li {
+  display: grid;
+  gap: var(--mg-space-1);
+  min-width: 0;
+  padding-block-start: var(--mg-space-2);
+  border-top: 1px solid var(--mg-border);
+  overflow-wrap: anywhere;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mg-space-1) var(--mg-space-3);
+  margin: 0;
+}
+.records li > button {
+  justify-self: start;
+}
+/* Six columns: headers may wrap so the table fits from 768px. */
+.list thead th {
+  white-space: normal;
+}

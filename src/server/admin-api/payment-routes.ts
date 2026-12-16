@@ -1,12 +1,19 @@
 import 'server-only';
-import { reconcileBody, refundBody, resolvePaymentBody } from '@/contracts/payments';
+import {
+  adminPaymentListQuery,
+  reconcileBody,
+  refundBody,
+  resolvePaymentBody,
+} from '@/contracts/payments';
 import { idParams } from '@/contracts/staff-admin';
+import { decodeSecretKey, getConfig } from '../config';
 import type { Ctx } from '../context';
 import { defineRoute, json, type RouteDeps } from '../http';
 import {
   createRefund,
   getPaymentRuntime,
   listOrderPayments,
+  listPayments,
   manualReconcile,
   resolvePayment,
   type PaymentRuntime,
@@ -19,6 +26,8 @@ export interface AdminPaymentRouteOptions {
   readonly deps?: RouteDeps;
   /** Test seam: replaces the configured provider. */
   readonly payments?: PaymentRuntime;
+  /** Test seam: `CURSOR_SECRET` bytes. */
+  readonly cursorKey?: Uint8Array;
 }
 
 const staffCall = (ctx: Ctx, request: Request, ip: string | undefined): StaffCall => ({
@@ -32,6 +41,18 @@ const staffCall = (ctx: Ctx, request: Request, ip: string | undefined): StaffCal
 export function createAdminPaymentRoutes(options: AdminPaymentRouteOptions = {}) {
   const deps = options.deps ? { deps: options.deps } : {};
   const runtime = () => options.payments ?? getPaymentRuntime();
+
+  const cursorKey = (): Uint8Array =>
+    options.cursorKey ?? (decodeSecretKey(getConfig().CURSOR_SECRET) as Uint8Array);
+
+  const list = defineRoute({
+    route: '/api/v1/admin/payments',
+    auth: 'staff',
+    permission: 'payments.read',
+    input: { query: adminPaymentListQuery },
+    ...deps,
+    handler: async ({ ctx, query }) => json(await listPayments(ctx.db, cursorKey(), query)),
+  });
 
   const orderPayments = defineRoute({
     route: '/api/v1/admin/orders/{id}/payments',
@@ -87,5 +108,5 @@ export function createAdminPaymentRoutes(options: AdminPaymentRouteOptions = {})
       ),
   });
 
-  return { orderPayments, reconcile, refund, resolve };
+  return { list, orderPayments, reconcile, refund, resolve };
 }

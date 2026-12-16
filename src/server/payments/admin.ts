@@ -2,18 +2,21 @@ import 'server-only';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Logger } from 'pino';
 import { orders, paymentEvents, payments, refunds } from '@/db/schema';
-import type { PaymentStatus } from '@/contracts/orders';
+import type { OrderStatus, PaymentStatus } from '@/contracts/orders';
 import type {
+  AdminPaymentListItem,
+  AdminPaymentListQuery,
   AdminPaymentView,
   RefundBody,
   RefundView,
   ResolvePaymentBody,
 } from '@/contracts/payments';
+import { DEFAULT_ADMIN_PAGE, type Page } from '@/contracts/staff-admin';
 import { writeAudit, type AuditRequestMeta } from '../audit';
 import { azn } from '../catalog-public';
 import type { Db } from '../context';
 import { runIdempotent } from '../idempotency';
-import { AppError } from '../shared';
+import { AppError, signCursor, verifyCursor } from '../shared';
 import { withTimeout } from './provider';
 import { reconcilePayment } from './reconcile';
 import type { PaymentRuntime } from './registry';
@@ -43,6 +46,74 @@ const refundView = (r: typeof refunds.$inferSelect): RefundView => ({
   createdAt: r.createdAt.toISOString(),
   completedAt: r.completedAt?.toISOString() ?? null,
 });
+
+/** All payments, newest first, keyset `(initiated_at, id)` descending (S6.5). */
+export async function listPayments(
+  db: Db,
+  cursorKey: Uint8Array,
+  query: AdminPaymentListQuery,
+): Promise<Page<AdminPaymentListItem>> {
+  const limit = query.limit ?? DEFAULT_ADMIN_PAGE;
+  // A cursor is only valid for the filters it was issued with.
+  const filters = [query.status, query.reviewFlagged, query.orderNumber];
+  const scope = `payments:${filters.map((f) => f ?? '').join(':')}`;
+  const openReview = sql`(${orders.reviewRequiredAt} IS NOT NULL AND ${orders.reviewResolvedAt} IS NULL)`;
+  const conds: ReturnType<typeof sql>[] = [];
+  if (query.status !== undefined) conds.push(eq(payments.status, query.status));
+  if (query.orderNumber !== undefined) conds.push(eq(orders.number, query.orderNumber));
+  if (query.reviewFlagged !== undefined) {
+    conds.push(query.reviewFlagged ? openReview : sql`NOT ${openReview}`);
+  }
+  if (query.cursor !== undefined) {
+    const v = verifyCursor(cursorKey, scope, query.cursor);
+    const [ts, id] = v ?? [];
+    if (ts === undefined || id === undefined || v?.length !== 2) {
+      throw new AppError('validation', 'Request validation failed.', [
+        { pointer: '/query/cursor', code: 'invalid_cursor', message: 'Kursor düzgün deyil.' },
+      ]);
+    }
+    conds.push(sql`(${payments.initiatedAt}, ${payments.id}) < (${ts}::timestamptz, ${id}::uuid)`);
+  }
+  const rows = await db
+    .select({
+      payment: payments,
+      // Full microsecond precision for the cursor; a `Date` would drop it.
+      atText: sql<string>`${payments.initiatedAt}::text`,
+      orderNumber: orders.number,
+      orderStatus: orders.status,
+      reviewReason: sql<
+        AdminPaymentListItem['reviewReason']
+      >`CASE WHEN ${openReview} THEN ${orders.reviewReason} END`,
+    })
+    .from(payments)
+    .innerJoin(orders, eq(orders.id, payments.orderId))
+    .where(and(...conds))
+    .orderBy(desc(payments.initiatedAt), desc(payments.id))
+    .limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return {
+    items: page.map(({ payment: p, ...row }) => ({
+      id: p.id,
+      orderId: p.orderId,
+      orderNumber: row.orderNumber,
+      orderStatus: row.orderStatus as OrderStatus,
+      reviewReason: row.reviewReason,
+      provider: p.provider,
+      status: p.status as PaymentStatus,
+      isTest: p.isTest,
+      amount: azn(p.amountMinor),
+      refunded: azn(p.refundedMinor),
+      initiatedAt: p.initiatedAt.toISOString(),
+      paidAt: p.paidAt?.toISOString() ?? null,
+      completedAt: p.completedAt?.toISOString() ?? null,
+    })),
+    nextCursor:
+      rows.length > limit && last
+        ? signCursor(cursorKey, scope, [last.atText, last.payment.id])
+        : null,
+  };
+}
 
 export async function listOrderPayments(db: Db, orderId: string) {
   const [order] = await db.select({ id: orders.id }).from(orders).where(eq(orders.id, orderId));

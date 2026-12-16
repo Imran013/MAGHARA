@@ -311,6 +311,7 @@ describe('admin API route declarations (SEC-43)', () => {
         () => env.orders.shipmentTransition as never,
       ];
       const payments: Record<string, string> = {
+        list: 'GET',
         orderPayments: 'GET',
         reconcile: 'POST',
         refund: 'POST',

@@ -1,7 +1,8 @@
 // Payment contracts (backlog S6.1-S6.5). Framework-free: safe to import from client code.
 import { z } from 'zod';
 import type { PublicMoney } from './catalog-public';
-import type { PaymentStatus } from './orders';
+import { orderNumberParams, type OrderStatus, type PaymentStatus } from './orders';
+import { MAX_ADMIN_PAGE } from './staff-admin';
 
 export const SANDBOX_DECISIONS = ['approve', 'decline', 'cancel', 'timeout'] as const;
 export type SandboxDecision = (typeof SANDBOX_DECISIONS)[number];
@@ -23,6 +24,52 @@ export const resolvePaymentBody = z.strictObject({
   reason: z.string().trim().min(1).max(300),
 });
 export type ResolvePaymentBody = z.output<typeof resolvePaymentBody>;
+
+export const adminPaymentListQuery = z.strictObject({
+  limit: z
+    .string()
+    .regex(/^\d{1,3}$/)
+    .transform(Number)
+    .pipe(z.int().min(1).max(MAX_ADMIN_PAGE))
+    .optional(),
+  cursor: z.string().min(1).max(512).optional(),
+  status: z
+    .enum([
+      'pending',
+      'paid',
+      'failed',
+      'cancelled',
+      'partially_refunded',
+      'refunded',
+      'failed_verification',
+    ])
+    .optional(),
+  /** `true` keeps orders with an open (unresolved) review flag, `false` the rest. */
+  reviewFlagged: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  orderNumber: orderNumberParams.shape.orderNumber.optional(),
+});
+export type AdminPaymentListQuery = z.output<typeof adminPaymentListQuery>;
+
+/** A row of `GET /admin/payments`; carries no customer data. */
+export interface AdminPaymentListItem {
+  readonly id: string;
+  readonly orderId: string;
+  readonly orderNumber: string;
+  readonly orderStatus: OrderStatus;
+  /** Set only while the order's review flag is open. */
+  readonly reviewReason: 'late_payment' | 'duplicate_payment' | null;
+  readonly provider: string;
+  readonly status: PaymentStatus;
+  readonly isTest: boolean;
+  readonly amount: PublicMoney;
+  readonly refunded: PublicMoney;
+  readonly initiatedAt: string;
+  readonly paidAt: string | null;
+  readonly completedAt: string | null;
+}
 
 export interface SandboxPaymentView {
   readonly orderNumber: string;

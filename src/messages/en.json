@@ -424,7 +424,8 @@
         "packaging": "Packaging options and stock",
         "giftBoxes": "Curated gift boxes, contents and availability",
         "discovery": "Gift finder questions and steps",
-        "delivery": "Zones, rates and pickup points"
+        "delivery": "Zones, rates and pickup points",
+        "payments": "Payment statuses and refunds"
       }
     },
     "stepUp": {
@@ -1488,6 +1489,128 @@
         "rateTaken": "A rate for this method and zone already exists.",
         "notPickup": "This method is not a pickup method.",
         "gone": "The selected record no longer exists."
+      }
+    },
+    "navPayments": "Payments",
+    "payments": {
+      "title": "Payments",
+      "tableLabel": "Payment attempts",
+      "filterStatus": "Payment status",
+      "filterReview": "Review flag",
+      "filterOrder": "Order number (exact)",
+      "all": "All",
+      "reviewOpen": "Needs review",
+      "reviewNone": "Not flagged",
+      "orderInvalid": "Enter the full number, e.g. MG-2026-000001.",
+      "empty": "No payments yet.",
+      "emptyFilter": "No payments match the filters.",
+      "colOrder": "Order",
+      "colStatus": "Payment",
+      "colAmount": "Amount",
+      "colRefunded": "Refunds (incl. pending)",
+      "colOrderStatus": "Order status",
+      "colInitiated": "Started",
+      "test": "Test",
+      "back": "All payments",
+      "orderStatusLine": "Order status: {status}",
+      "orderTitle": "Order {number}",
+      "notFound": "No payments found for this order.",
+      "reviewNotice": "This order needs review: {reason}.",
+      "attempt": "Attempt {number}",
+      "refundedConfirmed": "Confirmed refunds",
+      "refundedPending": "Unconfirmed refunds",
+      "provider": "Provider",
+      "mode": "Mode",
+      "modeTest": "Test",
+      "modeLive": "Live",
+      "providerRef": "Provider reference",
+      "paidAt": "Paid",
+      "reconcile": "Check status",
+      "reconciling": "Checking…",
+      "reconciled": "Provider checked. Result: {outcome}. Payment: {status}.",
+      "refund": "Refund",
+      "refundTitle": "Refund payment",
+      "refundRemaining": "Refundable remainder: {amount}.",
+      "amountLabel": "Amount (AZN)",
+      "reasonLabel": "Reason",
+      "refundSubmit": "Refund",
+      "sending": "Sending…",
+      "refundDone": "{amount} refunded.",
+      "refundPending": "The refund of {amount} is not confirmed yet. The amount stays reserved.",
+      "refundFailed": "The refund of {amount} failed: the provider declined it.",
+      "askAgain": "Ask the provider again",
+      "asking": "Asking…",
+      "resolve": "Resolve verification",
+      "resolveTitle": "Resolve failed verification",
+      "resolveBody": "Check the payment with the provider, then choose the result.",
+      "decisionLabel": "Result",
+      "decisionChoose": "Choose",
+      "resolveSubmit": "Confirm",
+      "resolved": "Payment resolved: {status}.",
+      "refunds": "Refunds",
+      "noRefunds": "No refunds.",
+      "events": "Events",
+      "noEvents": "No events.",
+      "unprocessed": "Unprocessed",
+      "attempts": "Processing attempts: {count}",
+      "errors": {
+        "amount": "Enter a positive amount, e.g. 12.50.",
+        "tooMuch": "The amount exceeds the remainder.",
+        "reason": "Enter a reason.",
+        "decision": "Choose a result.",
+        "state": "The payment state does not allow this. Reload the page.",
+        "provider": "The provider did not answer. Try again shortly.",
+        "keyReused": "This request was already used. Reload and check the refunds."
+      },
+      "status": {
+        "initiated": "Started",
+        "pending": "Pending",
+        "paid": "Paid",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "expired": "Expired",
+        "partially_refunded": "Partially refunded",
+        "refunded": "Refunded",
+        "failed_verification": "Verification failed"
+      },
+      "orderStatus": {
+        "pending_payment": "Awaiting payment",
+        "confirmed": "Confirmed",
+        "processing": "Processing",
+        "completed": "Completed",
+        "expired": "Expired",
+        "cancelled": "Cancelled"
+      },
+      "review": {
+        "late_payment": "Late payment",
+        "duplicate_payment": "Duplicate payment"
+      },
+      "refundStatus": {
+        "pending": "Not confirmed",
+        "succeeded": "Succeeded",
+        "failed": "Failed"
+      },
+      "refundMode": {
+        "provider": "Via provider",
+        "manual": "Manual"
+      },
+      "eventType": {
+        "status_query": "Status query",
+        "authorized": "Authorized",
+        "paid": "Paid",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded"
+      },
+      "outcome": {
+        "pending": "No final answer yet",
+        "applied": "Applied",
+        "duplicate_state": "No change",
+        "stale": "Stale",
+        "amount_mismatch": "Amount mismatch",
+        "unknown_payment": "Unknown payment",
+        "late_success": "Late success",
+        "error": "Error"
       }
     }
   },

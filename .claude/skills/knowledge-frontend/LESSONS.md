@@ -154,3 +154,17 @@ Full entry: `knowledge-security/LESSONS.md`. Tags: [security, frontend]. Client 
 - Regression test: tests/integration/frontend/confirmation-polling.test.ts (npm test 1958 passed)
 - Files: tests/integration/frontend/confirmation-polling.test.ts
 - Verified by: qa-engineer (MG-178 verified_fix)
+
+### LES-042 — Mobile text and controls: let text wrap, use 16px inputs and 44px targets, and test at 200% zoom
+- Date: 2026-12-16
+- Task: MG-182
+- Component: storefront header, footer, toolbars, forms and breadcrumbs
+- Stage: implementation
+- Bug: Product names were hidden by ellipsis on narrow phones; at 200% zoom the header, footer and toolbars overflowed; inputs under 16px made iOS zoom on focus; some targets were under 44px; a breadcrumb separator wrapped alone and the letter-spaced wordmark read as split letters.
+- Root cause: Single-line truncation and fixed sizes that do not scale with text, plus inputs below 16px.
+- Incorrect approach: Hiding overflow with ellipsis and fixed offsets; checking only at 100% zoom.
+- Verified solution: Let names wrap; use wrapping flex or grid with minimum widths relative to text; 16px inputs and 44px minimum target height; bind the breadcrumb separator to its item; one accessible name for the wordmark; hide the skip link with a transform.
+- Prevention: Check text at 200% zoom and 320 to 375 px on WebKit, with 16px inputs and 44px targets, before handoff.
+- Regression test: mobile probe at 320, 375 and 200% zoom (no regression path recorded in the MG-182 log; add one before relying on this)
+- Files: MG-182 changed storefront components
+- Verified by: qa-engineer (MG-182 verified_fix, mobile probe)
