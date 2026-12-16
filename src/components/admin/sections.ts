@@ -14,6 +14,7 @@ export interface AdminSection {
     | 'navProducts'
     | 'navPackaging'
     | 'navGiftBoxes'
+    | 'navDiscovery'
     | 'navInventory';
   /** Key under `admin.home.cards` for the one-line description on the dashboard. */
   hint:
@@ -26,6 +27,7 @@ export interface AdminSection {
     | 'products'
     | 'packaging'
     | 'giftBoxes'
+    | 'discovery'
     | 'inventory';
   permission: string;
   /** Rail group; items without one sit at the top level. */
@@ -74,6 +76,13 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     href: '/admin/hediyye-qutulari',
     label: 'navGiftBoxes',
     hint: 'giftBoxes',
+    permission: 'catalog.read',
+    group: 'catalog',
+  },
+  {
+    href: '/admin/hediyye-tap',
+    label: 'navDiscovery',
+    hint: 'discovery',
     permission: 'catalog.read',
     group: 'catalog',
   },

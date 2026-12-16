@@ -1,0 +1,68 @@
+/* Gift discovery screen only; everything else reuses Admin.module.css. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mg-space-5);
+  min-width: 0;
+}
+.layout > * {
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+}
+.stack,
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mg-space-4);
+  align-content: start;
+  min-width: 0;
+}
+.plain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mg-space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.full,
+.editor select {
+  width: 100%;
+  min-width: 0;
+}
+.stepButton {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+}
+/* The reorder row already draws the box; only the selected step adds its own marker. */
+.stepButton:not([aria-current]) {
+  border-color: transparent;
+}
+.warning {
+  margin: 0;
+  color: var(--mg-ember-400);
+  font-size: var(--mg-text-sm);
+}
+.rules {
+  padding-inline-start: var(--mg-space-5);
+}
+.optionBar,
+.optionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mg-space-2);
+}
+.optionBar {
+  justify-content: space-between;
+}
+.wrap {
+  white-space: normal;
+}
