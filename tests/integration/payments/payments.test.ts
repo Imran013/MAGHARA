@@ -15,7 +15,7 @@ import {
 } from '@/app/odenis/return/[locale]/[orderNumber]/route';
 import { createAdminPaymentRoutes } from '@/server/admin-api';
 import { createLogger } from '@/server/http';
-import { expireOrders } from '@/server/orders';
+import { expireOrders, issueLookupAccess } from '@/server/orders';
 import { sha256 } from '@/server/shared';
 import {
   createPaymentRoutes,
@@ -30,6 +30,7 @@ import {
   type ProviderPaymentStatus,
 } from '@/server/payments';
 import { ORIGIN } from '../../helpers/http';
+import { signedInCustomer } from '../../helpers/customer';
 import { adminRequest, signedIn, withId } from '../../helpers/staff';
 import { makeItem, shopRequest } from '../cart/helpers';
 import {
@@ -77,15 +78,22 @@ const attempts = (orderId: string) =>
 const paymentOf = async (id: string) =>
   (await db().select().from(payments).where(eq(payments.id, id)))[0]!;
 
-async function place() {
-  const cart = await cartWith(env, item.variantId);
+async function place(session?: string) {
+  const own = await cartWith(env, item.variantId, 1, session);
+  const cart = [session, own].filter(Boolean).join('; ');
   const res = await placeOrder(env, orderBody(env, total()), cart);
   expect(res.status).toBe(201);
   const body = (await res.json()) as { orderNumber: string; paymentRedirectUrl: string };
   const order = await orderByNumber(env, body.orderNumber);
   const [payment] = await attempts(order.id);
-  const oa = res.headers.get('set-cookie')!.split(';', 1)[0]!;
-  return { order, payment: payment!, cookie: `${cart}; ${oa}`, url: body.paymentRedirectUrl };
+  // A signed-in customer gets no order-access cookie.
+  const oa = res.headers.get('set-cookie')?.split(';', 1)[0];
+  return {
+    order,
+    payment: payment!,
+    cookie: [cart, oa].filter(Boolean).join('; '),
+    url: body.paymentRedirectUrl,
+  };
 }
 type Placed = Awaited<ReturnType<typeof place>>;
 
@@ -219,6 +227,36 @@ describe('placement and retry (S6.1, S6.3)', () => {
     await decide(placed, 'approve');
     expect((await retry(placed)).status).toBe(409);
     expect((await decide(placed, 'decline')).status).toBe(409);
+  });
+
+  const paymentView = (placed: Placed, cookie: string) =>
+    env.paymentRoutes.sandboxView(
+      shopRequest(`/api/v1/payments/sandbox/${placed.payment.id}`, { cookie }),
+      { params: Promise.resolve({ paymentId: placed.payment.id }) },
+    );
+
+  it('gives a lookup token no payment action', async () => {
+    const placed = await place();
+    const issued = await issueLookupAccess(db(), placed.order.id, now());
+    const lookup = issued.split(';', 1)[0]!;
+    expect((await paymentView(placed, lookup)).status).toBe(404);
+    expect((await decide(placed, 'approve', lookup)).status).toBe(404);
+    expect((await retry(placed, crypto.randomUUID(), lookup)).status).toBe(404);
+    expect(await orderOf(placed)).toMatchObject({
+      status: 'pending_payment',
+      paymentStatus: 'pending',
+    });
+    expect(await attempts(placed.order.id)).toHaveLength(1);
+  });
+
+  it('lets the owning customer pay without an order token, and no other customer', async () => {
+    const owner = (await signedInCustomer(env.customers)).cookie;
+    const other = (await signedInCustomer(env.customers)).cookie;
+    const placed = await place(owner);
+    expect((await decide(placed, 'decline', other)).status).toBe(404);
+    expect((await paymentView(placed, owner)).status).toBe(200);
+    expect((await decide(placed, 'decline', owner)).status).toBe(200);
+    expect((await retry(placed, crypto.randomUUID(), owner)).status).toBe(200);
   });
 });
 

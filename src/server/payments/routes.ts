@@ -71,7 +71,8 @@ async function sandboxPayment(db: Db, paymentId: string, cookie: string | null, 
     .innerJoin(orders, eq(orders.id, payments.orderId))
     .where(and(eq(payments.id, paymentId), eq(payments.provider, 'sandbox')));
   if (!row) throw notFound();
-  await authorizedOrder(db, row.number, cookie, now);
+  // A `lookup` token proves only order number + contact: it must never decide a payment.
+  await authorizedOrder(db, row.number, cookie, now, 'checkout');
   return row;
 }
 
