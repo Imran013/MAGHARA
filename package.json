@@ -47,7 +47,7 @@
     "@oslojs/otp": "1.1.0",
     "drizzle-orm": "0.45.4",
     "next": "16.5.1",
-    "next-intl": "4.16.4",
+    "next-intl": "4.17.1",
     "pg": "8.23.1",
     "pino": "10.4.0",
     "qrcode-generator": "2.0.4",
