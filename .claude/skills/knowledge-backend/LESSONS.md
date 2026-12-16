@@ -84,3 +84,17 @@ Full entry: `knowledge-shared/LESSONS.md`. Tags: [backend, frontend]. A JSON-onl
 - Regression test: tests/integration/catalog-public/box-stock.test.ts (fails on the old code)
 - Files: tests/integration/catalog-public/box-stock.test.ts
 - Verified by: qa-engineer (MG-181 verified_fix)
+
+### LES-044 — A pending money operation's retry key must live server-side with a re-ask action
+- Date: 2026-12-16
+- Task: MG-185
+- Component: payments refund retry (server-side key storage)
+- Stage: design
+- Bug: A pending money operation could only be retried with a key held in browser memory, so a reload left the amount reserved forever.
+- Root cause: The retry key existed only in client memory, so a page reload lost the only handle on the pending operation.
+- Incorrect approach: Client-only idempotency key with no server record.
+- Verified solution: Store the key server-side and offer a re-ask action on the existing record, gated by permission and step-up.
+- Prevention: Any pending money operation needs a server-side record and a re-ask path that does not depend on client memory.
+- Regression test: tests/integration/payments (MG-185 verified_fix)
+- Files: tests/integration/payments
+- Verified by: qa-engineer (MG-185 verified_fix)

@@ -168,3 +168,17 @@ Full entry: `knowledge-security/LESSONS.md`. Tags: [security, frontend]. Client 
 - Regression test: mobile probe at 320, 375 and 200% zoom (no regression path recorded in the MG-182 log; add one before relying on this)
 - Files: MG-182 changed storefront components
 - Verified by: qa-engineer (MG-182 verified_fix, mobile probe)
+
+### LES-043 — Drop an idempotency key once its operation is answered or settled
+- Date: 2026-12-16
+- Task: MG-185
+- Component: client refund request (idempotency key handling)
+- Stage: implementation
+- Bug: After an operation was already settled, the client kept its idempotency key, so the next identical refund replayed the old result and moved no money.
+- Root cause: The key was retained after the server had answered, so a new request reused it.
+- Incorrect approach: Keeping the key for the lifetime of the screen.
+- Verified solution: Drop the key once the result is answered or visible; keep it only for retries that got no response.
+- Prevention: Scope an idempotency key to retries of one unanswered request; clear it on any answered or settled result.
+- Regression test: payments vitest and e2e (MG-185 verified_fix)
+- Files: MG-185 changed payments client code
+- Verified by: qa-engineer (MG-185 verified_fix)

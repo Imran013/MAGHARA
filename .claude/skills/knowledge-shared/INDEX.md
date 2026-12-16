@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-043**
+**Next ID: LES-045**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs. `Applies to` lists the path globs where the mistake can recur (empty for pure process lessons); `Level` is `critical` or empty. The dispatch hook uses both.
 
@@ -50,3 +50,5 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-040 | Status polling must continue until a terminal state when the UI promises an automatic update | frontend | MG-178 | knowledge-frontend/LESSONS.md | 2026-12-16 | active | src/components/**, src/app/**, tests/integration/frontend/** |  |
 | LES-041 | A composite product's stock must come from its components through one shared predicate | backend | MG-181 | knowledge-backend/LESSONS.md | 2026-12-16 | active | src/server/catalog/**, src/server/catalog-public/**, tests/integration/catalog-public/** |  |
 | LES-042 | Mobile text and controls: let text wrap, use 16px inputs and 44px targets, and test at 200% zoom | frontend | MG-182 | knowledge-frontend/LESSONS.md | 2026-12-16 | active | src/components/**, src/app/**, src/components/layout/** |  |
+| LES-043 | Drop an idempotency key once its operation is answered or settled | frontend | MG-185 | knowledge-frontend/LESSONS.md | 2026-12-16 | active | src/components/admin/**, src/components/**/payments/** |  |
+| LES-044 | A pending money operation's retry key must live server-side with a re-ask action | backend | MG-185 | knowledge-backend/LESSONS.md | 2026-12-16 | active | src/server/payments/**, tests/integration/payments/** |  |
