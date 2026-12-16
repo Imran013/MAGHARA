@@ -49,6 +49,7 @@ Store per ADR-019: **pg** = PostgreSQL `rate_limits` (fails closed → 503); **m
 | staff login + TOTP + step-up + recovery | 5/min per IP; 5 failures/15 min per normalised email → lock + audit | pg |
 | register, password reset request (both realms), verify resend | 5/hour per IP and per email; resend also 1/min per account | pg |
 | guest order lookup | 10/hour per IP; 5/hour per order number | pg |
+| password change | 5/15 min per account (every attempt); 10/min per IP | pg |
 | coupon apply | 20/hour per cart; 30/hour per IP | pg |
 | place order, payment retry | 10/hour per IP and per customer | pg |
 | order status polling | 60/min per order | mem |
@@ -187,3 +188,9 @@ Deviations from and refinements of the rows above and of `overview.md` §5-6:
 - `GET /admin/payments` (`payments.read`, MG-183): query `limit`, `cursor`, `status`, `reviewFlagged=true|false` (open, unresolved order flag), `orderNumber` (exact) → `{ items, nextCursor }`, newest first. Item: `{ id, orderId, orderNumber, orderStatus, reviewReason (null unless open), provider, status, isTest, amount, refunded, initiatedAt, paidAt, completedAt }`; no customer PII. A cursor is valid only with the filters that issued it; bad query → `422`.
 - Status queries confirm payments only, not refunds. The jobs are in-process timers (no pg-boss).
 - A refund event that arrives before the capture is retried by the job; after 5 attempts it closes as `error` with an alert. A `refundRef` already applied is `duplicate_state`.
+
+### 5.9 Account notes (MG-186, S7.1)
+- All routes: `customer` auth; the account is always the session's. Writes reject unknown fields (`422`).
+- `GET /account` and `PATCH /account` → `200 { email, emailVerified, fullName, phone, preferredLocale, marketingConsent }`. PATCH body (at least one): `fullName`, `phone` (E.164, `null` clears), `preferredLocale` `az`|`en`, `marketingConsent`. A changed consent appends a `consent_record` (source `account_settings`); the same value appends nothing.
+- `POST /account/password` body `{ currentPassword, newPassword }` → `200 { state: "password-changed" }` with a new session cookie; all other sessions and unused reset tokens stop working; a notice mail is sent. Wrong current password → `422` `invalid_password` at `/body/currentPassword`; policy failure → `422` at `/body/newPassword`; over limit → `429`.
+- Address: `{ id, label, recipientName, phone, city, district, streetLine, building, apartment, notes, isDefault }`; `label`, `district`, `building`, `apartment`, `notes` are nullable, and optional on create. `GET /account/addresses` → `{ items, nextCursor: null }` (default first, then oldest). `POST` → `201` address; an 11th → `409 conflict`. `PATCH` → `200` address; `DELETE` → `204`. Another customer's or an unknown id → `404`. `isDefault: true` moves the default; deleting the default promotes none. `POST` has no idempotency key: a retry can add a duplicate.

@@ -30,6 +30,13 @@ export const RESEND_ACCOUNT_WINDOW_MS = MINUTE;
 export const VERIFY_TTL_MS = 24 * 60 * MINUTE;
 export const RESET_TTL_MS = 60 * MINUTE;
 
+/** Password change: 5 attempts per account in 15 minutes, right or wrong (bounds guessing). */
+export const PASSWORD_CHANGE_LIMIT = 5;
+export const PASSWORD_CHANGE_WINDOW_MS = 15 * MINUTE;
+
+/** S7.1: saved addresses per customer (the `limit_addresses` trigger is the backstop). */
+export const MAX_ADDRESSES = 10;
+
 /** SEC-23: customer passwords are 10-128 code points. */
 export const CUSTOMER_PASSWORD_MIN = 10;
 

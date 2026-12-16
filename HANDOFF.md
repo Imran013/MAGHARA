@@ -12,6 +12,8 @@ M1, M2, M4, M5, M6 and guided discovery (S3.5-S3.6) done and pushed. History and
 ## 3. Next steps (exact)
 **M6 done** (MG-176..178, 183..185): sandbox payments, webhooks, reconcile, storefront status/retry, admin `/admin/odenisler` (list, reconcile, refund, re-ask, resolve). Verified incl. PostgreSQL. **Next: M7 accounts and order operations**; M3 (search as RAG) last.
 
+M7: MG-186 (account profile, password, addresses API) verified. Email change (S7.1) not built yet. Next: account screens, then S7.2 history and guest lookup.
+
 Before a live provider: it must honour idempotency keys indefinitely (else query before re-ask); another staff member's identical refund can drop a lost-response key (LOW); capture >5 min after its refund event leaves it `error`; no `initiated_at` index for the admin list; production cannot start without a real provider (Q-03).
 
 Phone testing (MG-180..182): emulation only (`tests/e2e/mobile/`, own config; `MG180_TLS=1` for iPhone). Open LOW at 200% text: builder sticky-bar text under its button at 320, sort value shrinks. Owner to check on a real phone.

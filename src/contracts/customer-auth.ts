@@ -23,7 +23,7 @@ export const customerNewPassword = z
   });
 
 /** Display name: no control or format (bidi) characters, 1-120 code points after trimming. */
-const fullName = z
+export const customerFullName = z
   .string()
   .max(400)
   .transform((v) => v.normalize('NFC').trim())
@@ -36,7 +36,7 @@ const fullName = z
   );
 
 /** E.164 after removing spaces, dashes, dots and parentheses (matches `customers_phone_ck`). */
-const phone = z
+export const customerPhone = z
   .string()
   .max(40)
   .transform((v) => v.replace(/[\s\-().]/g, ''))
@@ -47,8 +47,8 @@ export const customerLocaleSchema = z.enum(['az', 'en']);
 export const registerBody = z.strictObject({
   email,
   password: customerNewPassword,
-  fullName,
-  phone: phone.optional(),
+  fullName: customerFullName,
+  phone: customerPhone.optional(),
   /** Terms must be accepted explicitly (S1.6). */
   termsAccepted: z.literal(true),
   /** Unchecked by default (ADR-021): absent means no consent. */

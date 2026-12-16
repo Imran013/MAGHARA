@@ -1,6 +1,7 @@
 import 'server-only';
 import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
-import { authTokens, consentRecord, customers } from '@/db/schema';
+import { authTokens, consentRecord, customerSessions, customers } from '@/db/schema';
+import type { PasswordChangeBody } from '@/contracts/account';
 import type { LoginBody, PasswordResetConfirmBody, RegisterBody } from '@/contracts/customer-auth';
 import { writeAudit, type AuditRequestMeta } from '../audit';
 import type { CustomerPrincipal, Db } from '../context';
@@ -38,6 +39,8 @@ import {
   LOCK_DURATION_MS,
   LOCK_THRESHOLD,
   LOCK_WINDOW_MS,
+  PASSWORD_CHANGE_LIMIT,
+  PASSWORD_CHANGE_WINDOW_MS,
   RESEND_ACCOUNT_WINDOW_MS,
   RESET_TTL_MS,
   PRIVACY_NOTICE_VERSION,
@@ -97,7 +100,7 @@ export const lockKeys = (email: string) => {
 async function limitIp(
   db: Db,
   req: CustomerRequest,
-  scope: 'login' | 'verify' | 'reset-confirm',
+  scope: 'login' | 'verify' | 'reset-confirm' | 'password-change',
 ): Promise<void> {
   const count = await failClosed(() =>
     hit(db, `customer-${scope}-ip:${req.ip ?? 'unknown'}`, IP_WINDOW_MS, req.now),
@@ -499,6 +502,13 @@ export async function loginCustomer(
 
   const upgraded = needsRehash(storedHash) ? await hashPassword(input.password, 'customer') : null;
   const session = await db.transaction(async (tx) => {
+    // A change, reset or disable may have committed since the verification: re-check under the lock.
+    const [fresh] = await tx
+      .select({ passwordHash: customers.passwordHash, status: customers.status })
+      .from(customers)
+      .where(eq(customers.id, user.id))
+      .for('no key update');
+    if (fresh?.status !== 'active' || fresh.passwordHash !== storedHash) return null;
     if (upgraded !== null) {
       await tx.update(customers).set({ passwordHash: upgraded }).where(eq(customers.id, user.id));
     }
@@ -521,6 +531,7 @@ export async function loginCustomer(
     });
     return created;
   });
+  if (session === null) return { ok: false };
   return { ok: true, session, customerId: user.id };
 }
 
@@ -720,4 +731,109 @@ export async function confirmCustomerPasswordReset(
     }),
   );
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Password change (S7.1)
+// ---------------------------------------------------------------------------------------------
+
+export type PasswordChangeResult =
+  | { ok: true; session: CreatedCustomerSession }
+  | { ok: false; reason: 'invalid_password' | PasswordProblem };
+
+/**
+ * `POST /account/password`: needs the current password. On success, in one transaction: password
+ * replaced, every session revoked, a fresh one issued for this caller, unused reset tokens voided,
+ * audit written; a notification mail follows. A concurrent reset, change or logout-all wins: this
+ * request then changes nothing and answers 401.
+ */
+export async function changeCustomerPassword(
+  db: Db,
+  req: CustomerRequest,
+  deps: MailDeps,
+  principal: CustomerPrincipal,
+  input: PasswordChangeBody,
+): Promise<PasswordChangeResult> {
+  const { customerId } = principal;
+  const stale = () => new AppError('unauthenticated', 'Authentication required.');
+  await limitIp(db, req, 'password-change');
+  const attempts = await failClosed(() =>
+    hit(db, `customer-password-change-acct:${customerId}`, PASSWORD_CHANGE_WINDOW_MS, req.now),
+  );
+  if (attempts > PASSWORD_CHANGE_LIMIT) throw rateLimited(req.now, PASSWORD_CHANGE_WINDOW_MS);
+
+  const [user] = await db
+    .select({ passwordHash: customers.passwordHash, locale: customers.preferredLocale })
+    .from(customers)
+    .where(and(eq(customers.id, customerId), eq(customers.status, 'active')));
+  const storedHash = user?.passwordHash;
+  if (!user || !storedHash) throw stale();
+  if (!(await verifyPassword(storedHash, input.currentPassword, 'customer'))) {
+    await writeAudit(db, {
+      actor: { type: 'customer', id: customerId },
+      action: 'auth.customer.password_change.failed',
+      entityType: 'customer',
+      entityId: customerId,
+      request: req,
+    });
+    return { ok: false, reason: 'invalid_password' };
+  }
+  const problem = checkPasswordPolicy(
+    input.newPassword,
+    { email: principal.email, fullName: principal.fullName },
+    CUSTOMER_PASSWORD_MIN,
+  );
+  if (problem !== null) return { ok: false, reason: problem };
+
+  const passwordHash = await hashPassword(input.newPassword, 'customer');
+  const session = await db.transaction(async (tx) => {
+    // Compare-and-set on the verified hash: throwing rolls the whole change back.
+    const updated = await tx
+      .update(customers)
+      .set({ passwordHash, updatedAt: req.now })
+      .where(
+        and(
+          eq(customers.id, customerId),
+          eq(customers.status, 'active'),
+          eq(customers.passwordHash, storedHash),
+        ),
+      )
+      .returning({ id: customers.id });
+    if (updated.length === 0) throw stale();
+    const [current] = await tx
+      .update(customerSessions)
+      .set({ revokedAt: req.now })
+      .where(and(eq(customerSessions.id, principal.sessionId), isNull(customerSessions.revokedAt)))
+      .returning({ id: customerSessions.id });
+    if (!current) throw stale();
+    await revokeAllCustomerSessions(tx, customerId, req.now);
+    await tx
+      .update(authTokens)
+      .set({ usedAt: req.now })
+      .where(
+        and(
+          eq(authTokens.customerId, customerId),
+          eq(authTokens.purpose, 'password_reset'),
+          isNull(authTokens.usedAt),
+        ),
+      );
+    const created = await createCustomerSession(tx, { customerId, now: req.now, client: req });
+    await writeAudit(tx, {
+      actor: { type: 'customer', id: customerId },
+      action: 'auth.customer.password_change.completed',
+      entityType: 'customer',
+      entityId: customerId,
+      request: req,
+    });
+    return created;
+  });
+  dispatch(
+    deps,
+    passwordChangedMail({
+      to: principal.email,
+      fullName: principal.emailVerified ? principal.fullName : null,
+      locale: asMailLocale(user.locale),
+    }),
+  );
+  return { ok: true, session };
 }
