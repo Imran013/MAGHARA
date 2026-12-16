@@ -25,7 +25,7 @@ for (const width of WIDTHS) {
         await footer.scrollIntoViewIfNeeded();
         const boxes = await footer.evaluate((el) => {
           const r = (e: Element | null) => e?.getBoundingClientRect();
-          const mark = r(el.querySelector('a[aria-label] > *'));
+          const mark = r(el.querySelector('a > *'));
           const cols = r(el.querySelector('nav')?.parentElement ?? null);
           const links = [...el.querySelectorAll('nav a')].map((a) => r(a)!);
           return {
@@ -37,6 +37,7 @@ for (const width of WIDTHS) {
           };
         });
         expect(boxes.docOverflow).toBeLessThanOrEqual(0);
+        expect(boxes.mark, 'footer wordmark not found').toBeTruthy();
         const m = boxes.mark!;
         expect(m.l).toBeGreaterThanOrEqual(0);
         expect(m.r).toBeLessThanOrEqual(width);
