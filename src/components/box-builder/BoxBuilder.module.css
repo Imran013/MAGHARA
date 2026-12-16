@@ -692,8 +692,8 @@
   }
 }
 .card {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: var(--mg-space-1);
   min-width: 0;
 }
@@ -718,6 +718,8 @@
   overflow-wrap: anywhere;
 }
 .cardPrice {
+  /* Pins price and action to the bottom so they line up across a row. */
+  margin-top: auto;
   margin-bottom: var(--mg-space-2);
   font-variant-numeric: tabular-nums;
 }
