@@ -24,6 +24,10 @@ export const passwordChangeBody = z.strictObject({
   newPassword: customerNewPassword,
 });
 
+export const accountDeletionBody = z.strictObject({
+  currentPassword: z.string().min(1).max(1024),
+});
+
 const addressFields = {
   label: zLine(60).nullable(),
   recipientName: zLine(120),
@@ -55,6 +59,7 @@ export const addressParams = z.strictObject({ id: z.uuid() });
 
 export type ProfilePatchBody = z.output<typeof profilePatchBody>;
 export type PasswordChangeBody = z.output<typeof passwordChangeBody>;
+export type AccountDeletionBody = z.output<typeof accountDeletionBody>;
 export type AddressCreateBody = z.output<typeof addressCreateBody>;
 export type AddressPatchBody = z.output<typeof addressPatchBody>;
 

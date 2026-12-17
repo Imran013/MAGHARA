@@ -82,11 +82,11 @@ export interface MailDeps {
 const errorType = (e: unknown) => (e instanceof Error ? e.name : 'NonError');
 
 /** Starts a mail without waiting for it, so existing and unknown emails answer in the same time. */
-function dispatch(deps: MailDeps, message: Parameters<Mailer['send']>[0]): void {
+export function dispatch(deps: MailDeps, message: Parameters<Mailer['send']>[0]): void {
   deps.mailer.send(message).catch((error: unknown) => deps.onBackgroundError?.(errorType(error)));
 }
 
-const rateLimited = (now: Date, windowMs: number) =>
+export const rateLimited = (now: Date, windowMs: number) =>
   new AppError('rate-limited', 'Too many requests. Try again shortly.', undefined, {
     retryAfterSeconds: windowRetryAfter(now, windowMs),
   });
@@ -97,10 +97,10 @@ export const lockKeys = (email: string) => {
 };
 
 /** Per-IP budget per minute, one bucket per scope (login, confirm endpoints). */
-async function limitIp(
+export async function limitIp(
   db: Db,
   req: CustomerRequest,
-  scope: 'login' | 'verify' | 'reset-confirm' | 'password-change',
+  scope: 'login' | 'verify' | 'reset-confirm' | 'password-change' | 'account-deletion',
 ): Promise<void> {
   const count = await failClosed(() =>
     hit(db, `customer-${scope}-ip:${req.ip ?? 'unknown'}`, IP_WINDOW_MS, req.now),

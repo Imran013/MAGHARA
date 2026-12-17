@@ -12,7 +12,7 @@ M1, M2, M4, M5, M6 and guided discovery (S3.5-S3.6) done and pushed. History and
 ## 3. Next steps (exact)
 **M6 done** (MG-176..178, 183..185): sandbox payments, webhooks, reconcile, storefront status/retry, admin `/admin/odenisler` (list, reconcile, refund, re-ask, resolve). Verified incl. PostgreSQL. **Next: M7 accounts and order operations**; M3 (search as RAG) last.
 
-M7: MG-186 (account profile, password, addresses API) verified. Email change (S7.1) not built yet. Next: account screens, then S7.2 history and guest lookup.
+M7 done so far: MG-186 (profile, password, addresses API), MG-187 (account screens), MG-188 (order history, detail, guest lookup API), MG-190 (account deletion API, S7.3). Remaining M7: S7.2 screens (history, tracking, guest lookup form), S7.3 delete-account UI, S7.1 email change, S7.4 admin orders, S7.5 delivery status and customer timeline, S7.6 admin customers, S7.7 emails. Open LOW from MG-190: free-text `order_status_events.reason` is append-only (trigger) so deletion cannot scrub it (needs a DBA migration if wanted); analytics erase seam in `deletion.ts` waits for ADR-021 tables (M10); guest orders with the same email stay by design. Lesson drafts MG-186, 187, 188, 190 classified `new`/queued.
 
 Before a live provider: it must honour idempotency keys indefinitely (else query before re-ask); another staff member's identical refund can drop a lost-response key (LOW); capture >5 min after its refund event leaves it `error`; no `initiated_at` index for the admin list; production cannot start without a real provider (Q-03).
 

@@ -1,5 +1,6 @@
 import 'server-only';
 import {
+  accountDeletionBody,
   addressCreateBody,
   addressParams,
   addressPatchBody,
@@ -11,8 +12,10 @@ import type { Ctx, CustomerPrincipal } from '../context';
 import {
   changeCustomerPassword,
   createAddress,
+  clearCustomerCookie,
   customerCookie,
   deleteAddress,
+  deleteCustomerAccount,
   getProfile,
   listAddresses,
   updateAddress,
@@ -102,6 +105,28 @@ export function createAccountRoutes(options: AccountRouteOptions = {}) {
     },
   });
 
+  const deletion = defineRoute({
+    route: '/api/v1/account/deletion',
+    auth: 'customer',
+    input: { body: accountDeletionBody },
+    ...deps,
+    handler: async ({ ctx, request, body, clientIp }) => {
+      const result = await deleteCustomerAccount(
+        ctx.db,
+        meta(ctx, request, clientIp),
+        mailDeps(ctx),
+        customerOf(ctx),
+        body,
+      );
+      if (!result.ok) {
+        throw new AppError('validation', 'Request validation failed.', [
+          { pointer: '/body/currentPassword', code: result.reason, message: 'Dəyər düzgün deyil.' },
+        ]);
+      }
+      return new Response(null, { status: 204, headers: { 'set-cookie': clearCustomerCookie() } });
+    },
+  });
+
   const addresses = defineRoute({
     route: '/api/v1/account/addresses',
     auth: 'customer',
@@ -152,6 +177,7 @@ export function createAccountRoutes(options: AccountRouteOptions = {}) {
     profile,
     profileUpdate,
     password,
+    deletion,
     addresses,
     addressCreate,
     addressUpdate,

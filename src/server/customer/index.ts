@@ -7,6 +7,7 @@ export {
   updateAddress,
   updateProfile,
 } from './account';
+export { deleteCustomerAccount, type DeletionResult } from './deletion';
 export { authenticateCustomer } from './authenticate';
 export { getCustomerAuthConfig } from './config';
 export { CUSTOMER_COOKIE } from './constants';

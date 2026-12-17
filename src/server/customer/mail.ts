@@ -142,3 +142,30 @@ export function passwordChangedMail(input: Who): MailMessage {
         ].join('\n'),
       };
 }
+
+/** Sent to the pre-anonymisation address after the deletion committed (SEC-31). */
+export function accountDeletedMail(input: Who): MailMessage {
+  return input.locale === 'en'
+    ? {
+        to: input.to,
+        subject: 'MAĞARA: your account was deleted',
+        text: [
+          greet(input.fullName, input.locale),
+          '',
+          'Your account was deleted and your personal data was anonymised. All sessions were signed out.',
+          'Order records needed for accounting are kept without your contact details.',
+          'If this was not you, contact us immediately.',
+        ].join('\n'),
+      }
+    : {
+        to: input.to,
+        subject: 'MAĞARA: hesabınız silindi',
+        text: [
+          greet(input.fullName, input.locale),
+          '',
+          'Hesabınız silindi və şəxsi məlumatlarınız anonimləşdirildi. Bütün sessiyalar bağlandı.',
+          'Mühasibat üçün lazım olan sifariş qeydləri əlaqə məlumatlarınız olmadan saxlanılır.',
+          'Bunu siz etməmisinizsə, dərhal bizimlə əlaqə saxlayın.',
+        ].join('\n'),
+      };
+}
