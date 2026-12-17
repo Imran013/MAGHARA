@@ -6,7 +6,7 @@ import { LineList, useMoney } from '@/components/cart/LineSummary';
 import { CheckboxField } from '@/components/forms/CheckboxField';
 import { Form } from '@/components/forms/Form';
 import { TextField } from '@/components/forms/TextField';
-import type { Cart } from '@/contracts/cart';
+import type { ViewCart } from '@/components/cart/promotion';
 import { AGE_ATTESTATION_VERSION, checkoutOrderBody, type PlacedOrder } from '@/contracts/checkout';
 import type { DeliveryQuote } from '@/contracts/delivery';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -41,7 +41,7 @@ export function CheckoutFlow() {
   const router = useRouter();
   const money = useMoney();
 
-  const [cart, setCart] = useState<Cart | null>(null);
+  const [cart, setCart] = useState<ViewCart | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [step, setStep] = useState<Step>(1);
   const [values, setValues] = useState<Values>(EMPTY);
@@ -118,7 +118,10 @@ export function CheckoutFlow() {
   }
 
   const method = quote?.methods.find((m) => m.methodId === methodId) ?? null;
-  const total = quote && method ? quote.subtotal.amountMinor + method.price.amountMinor : null;
+  // The server quotes the total per method (discount and free delivery included).
+  const discountMinor = method ? method.discount.amountMinor : (cart?.discountMinor ?? 0);
+  const deliveryDiscount = method?.deliveryDiscount.amountMinor ?? 0;
+  const total = method ? method.total.amountMinor : null;
   const restricted = cart?.lines.some((l) => l.ageRestricted) ?? false;
 
   const set = (field: keyof Values) => (value: string) => {
@@ -331,9 +334,25 @@ export function CheckoutFlow() {
                 <dt>{c('subtotal')}</dt>
                 <dd>{money(cart.subtotal.amountMinor)}</dd>
               </div>
+              {discountMinor > 0 ? (
+                <div className={cartStyles.discountRow}>
+                  <dt>{c('discount')}</dt>
+                  <dd>{`−${money(discountMinor)}`}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt>{c('delivery')}</dt>
-                <dd>{method ? price(method.price.amountMinor) : c('deliveryLater')}</dd>
+                <dd>
+                  {!method ? (
+                    c('deliveryLater')
+                  ) : deliveryDiscount > 0 && deliveryDiscount >= method.price.amountMinor ? (
+                    <>
+                      <s>{money(method.price.amountMinor)}</s> {t('free')}
+                    </>
+                  ) : (
+                    price(method.price.amountMinor - deliveryDiscount)
+                  )}
+                </dd>
               </div>
               {total !== null ? (
                 <div className={cartStyles.total}>

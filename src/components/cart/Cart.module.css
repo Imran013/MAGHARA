@@ -301,7 +301,7 @@
   .lines {
     grid-row: 1 / span 2;
   }
-  .layout > .summary,
+  .layout > .promoBox,
   .layout > .cta {
     grid-column: 2;
   }
@@ -421,4 +421,60 @@
 }
 .back {
   justify-self: start;
+}
+
+/* ---- promotions (MG-213) ---- */
+.promoBox {
+  display: grid;
+  gap: var(--mg-space-4);
+  align-content: start;
+}
+.coupon {
+  display: grid;
+  gap: var(--mg-space-2);
+}
+.couponRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mg-space-2);
+}
+.couponInput {
+  flex: 1 1 10rem;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 var(--mg-space-3);
+  border: var(--mg-line) solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  background: var(--mg-bg);
+  color: var(--mg-text-strong);
+  font: inherit;
+  font-size: 1rem;
+  text-transform: uppercase;
+}
+.couponInput:focus-visible {
+  outline: 3px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.couponInput[aria-invalid='true'] {
+  border-color: var(--mg-error);
+}
+.promoChip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mg-space-1) var(--mg-space-3);
+  margin: 0;
+  padding: var(--mg-space-1) var(--mg-space-3);
+  border: var(--mg-line) solid var(--mg-ember-400);
+  border-radius: var(--mg-radius-sm);
+  overflow-wrap: anywhere;
+}
+.was {
+  color: var(--mg-text-muted);
+  font-weight: var(--mg-weight-regular);
+}
+.discountRow dd,
+.savingsRow dd {
+  color: var(--mg-ember-300);
 }

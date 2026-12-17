@@ -27,6 +27,7 @@ import type { Locale } from '@/contracts/locales';
 import type { Db } from '../context';
 import { breadcrumbOf } from './categories';
 import { azn, loadImages } from './common';
+import { loadPromoPricer, type PromoPricer } from './promo-price';
 import { boxUnits, publishedVisible } from './predicates';
 
 export type ProductLookup =
@@ -127,7 +128,7 @@ export async function getPublicProduct(
       .where(eq(products.id, id));
     stocked = vrows.map((r) => ({ ...r, available: box?.units ?? 0 }));
   }
-  const variants = await variantsOf(db, stocked, locale);
+  const variants = await variantsOf(db, stocked, locale, await loadPromoPricer(db, [id]), id);
   const attributesOut = await pdpAttributes(db, id, locale);
   const primary = row.primaryCategoryId ?? cats[0]?.id;
   const breadcrumb = primary ? await breadcrumbOf(db, primary, locale) : [];
@@ -172,6 +173,8 @@ async function variantsOf(
     available: number | null;
   }[],
   locale: Locale,
+  pricer: PromoPricer,
+  productId: string,
 ): Promise<PublicVariant[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.v.id);
@@ -199,11 +202,14 @@ async function variantsOf(
     .orderBy(asc(attributes.position), asc(attributes.code));
   return rows.map(({ v, available }) => {
     const avail = Math.max(0, available ?? 0);
+    const promo = pricer.priceOf(productId, v.priceMinor);
     return {
       id: v.id,
       sku: v.sku,
       price: azn(v.priceMinor),
       compareAt: v.compareAtMinor !== null ? azn(v.compareAtMinor) : null,
+      discountedPrice: promo?.discountedPrice ?? null,
+      promotionLabel: promo?.promotionLabel ?? null,
       available: avail,
       inStock: avail > 0,
       options: axis

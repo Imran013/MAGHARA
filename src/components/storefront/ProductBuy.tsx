@@ -25,16 +25,32 @@ export function ProductBuy({
     <div className={styles.buy}>
       <div className={styles.live} aria-live="polite" aria-atomic="true">
         <p className={styles.price}>
-          <span>{v.price}</span>
-          {v.compareAt ? (
+          {v.discounted ? (
             <>
+              <span>
+                <span className={styles.vh}>{`${t('nowPrice')}: `}</span>
+                {v.discounted}
+              </span>
               <s>
                 <span className={styles.vh}>{`${t('wasPrice')}: `}</span>
-                {v.compareAt}
+                {v.price}
               </s>
-              <span className={styles.sale}>{t('sale')}</span>
+              <span className={styles.sale}>{v.promotionLabel ?? t('sale')}</span>
             </>
-          ) : null}
+          ) : (
+            <>
+              <span>{v.price}</span>
+              {v.compareAt ? (
+                <>
+                  <s>
+                    <span className={styles.vh}>{`${t('wasPrice')}: `}</span>
+                    {v.compareAt}
+                  </s>
+                  <span className={styles.sale}>{t('sale')}</span>
+                </>
+              ) : null}
+            </>
+          )}
         </p>
         <p className={styles.stock} data-out={!v.available}>
           <span className={styles.dot} aria-hidden="true" />

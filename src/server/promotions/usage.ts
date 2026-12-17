@@ -1,3 +1,4 @@
+import 'server-only';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { promotionRedemptions, promotions } from '@/db/schema';
 import type { Db } from '../context';

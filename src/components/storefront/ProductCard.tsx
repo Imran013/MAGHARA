@@ -41,22 +41,41 @@ export function ProductCard({ card, priority }: { card: CardView; priority?: boo
           </Link>
         </h3>
         <p className={styles.price}>
-          <span>{card.price}</span>
-          {card.compareAt ? (
+          {card.discounted ? (
             <>
-              {' '}
+              <span>
+                <span className={styles.vh}>{`${t('nowPrice')}: `}</span>
+                {card.discounted}
+              </span>{' '}
               <s>
-                <span className={styles.vh}>
-                  {t('wasPrice')}
-                  {': '}
-                </span>
-                {card.compareAt}
+                <span className={styles.vh}>{`${t('wasPrice')}: `}</span>
+                {card.price}
               </s>
             </>
-          ) : null}
+          ) : (
+            <>
+              <span>{card.price}</span>
+              {card.compareAt ? (
+                <>
+                  {' '}
+                  <s>
+                    <span className={styles.vh}>
+                      {t('wasPrice')}
+                      {': '}
+                    </span>
+                    {card.compareAt}
+                  </s>
+                </>
+              ) : null}
+            </>
+          )}
         </p>
         <p className={styles.flags}>
-          {card.onSale ? <span className={styles.sale}>{t('sale')}</span> : null}
+          {card.discounted && card.promotionLabel ? (
+            <span className={styles.sale}>{card.promotionLabel}</span>
+          ) : card.onSale || card.discounted ? (
+            <span className={styles.sale}>{t('sale')}</span>
+          ) : null}
           {card.ageRestricted ? <span className={styles.age}>{t('age')}</span> : null}
           {!card.inStock ? <span className={styles.out}>{t('outOfStock')}</span> : null}
         </p>

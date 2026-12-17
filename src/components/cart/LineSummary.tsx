@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { CartLine } from '@/contracts/cart';
 import { formatMinor } from '@/lib/box-builder-ui/format';
 import { issueMessageKey } from '@/lib/cart-ui/api';
+import type { ViewCart } from './promotion';
 import styles from './Cart.module.css';
 
 export function useMoney() {
@@ -41,7 +42,7 @@ export function LineDetails({ line }: { line: CartLine }) {
 }
 
 /** Read-only recap of the lines, used beside the checkout form. */
-export function LineList({ lines }: { lines: readonly CartLine[] }) {
+export function LineList({ lines }: { lines: ViewCart['lines'] }) {
   const t = useTranslations('cart');
   const money = useMoney();
   return (
@@ -51,7 +52,22 @@ export function LineList({ lines }: { lines: readonly CartLine[] }) {
           <div className={styles.recapRow}>
             <span>{`${line.name ?? (line.type === 'custom_box' ? t('customBox') : t('gone'))} × ${line.quantity}`}</span>
             <span className={styles.num}>
-              {line.lineTotal ? money(line.lineTotal.amountMinor) : '—'}
+              {line.lineTotal &&
+              line.discountedTotalMinor != null &&
+              (line.savingsMinor ?? 0) > 0 ? (
+                <>
+                  <s className={styles.was}>
+                    <span className={styles.vh}>{`${t('wasPrice')}: `}</span>
+                    {money(line.lineTotal.amountMinor)}
+                  </s>{' '}
+                  <span className={styles.vh}>{`${t('nowPrice')}: `}</span>
+                  {money(line.discountedTotalMinor)}
+                </>
+              ) : line.lineTotal ? (
+                money(line.lineTotal.amountMinor)
+              ) : (
+                '—'
+              )}
             </span>
           </div>
           <LineDetails line={line} />

@@ -200,6 +200,9 @@ export interface PublicProductItem {
   readonly priceFrom: PublicMoney;
   readonly priceTo: PublicMoney;
   readonly compareAt: PublicMoney | null;
+  /** `priceFrom` after the best automatic promotion; when set, show it as current and `priceFrom` struck through. */
+  readonly discountedPrice?: PublicMoney | null;
+  readonly promotionLabel?: string | null;
   readonly image: PublicImage | null;
   readonly inStock: boolean;
   readonly boxEligible: boolean;
@@ -271,6 +274,9 @@ export interface PublicVariant {
   readonly sku: string;
   readonly price: PublicMoney;
   readonly compareAt: PublicMoney | null;
+  /** `price` after the best automatic promotion; when set, show it as current and `price` struck through. */
+  readonly discountedPrice?: PublicMoney | null;
+  readonly promotionLabel?: string | null;
   readonly available: number;
   readonly inStock: boolean;
   readonly options: readonly {

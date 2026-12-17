@@ -1,3 +1,4 @@
+import 'server-only';
 import { z } from 'zod';
 
 /** `PUT /api/v1/cart/coupon`. Length is bounded here; the format is checked by the normaliser. */

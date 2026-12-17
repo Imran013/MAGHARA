@@ -39,7 +39,7 @@ export async function resolveCartActor(
 const expiry = (now: Date) => new Date(now.getTime() + CART_TTL_SECONDS * 1000);
 
 /** The actor's active cart id, optionally row-locked. Never creates. */
-async function findCart(db: Db, actor: CartActor, now: Date, lock = false): Promise<string | null> {
+export async function findCart(db: Db, actor: CartActor, now: Date, lock = false): Promise<string | null> {
   let owner;
   if (actor.kind === 'customer') owner = eq(carts.customerId, actor.customerId);
   else if (actor.token === undefined) return null;
@@ -116,7 +116,12 @@ export interface CartWrite {
   readonly token: string | undefined;
 }
 
-export async function getCart(db: Db, actor: CartActor, now: Date, locale: Locale): Promise<PricedCart> {
+export async function getCart(
+  db: Db,
+  actor: CartActor,
+  now: Date,
+  locale: Locale,
+): Promise<PricedCart> {
   return loadCartView(db, await findCart(db, actor, now), locale, now);
 }
 
@@ -418,7 +423,10 @@ export async function applyCartCoupon(
   return db.transaction(async (tx) => {
     const cartId = await findCart(tx, actor, now, true);
     if (!cartId) throw couponInvalid();
-    const [coupon] = await tx.select({ id: coupons.id }).from(coupons).where(eq(coupons.code, code));
+    const [coupon] = await tx
+      .select({ id: coupons.id })
+      .from(coupons)
+      .where(eq(coupons.code, code));
     if (!coupon) throw couponInvalid();
     await tx.update(carts).set({ couponId: coupon.id }).where(eq(carts.id, cartId));
     await touch(tx, cartId, now);

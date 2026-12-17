@@ -2251,7 +2251,8 @@
     "browseCategories": "Kateqoriyalara bax",
     "errorTitle": "Məhsulları yükləmək mümkün olmadı.",
     "errorRetry": "Yenidən cəhd et",
-    "loading": "Məhsullar yüklənir…"
+    "loading": "Məhsullar yüklənir…",
+    "nowPrice": "Endirimli qiymət"
   },
   "builder": {
     "title": "Öz qutunuzu yaradın",
@@ -2444,7 +2445,8 @@
     "description": "Təsvir",
     "specs": "Xüsusiyyətlər",
     "yes": "Bəli",
-    "no": "Xeyr"
+    "no": "Xeyr",
+    "nowPrice": "Endirimli qiymət"
   },
   "discovery": {
     "title": "Hədiyyə tap",
@@ -2519,6 +2521,20 @@
       "overLimitUnknown": "Bir sətirdə say həddi aşılıb.",
       "unavailable": "Artıq mövcud deyil.",
       "generic": "Bu seçimi hazırda sifariş etmək olmur."
+    },
+    "wasPrice": "Əvvəlki qiymət",
+    "nowPrice": "Endirimli qiymət",
+    "discount": "Endirim",
+    "savings": "Qənaət",
+    "freeDelivery": "Pulsuz çatdırılma",
+    "coupon": {
+      "label": "Promo kod",
+      "apply": "Tətbiq et",
+      "remove": "Sil",
+      "applied": "Promo kod tətbiq olundu: {name}.",
+      "removed": "Promo kod silindi.",
+      "invalid": "Bu kod keçərli deyil və ya tətbiq oluna bilmir.",
+      "belowMinimum": "Bu kod üçün səbətin məbləği minimum həddən azdır."
     }
   },
   "checkout": {

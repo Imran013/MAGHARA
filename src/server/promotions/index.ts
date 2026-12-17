@@ -1,3 +1,4 @@
+import 'server-only';
 export { normalizeCouponCode } from './coupon-code';
 export {
   allocateLargestRemainder,

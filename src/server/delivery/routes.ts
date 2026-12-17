@@ -1,6 +1,7 @@
 import 'server-only';
 import { deliveryQuoteBody, deliveryQuoteQuery, type DeliveryQuote } from '@/contracts/delivery';
 import { createMemoryLimiter, type MemoryLimiter } from '@/lib/box-builder/rate-limit';
+import { priceQuoteMethods } from '../checkout';
 import { getCart, resolveCartActor } from '../cart';
 import { defineRoute, json, type RouteDeps, type RouteGuard } from '../http';
 import { quoteMethods } from './quote';
@@ -30,10 +31,12 @@ export function createDeliveryRoutes(options: DeliveryRouteOptions = {}) {
     ...deps,
     handler: async ({ ctx, request, query, body }) => {
       const actor = await resolveCartActor(ctx.db, request.headers.get('cookie'), ctx.now());
-      const { subtotal } = await getCart(ctx.db, actor, ctx.now(), query.locale);
+      const view = await getCart(ctx.db, actor, ctx.now(), query.locale);
+      const { subtotal } = view;
+      const methods = await quoteMethods(ctx.db, body.address, subtotal.amountMinor, query.locale);
       const result: DeliveryQuote = {
         subtotal,
-        methods: await quoteMethods(ctx.db, body.address, subtotal.amountMinor, query.locale),
+        methods: await priceQuoteMethods(ctx.db, { actor, view, methods, now: ctx.now() }),
       };
       return json(result);
     },

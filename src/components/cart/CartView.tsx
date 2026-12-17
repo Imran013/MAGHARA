@@ -6,21 +6,68 @@ import { Link } from '@/i18n/navigation';
 import { getCart, issueMessageKey, removeLine, setQuantity, type Result } from '@/lib/cart-ui/api';
 import styles from './Cart.module.css';
 import { LineDetails, useMoney } from './LineSummary';
+import { deleteCoupon, putCoupon, type ViewCart } from './promotion';
 
 export function CartView() {
   const t = useTranslations('cart');
   const locale = useLocale();
   const money = useMoney();
-  const [cart, setCart] = useState<Cart | null>(null);
+  const [cart, setCart] = useState<ViewCart | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
+  const [code, setCode] = useState('');
+  const [couponError, setCouponError] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const couponInput = useRef<HTMLInputElement>(null);
+
+  async function applyCoupon(e: React.FormEvent) {
+    e.preventDefault();
+    if (couponBusy || !code.trim()) return;
+    setCouponBusy(true);
+    setCouponError('');
+    setStatus('');
+    const res = await putCoupon(locale, code.trim());
+    if (res.ok) {
+      setCart(res.data);
+      setCode('');
+      setStatus(t('coupon.applied', { name: res.data.promotion?.name ?? '' }));
+    } else {
+      const c = res.errors[0]?.code;
+      setCouponError(
+        res.status === 422 && c === 'coupon-below-minimum'
+          ? t('coupon.belowMinimum')
+          : res.status === 429
+            ? t('rateLimited')
+            : res.status === 422 || res.status === 400
+              ? t('coupon.invalid')
+              : t('updateFailed'),
+      );
+      couponInput.current?.focus();
+    }
+    setCouponBusy(false);
+  }
+
+  async function removeCoupon() {
+    if (couponBusy) return;
+    setCouponBusy(true);
+    setCouponError('');
+    const res = await deleteCoupon(locale);
+    if (res.ok) {
+      setCart(res.data);
+      setStatus(t('coupon.removed'));
+      requestAnimationFrame(() => couponInput.current?.focus());
+    } else {
+      setCouponError(t('updateFailed'));
+    }
+    setCouponBusy(false);
+  }
 
   const load = useCallback(async () => {
     const res = await getCart(locale);
-    if (res.ok) setCart(res.data);
+    if (res.ok) setCart(res.data as ViewCart);
     setFailed(!res.ok);
   }, [locale]);
 
@@ -36,7 +83,7 @@ export function CartView() {
     setStatus('');
     const res = await run();
     if (res.ok) {
-      setCart(res.data);
+      setCart(res.data as ViewCart);
       setStatus(done);
     } else {
       // A refused write carries no stock figure; only the line limit is known here.
@@ -166,7 +213,24 @@ export function CartView() {
                   <LineDetails line={line} />
                 </div>
                 <p className={`${styles.num} ${styles.lineTotal}`}>
-                  {line.lineTotal ? money(line.lineTotal.amountMinor) : '—'}
+                  {line.lineTotal &&
+                  line.discountedTotalMinor != null &&
+                  (line.savingsMinor ?? 0) > 0 ? (
+                    <>
+                      <s className={styles.was}>
+                        <span className={styles.vh}>{`${t('wasPrice')}: `}</span>
+                        {money(line.lineTotal.amountMinor)}
+                      </s>{' '}
+                      <span>
+                        <span className={styles.vh}>{`${t('nowPrice')}: `}</span>
+                        {money(line.discountedTotalMinor)}
+                      </span>
+                    </>
+                  ) : line.lineTotal ? (
+                    money(line.lineTotal.amountMinor)
+                  ) : (
+                    '—'
+                  )}
                 </p>
                 <div className={styles.lineActions}>
                   <div className={styles.stepper} role="group" aria-label={t('quantity', { name })}>
@@ -210,16 +274,86 @@ export function CartView() {
             );
           })}
         </ul>
-        <dl className={styles.summary} aria-live="polite">
-          <div className={styles.total}>
-            <dt>{t('subtotal')}</dt>
-            <dd>{money(cart.subtotal.amountMinor)}</dd>
-          </div>
-          <div>
-            <dt>{t('delivery')}</dt>
-            <dd>{t('deliveryLater')}</dd>
-          </div>
-        </dl>
+        <div className={styles.promoBox}>
+          <form className={styles.coupon} onSubmit={(e) => void applyCoupon(e)} noValidate>
+            <label htmlFor="cart-coupon">{t('coupon.label')}</label>
+            <div className={styles.couponRow}>
+              <input
+                id="cart-coupon"
+                ref={couponInput}
+                className={styles.couponInput}
+                type="text"
+                value={code}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={64}
+                aria-invalid={couponError ? true : undefined}
+                aria-describedby={couponError ? 'cart-coupon-error' : undefined}
+                onChange={(e) => setCode(e.target.value)}
+              />
+              <button type="submit" className={styles.secondary} aria-disabled={couponBusy}>
+                {t('coupon.apply')}
+              </button>
+            </div>
+            {couponError ? (
+              <p id="cart-coupon-error" className={styles.error} role="alert">
+                {couponError}
+              </p>
+            ) : null}
+          </form>
+          {cart.promotion ? (
+            <p className={styles.promoChip}>
+              <span>
+                {cart.promotion.name}
+                {cart.promotion.code ? (
+                  <span className={styles.muted}>{` · ${cart.promotion.code}`}</span>
+                ) : null}
+              </span>
+              {cart.promotion.source === 'coupon' ? (
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  aria-disabled={couponBusy}
+                  onClick={() => void removeCoupon()}
+                >
+                  {t('coupon.remove')}
+                  <span
+                    className={styles.vh}
+                  >{` ${cart.promotion.code ?? cart.promotion.name}`}</span>
+                </button>
+              ) : null}
+            </p>
+          ) : null}
+          <dl className={styles.summary} aria-live="polite">
+            <div>
+              <dt>{t('subtotal')}</dt>
+              <dd>{money(cart.subtotal.amountMinor)}</dd>
+            </div>
+            {(cart.discountMinor ?? 0) > 0 ? (
+              <div className={styles.discountRow}>
+                <dt>{t('discount')}</dt>
+                <dd>{`−${money(cart.discountMinor ?? 0)}`}</dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>{t('delivery')}</dt>
+              <dd>{t('deliveryLater')}</dd>
+            </div>
+            {(cart.deliveryDiscountMinor ?? 0) > 0 ? (
+              <div>
+                <dt className={styles.vh}>{t('delivery')}</dt>
+                <dd>{t('freeDelivery')}</dd>
+              </div>
+            ) : null}
+            {(cart.savingsMinor ?? 0) > 0 ? (
+              <div className={styles.savingsRow}>
+                <dt>{t('savings')}</dt>
+                <dd>{money(cart.savingsMinor ?? 0)}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
         <div className={styles.cta}>
           {cart.hasIssues ? (
             <>

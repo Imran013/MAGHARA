@@ -1,3 +1,4 @@
+import 'server-only';
 /** Same shape the DB enforces (coupons_code_ck): upper-cased, trimmed, 3-40 of A-Z 0-9 _ -. */
 const CODE_RE = /^[A-Z0-9_-]{3,40}$/;
 

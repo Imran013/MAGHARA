@@ -22,6 +22,8 @@ export interface VariantView {
   readonly label: string;
   readonly price: string;
   readonly compareAt: string | null;
+  readonly discounted?: string | null;
+  readonly promotionLabel?: string | null;
   readonly available: boolean;
 }
 
@@ -99,6 +101,8 @@ export function toVariantView(v: PublicVariant, fmt: (m: PublicMoney) => string)
     label: variantLabel(v),
     price: fmt(v.price),
     compareAt: onSale && v.compareAt ? fmt(v.compareAt) : null,
+    discounted: v.discountedPrice ? fmt(v.discountedPrice) : null,
+    promotionLabel: v.discountedPrice ? (v.promotionLabel ?? null) : null,
     available: v.inStock,
   };
 }

@@ -3,6 +3,7 @@ export { CART_COOKIE, cartCookie, clearCartCookie, readCartCookie } from './cook
 export { createCartRoutes, type CartRouteOptions } from './routes';
 export {
   CART_CREATE_LIMIT,
+  findCart,
   getCart,
   mergeGuestCart,
   purgeExpiredGuestCarts,

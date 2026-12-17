@@ -2251,7 +2251,8 @@
     "browseCategories": "Browse categories",
     "errorTitle": "Products could not be loaded.",
     "errorRetry": "Try again",
-    "loading": "Loading products…"
+    "loading": "Loading products…",
+    "nowPrice": "Sale price"
   },
   "builder": {
     "title": "Build your own box",
@@ -2444,7 +2445,8 @@
     "description": "Description",
     "specs": "Details",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "nowPrice": "Sale price"
   },
   "discovery": {
     "title": "Find a gift",
@@ -2519,6 +2521,20 @@
       "overLimitUnknown": "Over the per-line limit.",
       "unavailable": "No longer available.",
       "generic": "This choice cannot be ordered right now."
+    },
+    "wasPrice": "Original price",
+    "nowPrice": "Sale price",
+    "discount": "Discount",
+    "savings": "You save",
+    "freeDelivery": "Free delivery",
+    "coupon": {
+      "label": "Promo code",
+      "apply": "Apply",
+      "remove": "Remove",
+      "applied": "Promo code applied: {name}.",
+      "removed": "Promo code removed.",
+      "invalid": "This code is not valid or cannot be applied.",
+      "belowMinimum": "The cart is below the minimum order for this code."
     }
   },
   "checkout": {

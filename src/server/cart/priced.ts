@@ -1,3 +1,4 @@
+import 'server-only';
 import type { Cart, CartLine } from '@/contracts/cart';
 import type { PublicMoney } from '@/contracts/catalog-public';
 

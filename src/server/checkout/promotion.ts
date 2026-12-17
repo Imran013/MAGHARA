@@ -1,8 +1,16 @@
 import 'server-only';
 import { eq, inArray } from 'drizzle-orm';
 import { carts, coupons, productCategories } from '@/db/schema';
+import type { DeliveryQuotePricedMethod } from '@/contracts/delivery';
+import { azn } from '../catalog-public';
 import type { Db } from '../context';
-import type { loadCartView, VariantRow } from '../cart';
+import {
+  findCart,
+  loadVariants,
+  type CartActor,
+  type loadCartView,
+  type VariantRow,
+} from '../cart';
 import { evaluatePromotions, loadPromotionsForCart, type PromotionLine } from '../promotions';
 
 /**
@@ -58,4 +66,58 @@ export async function priceOrderPromotions(
     promotions,
     ...(code ? { enteredCoupon: code } : {}),
   });
+}
+
+/**
+ * Prices each quoted method with the cart's promotion at that method's real fee, through the same
+ * `priceOrderPromotions` placement uses, so the quoted `total` equals the placed order total.
+ * Read-only: nothing is reserved. Without a cart the figures carry no discount.
+ */
+export async function priceQuoteMethods(
+  db: Db,
+  input: {
+    actor: CartActor;
+    view: PricedCart;
+    methods: readonly Omit<DeliveryQuotePricedMethod, 'deliveryDiscount' | 'discount' | 'total'>[];
+    now: Date;
+  },
+): Promise<DeliveryQuotePricedMethod[]> {
+  const { view, now } = input;
+  const subtotal = view.subtotal.amountMinor;
+  const cartId = view.lines.length === 0 ? null : await findCart(db, input.actor, now);
+  const variants =
+    cartId === null
+      ? new Map<string, VariantRow>()
+      : await loadVariants(db, [
+          ...new Set(
+            view.lines.flatMap((l) => [
+              ...(l.variantId ? [l.variantId] : []),
+              ...l.items.map((i) => i.variantId),
+            ]),
+          ),
+        ]);
+  const out: DeliveryQuotePricedMethod[] = [];
+  // Sequential: `db` may be a transaction.
+  for (const method of input.methods) {
+    const priced =
+      cartId === null
+        ? null
+        : await priceOrderPromotions(db, {
+            cartId,
+            view,
+            variants,
+            deliveryMinor: method.price.amountMinor,
+            customerId: input.actor.kind === 'customer' ? input.actor.customerId : null,
+            now,
+          });
+    const discount = priced?.orderDiscountMinor ?? 0;
+    const deliveryDiscount = priced?.deliveryDiscountMinor ?? 0;
+    out.push({
+      ...method,
+      deliveryDiscount: azn(deliveryDiscount),
+      discount: azn(discount),
+      total: azn(subtotal - discount + method.price.amountMinor - deliveryDiscount),
+    });
+  }
+  return out;
 }

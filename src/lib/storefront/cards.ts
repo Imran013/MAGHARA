@@ -19,6 +19,9 @@ export interface CardView {
   readonly price: string;
   readonly compareAt: string | null;
   readonly onSale: boolean;
+  /** Promotion price (current) and its label; `price`/`compareAt` then show struck through. */
+  readonly discounted?: string | null;
+  readonly promotionLabel?: string | null;
   readonly inStock: boolean;
   readonly ageRestricted: boolean;
 }
@@ -70,6 +73,8 @@ export function toCard(
     price: priceLabel(p.priceFrom, p.priceTo, opts.fmt, opts.locale),
     compareAt: onSale && p.compareAt ? opts.fmt(p.compareAt) : null,
     onSale,
+    discounted: p.discountedPrice ? opts.fmt(p.discountedPrice) : null,
+    promotionLabel: p.discountedPrice ? (p.promotionLabel ?? null) : null,
     inStock: p.inStock,
     ageRestricted: p.ageRestricted,
   };

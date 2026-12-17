@@ -1,3 +1,4 @@
+import 'server-only';
 import { normalizeCouponCode } from './coupon-code';
 
 export type PromotionKind =
@@ -145,6 +146,15 @@ function price(
   const weights = lines.map((l) => (isEligibleLine(p, l) ? lineTotal(l) : 0));
   const eligible = weights.reduce((a, b) => a + b, 0);
   if (eligible <= 0) return null;
+  if (p.kind === 'product_fixed') {
+    // Per unit, capped at the line total, so listing `price - value` equals the cart unit price.
+    const perLine = lines.map((l, i) =>
+      weights[i]! > 0 ? Math.min(p.value! * l.quantity, lineTotal(l)) : 0,
+    );
+    const total = perLine.reduce((a, b) => a + b, 0);
+    if (total <= 0) return null;
+    return { lineDiscountMinor: perLine, orderDiscountMinor: total, deliveryDiscountMinor: 0 };
+  }
   const isPercent = p.kind === 'order_percent' || p.kind === 'product_percent';
   const raw = isPercent ? Number((BigInt(eligible) * BigInt(p.value)) / 10000n) : p.value;
   const discount = Math.min(raw, eligible);
@@ -159,7 +169,7 @@ function price(
 /**
  * Q-11: one promotion per order. The best automatic promotion wins (ties by lowest id); an
  * entered coupon replaces it only when its benefit is strictly larger. Pure: usage limits are
- * enforced at reservation time. `*_fixed` discounts apply once to the eligible subtotal.
+ * enforced at reservation time. `product_fixed` applies per unit (capped at the line total); `order_fixed` once per order.
  */
 export function evaluatePromotions(input: EvaluateInput): PromotionResult {
   const { lines, deliveryMinor, now, promotions } = input;

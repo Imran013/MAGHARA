@@ -56,9 +56,21 @@ export interface DeliveryQuoteMethod {
   }[];
 }
 
+/**
+ * A method priced with the cart's promotion at that method's real fee. `total` is what placement
+ * charges for the same inputs: `subtotal - discount + price - deliveryDiscount`.
+ */
+export interface DeliveryQuotePricedMethod extends DeliveryQuoteMethod {
+  /** Waived part of `price` (free-delivery promotion). */
+  readonly deliveryDiscount: PublicMoney;
+  /** Order discount (line shares summed) for this method. */
+  readonly discount: PublicMoney;
+  readonly total: PublicMoney;
+}
+
 export interface DeliveryQuote {
   readonly subtotal: PublicMoney;
-  readonly methods: readonly DeliveryQuoteMethod[];
+  readonly methods: readonly DeliveryQuotePricedMethod[];
 }
 
 // ---- Admin ------------------------------------------------------------------------------------

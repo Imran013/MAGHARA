@@ -23,6 +23,7 @@ import type { Db } from '../context';
 import { signCursor, verifyCursor } from '../shared';
 import { resolveCategorySubtree } from './categories';
 import { azn, loadImages, notFound, validation } from './common';
+import { loadPromoPricer } from './promo-price';
 import {
   baseVisible,
   filterConditions,
@@ -298,6 +299,7 @@ export async function hydrate(
   for (const m of mediaRows)
     if (!firstMedia.has(m.productId)) firstMedia.set(m.productId, m.mediaId);
   const images = await loadImages(db, [...firstMedia.values()], locale);
+  const pricer = await loadPromoPricer(db, ids);
   const brandById = new Map<string, PublicBrand>(
     brandRows.map((b) => [b.id, { slug: b.slug, name: b.name }]),
   );
@@ -306,6 +308,7 @@ export async function hydrate(
     const vs = variantRows.filter((v) => v.productId === r.id);
     const first = vs[0];
     const mediaId = firstMedia.get(r.id);
+    const promo = pricer.priceOf(r.id, r.priceFrom ?? 0);
     return {
       id: r.id,
       slug: r.slug,
@@ -315,6 +318,8 @@ export async function hydrate(
       priceFrom: azn(r.priceFrom ?? 0),
       priceTo: azn(r.priceTo ?? r.priceFrom ?? 0),
       compareAt: first?.compareAt != null ? azn(first.compareAt) : null,
+      discountedPrice: promo?.discountedPrice ?? null,
+      promotionLabel: promo?.promotionLabel ?? null,
       image: mediaId ? (images.get(mediaId) ?? null) : null,
       inStock: inStock.has(r.id),
       boxEligible: r.boxEligible,
