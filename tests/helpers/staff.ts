@@ -18,6 +18,7 @@ import {
 } from '@/server/admin-api';
 import { createAdminDiscoveryRoutes } from '@/lib/discovery';
 import { createAdminCustomerRoutes } from '@/server/admin-customers';
+import { createAdminPromotionRoutes } from '@/server/admin-promotions';
 import { createAdminGiftBoxRoutes } from '@/lib/giftboxes';
 import { createAdminPackagingRoutes } from '@/lib/packaging';
 import type { MailMessage, Mailer } from '@/server/mail';
@@ -98,6 +99,8 @@ export interface StaffEnv {
   orders: ReturnType<typeof createAdminOrderRoutes>;
   /** Admin customer routes (S7.6). */
   customers: ReturnType<typeof createAdminCustomerRoutes>;
+  /** Promotion administration routes (S8.3). */
+  promotions: ReturnType<typeof createAdminPromotionRoutes>;
   /** Payment administration routes (S6.5). */
   payments: ReturnType<typeof createAdminPaymentRoutes>;
   /** Media routes (upload, get, alt, delete); files go to a temp directory. */
@@ -150,6 +153,7 @@ export async function createStaffEnv(
   const mediaRoot = await mkdtemp(join(tmpdir(), 'mg-media-'));
   const orders = createAdminOrderRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const customers = createAdminCustomerRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
+  const promotions = createAdminPromotionRoutes({ deps: made.deps });
   const payments = createAdminPaymentRoutes({
     cursorKey: CURSOR_KEY,
     deps: made.deps,
@@ -192,6 +196,7 @@ export async function createStaffEnv(
     delivery,
     orders,
     customers,
+    promotions,
     payments,
     media,
     mediaRoot,

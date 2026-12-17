@@ -1,0 +1,117 @@
+.filters > .actions {
+  flex: 1 1 100%;
+}
+.span {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.list thead th {
+  white-space: normal;
+}
+.form {
+  display: grid;
+  gap: var(--mg-space-4);
+  min-width: 0;
+}
+.panel {
+  display: grid;
+  gap: var(--mg-space-4);
+  min-width: 0;
+  padding: var(--mg-space-4);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
+}
+.panel h2,
+.subtitle {
+  margin: 0;
+  font-size: var(--mg-text-md);
+  overflow-wrap: anywhere;
+}
+.subtitle {
+  font-weight: var(--mg-weight-semibold);
+}
+.panel p {
+  margin: 0;
+}
+.group {
+  display: grid;
+  gap: var(--mg-space-3);
+  min-width: 0;
+}
+.muted {
+  margin: 0;
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: var(--mg-space-3) var(--mg-space-4);
+  margin: 0;
+}
+.facts div {
+  min-width: 0;
+}
+.facts dt {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.code {
+  font-family: var(--mg-font-mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.codeInput {
+  text-transform: uppercase;
+}
+.chips,
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.pick {
+  display: grid;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mg-space-2);
+  min-width: 0;
+  padding-inline-start: var(--mg-space-2);
+  border: 1px solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  font-size: var(--mg-text-sm);
+  overflow-wrap: anywhere;
+}
+.chipRemove {
+  min-width: var(--mg-target-admin);
+  min-height: var(--mg-target-admin);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--mg-text-md);
+  cursor: pointer;
+}
+.chipRemove:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: -2px;
+}
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mg-space-3);
+  min-width: 0;
+}

@@ -331,6 +331,21 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(customers)) {
         HANDLERS[`customers.${name}`] = [method, () => (env.customers as never)[name]];
       }
+      const promotions: Record<string, string> = {
+        list: 'GET',
+        create: 'POST',
+        get: 'GET',
+        update: 'PATCH',
+        schedule: 'POST',
+        targets: 'PUT',
+        couponCreate: 'POST',
+        couponDisable: 'POST',
+        usage: 'GET',
+      };
+      expect(Object.keys(env.promotions).sort()).toEqual(Object.keys(promotions).sort());
+      for (const [name, method] of Object.entries(promotions)) {
+        HANDLERS[`promotions.${name}`] = [method, () => (env.promotions as never)[name]];
+      }
       const payments: Record<string, string> = {
         list: 'GET',
         orderPayments: 'GET',
@@ -379,12 +394,20 @@ describe('admin API route declarations (SEC-43)', () => {
       const path = template
         .replace('{id}', id)
         .replace('{itemId}', id)
+        .replace('{couponId}', optionId)
         .replace('{variantId}', variantId)
         .replace('{optionId}', optionId)
         .replace('{stepId}', optionId);
       const init = { method: method as 'GET', cookie, ...(method === 'GET' ? {} : { body: {} }) };
       return handler(adminRequest(path, init), {
-        params: Promise.resolve({ id, itemId: id, optionId, variantId, stepId: optionId }),
+        params: Promise.resolve({
+          id,
+          itemId: id,
+          couponId: optionId,
+          optionId,
+          variantId,
+          stepId: optionId,
+        }),
       } as never);
     };
 

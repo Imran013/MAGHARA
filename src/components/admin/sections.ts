@@ -19,7 +19,8 @@ export interface AdminSection {
     | 'navDelivery'
     | 'navPayments'
     | 'navOrders'
-    | 'navCustomers';
+    | 'navCustomers'
+    | 'navPromotions';
   /** Key under `admin.home.cards` for the one-line description on the dashboard. */
   hint:
     | 'users'
@@ -36,7 +37,8 @@ export interface AdminSection {
     | 'delivery'
     | 'payments'
     | 'orders'
-    | 'customers';
+    | 'customers'
+    | 'promotions';
   permission: string;
   /** Rail group; items without one sit at the top level. */
   group?: 'catalog';
@@ -118,6 +120,12 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     label: 'navCustomers',
     hint: 'customers',
     permission: 'customers.read',
+  },
+  {
+    href: '/admin/promosiyalar',
+    label: 'navPromotions',
+    hint: 'promotions',
+    permission: 'promotions.read',
   },
   {
     href: '/admin/odenisler',
