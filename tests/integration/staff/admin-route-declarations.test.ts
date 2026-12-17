@@ -320,6 +320,17 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(orders)) {
         HANDLERS[`orders.${name}`] = [method, () => (env.orders as never)[name]];
       }
+      const customers: Record<string, string> = {
+        list: 'GET',
+        get: 'GET',
+        disable: 'POST',
+        analyticsErasure: 'POST',
+        export: 'GET',
+      };
+      expect(Object.keys(env.customers).sort()).toEqual(Object.keys(customers).sort());
+      for (const [name, method] of Object.entries(customers)) {
+        HANDLERS[`customers.${name}`] = [method, () => (env.customers as never)[name]];
+      }
       const payments: Record<string, string> = {
         list: 'GET',
         orderPayments: 'GET',

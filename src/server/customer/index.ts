@@ -34,4 +34,4 @@ export {
   type RegisterResult,
   type ResetResult,
 } from './service';
-export type { CreatedCustomerSession } from './sessions';
+export { revokeAllCustomerSessions, type CreatedCustomerSession } from './sessions';
