@@ -8,7 +8,7 @@ import { LOCALES, type Locale } from '@/contracts/locales';
 import { localePath } from './paths';
 import styles from './Auth.module.css';
 
-type TitleKey = 'login' | 'register' | 'verify' | 'reset' | 'account';
+type TitleKey = 'login' | 'register' | 'verify' | 'reset' | 'account' | 'emailChange';
 
 /** Auth pages are private account surfaces: never indexed, no hreflang alternates. */
 export async function authMetadata(

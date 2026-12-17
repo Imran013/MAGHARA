@@ -1806,7 +1806,8 @@
       "register": "Qeydiyyat",
       "verify": "E-poçtun təsdiqi",
       "reset": "Şifrəni bərpa et",
-      "account": "Hesabım"
+      "account": "Hesabım",
+      "emailChange": "E-poçtun dəyişdirilməsi"
     },
     "login": {
       "email": "E-poçt",
@@ -1837,6 +1838,14 @@
       "invalid": "Link etibarsızdır və ya müddəti bitib.",
       "error": "Təsdiq alınmadı. Bir az sonra linki yenidən açın.",
       "toLogin": "Daxil ol"
+    },
+    "emailChange": {
+      "checking": "Təsdiq yoxlanılır…",
+      "changed": "E-poçt ünvanınız dəyişdirildi. Bütün cihazlarda hesabdan çıxış edildi, yeni ünvanla yenidən daxil olun.",
+      "invalid": "Link etibarsızdır və ya müddəti bitib.",
+      "error": "Dəyişiklik tamamlanmadı. Bir az sonra linki yenidən açın.",
+      "toLogin": "Daxil ol",
+      "toAccount": "Hesabıma qayıt"
     },
     "reset": {
       "lead": "E-poçt ünvanınızı daxil edin, bərpa linki göndərək.",
@@ -1869,6 +1878,14 @@
         "marketing": "Yeniliklər və təkliflər barədə e-poçt almaq istəyirəm (könüllü).",
         "submit": "Profili yadda saxla",
         "saved": "Profiliniz yadda saxlanıldı."
+      },
+      "emailChange": {
+        "title": "E-poçt ünvanı",
+        "new": "Yeni e-poçt ünvanı",
+        "current": "Cari şifrə",
+        "hint": "Bu ünvana təsdiq linki göndəriləcək.",
+        "submit": "E-poçtu dəyiş",
+        "sent": "Bu ünvandan istifadə etmək mümkündürsə, ona təsdiq linki göndərdik. Link 24 saat etibarlıdır."
       },
       "password": {
         "title": "Şifrə",

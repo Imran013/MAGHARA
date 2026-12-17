@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import type { AccountProfile } from '@/contracts/account';
 import { AddressBook } from '@/components/account/AddressBook';
+import { EmailSection } from '@/components/account/EmailSection';
 import { PasswordSection } from '@/components/account/PasswordSection';
 import { ProfileSection } from '@/components/account/ProfileSection';
 import accountStyles from '@/components/account/Account.module.css';
@@ -75,6 +76,7 @@ export function AccountPanel() {
         {t('logout')}
       </button>
       <ProfileSection profile={me} onSaved={setMe} onSignedOut={signedOut} />
+      <EmailSection onSignedOut={signedOut} />
       <PasswordSection onSignedOut={signedOut} />
       <AddressBook onSignedOut={signedOut} />
     </div>

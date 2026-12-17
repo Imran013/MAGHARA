@@ -8,6 +8,7 @@ export const ACCOUNT = '/hesab';
 export const LOGIN = '/hesab/daxil-ol';
 export const REGISTER = '/hesab/qeydiyyat';
 export const RESET = '/hesab/sifre-berpasi';
+export const EMAIL_CHANGE = '/hesab/email-deyisimi';
 export const VERIFY = '/hesab/tesdiq';
 
 /** Values for the `{min}` / `{max}` placeholders in field messages. */

@@ -1806,7 +1806,8 @@
       "register": "Create account",
       "verify": "Email confirmation",
       "reset": "Reset password",
-      "account": "My account"
+      "account": "My account",
+      "emailChange": "Email change"
     },
     "login": {
       "email": "Email",
@@ -1837,6 +1838,14 @@
       "invalid": "The link is invalid or has expired.",
       "error": "The confirmation could not be completed. Open the link again in a little while.",
       "toLogin": "Sign in"
+    },
+    "emailChange": {
+      "checking": "Checking your confirmation…",
+      "changed": "Your email address is changed. You were signed out on all devices, so sign in again with the new address.",
+      "invalid": "The link is invalid or has expired.",
+      "error": "The change could not be completed. Open the link again in a little while.",
+      "toLogin": "Sign in",
+      "toAccount": "Back to my account"
     },
     "reset": {
       "lead": "Enter your email address and we will send a reset link.",
@@ -1869,6 +1878,14 @@
         "marketing": "I want to receive emails about news and offers (optional).",
         "submit": "Save profile",
         "saved": "Your profile is saved."
+      },
+      "emailChange": {
+        "title": "Email address",
+        "new": "New email address",
+        "current": "Current password",
+        "hint": "We will send a confirmation link to this address.",
+        "submit": "Change email",
+        "sent": "If this address can be used, we have sent a confirmation link to it. The link is valid for 24 hours."
       },
       "password": {
         "title": "Password",
