@@ -12,7 +12,7 @@ import {
 import { DEFAULT_ADMIN_PAGE, type Page } from '@/contracts/staff-admin';
 import { azn } from '../catalog-public';
 import type { Db } from '../context';
-import { orderDetail } from '../orders';
+import { allowedDeliveryNext, orderDetail } from '../orders';
 import { AppError, escapeLike, signCursor, verifyCursor } from '../shared';
 
 const openReview = sql`(${orders.reviewRequiredAt} IS NOT NULL AND ${orders.reviewResolvedAt} IS NULL)`;
@@ -131,6 +131,13 @@ export async function getAdminOrder(db: Db, orderId: string): Promise<AdminOrder
     id: order.id,
     version: order.version,
     cancelReason: order.cancelReason,
+    requiresAgeCheck: order.requiresAgeCheck,
+    allowedNext: base.delivery
+      ? allowedDeliveryNext(base.delivery.status, {
+          type: base.delivery.type,
+          status: order.status as OrderStatus,
+        })
+      : [],
     review:
       order.reviewReason === null
         ? null

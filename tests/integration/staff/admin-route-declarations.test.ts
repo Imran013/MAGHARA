@@ -314,6 +314,7 @@ describe('admin API route declarations (SEC-43)', () => {
         reinstate: 'POST',
         reviewResolve: 'POST',
         shipmentTransition: 'POST',
+        shipmentUpdate: 'PATCH',
       };
       expect(Object.keys(env.orders).sort()).toEqual(Object.keys(orders).sort());
       for (const [name, method] of Object.entries(orders)) {

@@ -77,6 +77,22 @@ export const shipmentTransitionBody = z.strictObject({
 });
 export type ShipmentTransitionBody = z.output<typeof shipmentTransitionBody>;
 
+/** Free-text delivery note shown to the buyer; trimmed, empty clears it. */
+export const shipmentUpdateBody = z.strictObject({
+  trackingNote: z
+    .string()
+    .trim()
+    .max(500)
+    .nullable()
+    .transform((v) => (v === null || v === '' ? null : v)),
+});
+export type ShipmentUpdateBody = z.output<typeof shipmentUpdateBody>;
+
+export interface ShipmentUpdateResult {
+  readonly orderId: string;
+  readonly trackingNote: string | null;
+}
+
 /** Staff orders list (S7.4). `customer` matches contact name, email or phone; `orderNumber` is a prefix. */
 const adminLimit = z
   .string()
@@ -184,6 +200,12 @@ export interface OrderDetailView extends OrderSummaryView {
     readonly type: 'courier' | 'pickup';
     readonly method: string;
     readonly pickupPoint: { readonly name: string; readonly address: string | null } | null;
+    readonly status: DeliveryProgressStatus;
+    readonly trackingNote: string | null;
+    readonly preparingAt: string | null;
+    readonly outForDeliveryAt: string | null;
+    readonly readyAt: string | null;
+    readonly deliveredAt: string | null;
   } | null;
   /** `null` fields: anonymised order. */
   readonly contact: {
@@ -228,6 +250,10 @@ export interface AdminOrderDetailView extends Omit<OrderDetailView, 'masked' | '
   readonly id: string;
   readonly version: number;
   readonly cancelReason: string | null;
+  /** Order holds age-restricted goods; delivery needs an age check (ADR-022). */
+  readonly requiresAgeCheck: boolean;
+  /** Delivery steps staff may take now (type and order status already applied). */
+  readonly allowedNext: readonly DeliveryProgressStatus[];
   readonly review: { readonly reason: string; readonly resolved: boolean } | null;
   readonly payments: readonly AdminOrderPaymentSummary[];
   /** Internal staff notes, newest first. Never part of a customer or guest view. */

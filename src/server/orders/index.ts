@@ -18,6 +18,6 @@ export {
   STATUS_LIMIT,
   type OrderRouteOptions,
 } from './routes';
-export { transitionShipment } from './shipment';
+export { transitionShipment, updateShipment } from './shipment';
 export * from './state-machine';
 export { orderDetail } from './views';

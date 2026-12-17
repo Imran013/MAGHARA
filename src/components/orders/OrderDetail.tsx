@@ -67,6 +67,12 @@ export function OrderDetail({ order }: { order: OrderDetailView }) {
             <dd>{statusLabel(t, 'delivery', order.deliveryStatus)}</dd>
           </div>
         </dl>
+        {delivery?.trackingNote ? (
+          <p className={styles.trackingNote}>
+            <span className={styles.muted}>{`${d('trackingNote')}: `}</span>
+            {delivery.trackingNote}
+          </p>
+        ) : null}
       </section>
 
       <section className={styles.block} aria-labelledby={id('timeline')}>

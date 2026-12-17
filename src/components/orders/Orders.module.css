@@ -256,3 +256,7 @@
   height: 1.25rem;
   flex: none;
 }
+.trackingNote {
+  margin: 0;
+  white-space: pre-line;
+}

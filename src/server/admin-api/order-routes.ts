@@ -7,6 +7,7 @@ import {
   adminOrderReviewResolveBody,
   adminOrderTransitionBody,
   shipmentTransitionBody,
+  shipmentUpdateBody,
 } from '@/contracts/orders';
 import { idParams } from '@/contracts/staff-admin';
 import { decodeSecretKey, getConfig } from '../config';
@@ -20,7 +21,7 @@ import {
   transitionAdminOrder,
 } from '../admin-orders';
 import { defineRoute, json, type RouteDeps } from '../http';
-import { transitionShipment } from '../orders';
+import { transitionShipment, updateShipment } from '../orders';
 import { requestMeta, staffOf } from './common';
 
 export interface AdminOrderRouteOptions {
@@ -109,6 +110,24 @@ export function createAdminOrderRoutes(options: AdminOrderRouteOptions = {}) {
       ),
   });
 
+  const shipmentUpdate = defineRoute({
+    route: '/api/v1/admin/orders/{id}/shipment',
+    auth: 'staff',
+    permission: 'delivery.write',
+    input: { params: idParams, body: shipmentUpdateBody },
+    ...deps,
+    handler: async ({ ctx, request, clientIp, params, body }) =>
+      json(
+        await updateShipment(ctx.db, {
+          orderId: params.id,
+          body,
+          staffId: staffOf(ctx).userId,
+          now: ctx.now(),
+          request: requestMeta(ctx, request, clientIp),
+        }),
+      ),
+  });
+
   const note = defineRoute({
     route: '/api/v1/admin/orders/{id}/notes',
     auth: 'staff',
@@ -164,5 +183,15 @@ export function createAdminOrderRoutes(options: AdminOrderRouteOptions = {}) {
       ),
   });
 
-  return { list, get, transition, cancel, note, reinstate, reviewResolve, shipmentTransition };
+  return {
+    list,
+    get,
+    transition,
+    cancel,
+    note,
+    reinstate,
+    reviewResolve,
+    shipmentTransition,
+    shipmentUpdate,
+  };
 }

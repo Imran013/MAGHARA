@@ -1765,7 +1765,9 @@
         "completed": "Sifariş tamamlandı.",
         "cancel": "Sifariş ləğv edildi.",
         "reinstate": "Sifariş bərpa edildi.",
-        "resolve": "Yoxlama bağlandı."
+        "resolve": "Yoxlama bağlandı.",
+        "delivery": "Çatdırılma statusu: {status}.",
+        "trackingNote": "Müştəri qeydi saxlanıldı."
       },
       "errors": {
         "required": "Bu xana məcburidir.",
@@ -1773,7 +1775,24 @@
         "long": "Ən çoxu {max} simvol yazın.",
         "state": "Sifarişin vəziyyəti bu əməliyyata imkan vermir. Məlumat yeniləndi.",
         "gone": "Sifariş artıq yoxdur.",
-        "invalid": "Məlumat qəbul edilmədi. Mətni yoxlayın."
+        "invalid": "Məlumat qəbul edilmədi. Mətni yoxlayın.",
+        "ageCheck": "Yaş yoxlamasını təsdiqləyin."
+      },
+      "deliveryPanel": "Çatdırılma statusu",
+      "noNextStep": "Növbəti addım yoxdur.",
+      "ageCheckLabel": "Şəxsiyyət vəsiqəsi ilə yaşı yoxladım",
+      "ageCheckHint": "Yaş məhdudiyyəti olan sifariş təhvil verilərkən məcburidir.",
+      "trackingNoteLabel": "Müştəri üçün qeyd",
+      "trackingNoteHint": "Müştəri sifariş səhifəsində görür. Ən çoxu 500 simvol, boş buraxsanız silinir.",
+      "trackingNoteSave": "Qeydi saxla",
+      "deliveryStep": {
+        "preparing": "Çatdırılma hazırlığına başla",
+        "out_for_delivery": "Yola çıxdı",
+        "delivered": "Çatdırıldı kimi işarələ",
+        "failed_attempt": "Uğursuz cəhd",
+        "returned": "Geri qaytarıldı",
+        "ready_for_pickup": "Götürməyə hazırdır",
+        "not_started": "Başlanmayıb"
       }
     }
   },
@@ -2453,7 +2472,8 @@
       "phone": "Telefon",
       "address": "Ünvan",
       "masked": "Bu məhdud görünüşdür. Bəzi əlaqə və ünvan məlumatları gizlədilib. Tam sifarişi görmək üçün daxil olun.",
-      "anonymised": "Silinib"
+      "anonymised": "Silinib",
+      "trackingNote": "Çatdırılma qeydi"
     },
     "kind": {
       "order": "Sifariş",

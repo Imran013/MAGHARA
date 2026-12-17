@@ -21,6 +21,7 @@ export default async function OrderPage({ params: raw }: { params: Promise<{ id:
         update: permissions.has('orders.update'),
         cancel: permissions.has('orders.cancel'),
         payments: permissions.has('payments.read'),
+        delivery: permissions.has('delivery.write'),
       }}
     />
   );

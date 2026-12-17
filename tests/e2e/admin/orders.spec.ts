@@ -92,9 +92,16 @@ async function seed(): Promise<void> {
     methodId: method.id,
     translations: { az: { name: 'E2E sifariş məntəqəsi', address: 'Nizami 1', hours: '10-19' } },
   });
+  const courier = await api('/delivery/methods', {
+    code: 'e2e-ord-courier',
+    type: 'courier',
+    translations: { az: { name: 'E2E sifariş kuryeri', leadTime: '1 gün' }, en: { name: 'Ord' } },
+  });
+  await api('/delivery/rates', { methodId: courier.id, zoneId: zone.id, priceMinor: 0 });
   await owner.dispose();
 
-  for (const name of ['Ordtest Əliyev', 'Ordtest Həsənov']) {
+  for (const name of ['Ordtest Əliyev', 'Ordtest Həsənov', 'Ordtest Kuryer']) {
+    const byCourier = name.endsWith('Kuryer');
     const buyer = await pwRequest.newContext({
       extraHTTPHeaders: {
         origin: E2E_APP_ORIGIN,
@@ -108,9 +115,9 @@ async function seed(): Promise<void> {
       `${app}/checkout/orders`,
       {
         contact: { name, email: 'ord@example.invalid', phone: '+994501234567' },
-        deliveryMethodId: method.id,
-        pickupPointId: point.id,
-        address: { city: 'Bakı' },
+        deliveryMethodId: byCourier ? courier.id : method.id,
+        ...(byCourier ? {} : { pickupPointId: point.id }),
+        address: byCourier ? { city: 'Bakı', streetLine: 'Nizami küçəsi 1' } : { city: 'Bakı' },
         expectedTotalMinor: 2500,
         termsAccepted: true,
       },
@@ -245,6 +252,75 @@ test.describe('owner', () => {
     release();
     await expect(page.getByText('Məlumat yüklənmədi.')).toBeVisible();
     await audit(page, 'load-failed');
+  });
+});
+
+test.describe('delivery', () => {
+  test.use({ storageState: OWNER_STATE, viewport: { width: 1280, height: 800 } });
+
+  test('steps a courier order, saves a note and shows it to the buyer', async ({
+    page,
+    browser,
+  }) => {
+    const number = orders[2]!;
+    await page.goto(`${ADMIN}/admin/siferisler`);
+    await settledPage(page);
+    await page.getByRole('link', { name: number }).click();
+    await expect(h1(page)).toHaveText(`Sifariş ${number}`);
+    await settledPage(page);
+    const panel = page.getByRole('group', { name: 'Çatdırılma statusu' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Çatdırıldı kimi işarələ' })).toHaveCount(0);
+    await audit(page, 'delivery-panel');
+
+    await panel.getByRole('button', { name: 'Çatdırılma hazırlığına başla' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Çatdırılma statusu: Hazırlanır.' }),
+    ).toBeFocused();
+    await panel.getByRole('button', { name: 'Yola çıxdı' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Çatdırılma statusu: Yoldadır.' }),
+    ).toBeFocused();
+
+    // The API decides: an age-restricted delivery without the ID check shows the 422 inline.
+    await page.route('**/shipment/transitions', (route) =>
+      route.fulfill({
+        status: 422,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({
+          type: 'https://api.maghara.az/problems/validation',
+          title: 'Validation',
+          status: 422,
+          errors: [{ pointer: '/body/ageCheckConfirmed', code: 'required', message: 'x' }],
+        }),
+      }),
+    );
+    await panel.getByRole('button', { name: 'Çatdırıldı kimi işarələ' }).click();
+    await expect(panel.getByRole('alert')).toHaveText('Yaş yoxlamasını təsdiqləyin.');
+    await expect(panel.getByLabel('Şəxsiyyət vəsiqəsi ilə yaşı yoxladım')).toHaveCount(0);
+    await audit(page, 'delivery-age-error');
+    await page.unroute('**/shipment/transitions');
+
+    await panel.getByLabel('Müştəri üçün qeyd').fill('Kuryer 15:00-a qədər gələcək');
+    await expect(panel.getByText('28 / 500')).toBeVisible();
+    await panel.getByRole('button', { name: 'Qeydi saxla' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Müştəri qeydi saxlanıldı.' }),
+    ).toBeFocused();
+    await audit(page, 'delivery-saved');
+
+    const guest = await browser.newContext({
+      extraHTTPHeaders: { 'x-forwarded-for': '10.78.9.9' },
+    });
+    const buyer = await guest.newPage();
+    await buyer.goto(`${E2E_APP_ORIGIN}/sifaris-axtar`);
+    await buyer.locator('#lookup-orderNumber').fill(number);
+    await buyer.locator('#lookup-email').fill('ord@example.invalid');
+    await buyer.getByRole('button', { name: 'Sifarişi tap' }).click();
+    await expect(buyer.getByText('Kuryer 15:00-a qədər gələcək')).toBeVisible();
+    await expect(buyer.getByText('Yoldadır').first()).toBeVisible();
+    await audit(buyer, 'delivery-buyer');
+    await guest.close();
   });
 });
 

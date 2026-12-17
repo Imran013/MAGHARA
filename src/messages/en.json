@@ -1765,7 +1765,9 @@
         "completed": "The order is completed.",
         "cancel": "The order is cancelled.",
         "reinstate": "The order is reinstated.",
-        "resolve": "The review is resolved."
+        "resolve": "The review is resolved.",
+        "delivery": "Delivery status: {status}.",
+        "trackingNote": "Customer note saved."
       },
       "errors": {
         "required": "This field is required.",
@@ -1773,7 +1775,24 @@
         "long": "Write at most {max} characters.",
         "state": "The order state does not allow this action. Data was reloaded.",
         "gone": "The order no longer exists.",
-        "invalid": "The data was rejected. Check the text."
+        "invalid": "The data was rejected. Check the text.",
+        "ageCheck": "Confirm the age check."
+      },
+      "deliveryPanel": "Delivery status",
+      "noNextStep": "There is no next step.",
+      "ageCheckLabel": "I checked the age with an ID",
+      "ageCheckHint": "Required when handing over an order with an age restriction.",
+      "trackingNoteLabel": "Note for the customer",
+      "trackingNoteHint": "The customer sees it on the order page. Up to 500 characters; leave empty to remove it.",
+      "trackingNoteSave": "Save note",
+      "deliveryStep": {
+        "preparing": "Start preparing delivery",
+        "out_for_delivery": "Out for delivery",
+        "delivered": "Mark as delivered",
+        "failed_attempt": "Failed attempt",
+        "returned": "Returned",
+        "ready_for_pickup": "Ready for pickup",
+        "not_started": "Not started"
       }
     }
   },
@@ -2453,7 +2472,8 @@
       "phone": "Phone",
       "address": "Address",
       "masked": "This is a limited view. Some contact and address details are hidden. Sign in to see the full order.",
-      "anonymised": "Removed"
+      "anonymised": "Removed",
+      "trackingNote": "Delivery note"
     },
     "kind": {
       "order": "Order",

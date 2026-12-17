@@ -42,7 +42,17 @@ function detail(masked: boolean) {
         children: [{ name: 'Qara çay', sku: 'TEA-1', quantity: 2 }],
       },
     ],
-    delivery: { type: 'courier', method: 'Standart', pickupPoint: null },
+    delivery: {
+      type: 'courier',
+      method: 'Standart',
+      pickupPoint: null,
+      status: 'out_for_delivery',
+      trackingNote: 'Kuryer 15:00-a qədər gələcək',
+      preparingAt: '2026-12-01T11:00:00.000Z',
+      outForDeliveryAt: '2026-12-01T12:00:00.000Z',
+      readyAt: null,
+      deliveredAt: null,
+    },
     contact: masked
       ? { name: 'A*** M***', email: null, phone: null }
       : { name: 'Aysel Məmmədova', email: 'a@example.invalid', phone: '+994501234567' },
@@ -131,6 +141,7 @@ test('guest lookup shows the masked view and handles errors', async ({ page }) =
   await page.getByRole('button', { name: 'Sifarişi tap' }).click();
   await expect(page.getByRole('heading', { name: 'MG-2026-100001' })).toBeFocused();
   await expect(page.getByText('məhdud görünüşdür')).toBeVisible();
+  await expect(page.getByText('Kuryer 15:00-a qədər gələcək')).toBeVisible();
   await expect(page.getByText('a@example.invalid')).toHaveCount(0);
   await expect(page.getByText('+994501234567')).toHaveCount(0);
   await expect(page.getByText('Nizami')).toHaveCount(0);

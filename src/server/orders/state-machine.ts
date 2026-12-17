@@ -76,3 +76,18 @@ export function assertDeliveryTransition(
   if (to === 'ready_for_pickup' && order.type !== 'pickup') throw forbidden();
   if (to === 'out_for_delivery' && order.type !== 'courier') throw forbidden();
 }
+
+/** Delivery steps `assertDeliveryTransition` would accept now. */
+export function allowedDeliveryNext(
+  from: DeliveryProgressStatus,
+  order: { readonly type: 'courier' | 'pickup'; readonly status: OrderStatus },
+): DeliveryProgressStatus[] {
+  return DELIVERY_TRANSITIONS[from].filter((to) => {
+    try {
+      assertDeliveryTransition(from, to, order);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}

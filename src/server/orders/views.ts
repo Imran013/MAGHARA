@@ -167,6 +167,12 @@ export async function orderDetail(
             shipment.pickupPointName === null
               ? null
               : { name: shipment.pickupPointName, address: shipment.pickupPointAddress },
+          status: shipment.status as DeliveryProgressStatus,
+          trackingNote: shipment.trackingNote,
+          preparingAt: shipment.preparingAt?.toISOString() ?? null,
+          outForDeliveryAt: shipment.outForDeliveryAt?.toISOString() ?? null,
+          readyAt: shipment.readyAt?.toISOString() ?? null,
+          deliveredAt: shipment.deliveredAt?.toISOString() ?? null,
         }
       : null,
     contact: {

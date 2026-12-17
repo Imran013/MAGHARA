@@ -7,6 +7,7 @@ import {
   orderNotes,
   orderStatusEvents,
   orders,
+  shipments,
 } from '@/db/schema';
 import type { AdminOrderDetailView, AdminOrderListItem } from '@/contracts/orders';
 import { confirmPaidOrder, orderDetail } from '@/server/orders';
@@ -371,5 +372,92 @@ describe('admin order review resolve (S7.4, ADR-017)', () => {
       expect(res.status).toBe(denied(cookie));
     }
     expect(await db().select().from(orderNotes).where(eq(orderNotes.orderId, o.id))).toEqual([]);
+  });
+});
+
+describe('shipment note and delivery view (S7.5)', () => {
+  let desk: { id: string; cookie: string };
+  const patch = (id: string, body: unknown, cookie = desk.cookie) =>
+    routes().shipmentUpdate(
+      adminRequest(`/api/v1/admin/orders/${id}/shipment`, { method: 'PATCH', cookie, body }),
+      withId(id) as never,
+    );
+  const move = (id: string, to: string) =>
+    routes().shipmentTransition(
+      adminRequest(`/api/v1/admin/orders/${id}/shipment/transitions`, {
+        cookie: desk.cookie,
+        body: { to },
+      }),
+      withId(id) as never,
+    );
+  const adminView = async (id: string) => (await (await get(id)).json()) as AdminOrderDetailView;
+
+  beforeAll(async () => {
+    desk = await signedIn(env.c.env, 'Delivery desk', ['delivery.write']);
+  });
+
+  it('sets, trims and clears the note; audits lengths only; rejects bad input', async () => {
+    const o = await place();
+    const res = await patch(o.id, { trackingNote: '  Courier call 055  ' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ orderId: o.id, trackingNote: 'Courier call 055' });
+    const [row] = await db().select().from(shipments).where(eq(shipments.orderId, o.id));
+    expect(row?.trackingNote).toBe('Courier call 055');
+    const audits = await auditFor('order.shipment.update', o.id);
+    expect(audits).toHaveLength(1);
+    expect(JSON.stringify(audits[0])).not.toContain('Courier call');
+
+    expect((await patch(o.id, { trackingNote: '   ' })).status).toBe(200);
+    const [cleared] = await db().select().from(shipments).where(eq(shipments.orderId, o.id));
+    expect(cleared?.trackingNote).toBeNull();
+    expect((await patch(o.id, { trackingNote: null })).status).toBe(200);
+
+    expect((await patch(o.id, { trackingNote: 'x'.repeat(501) })).status).toBe(422);
+    expect((await patch(o.id, { trackingNote: 5 })).status).toBe(422);
+    expect((await patch(o.id, { trackingNote: 'a', extra: 1 })).status).toBe(422);
+    expect((await patch(o.id, {}, desk.cookie)).status).toBe(422);
+    expect((await patch(crypto.randomUUID(), { trackingNote: 'a' })).status).toBe(404);
+    expect((await patch(o.id, { trackingNote: 'a' }, reader.cookie)).status).toBe(403);
+  });
+
+  it('shows status, note and timestamps to buyer and masked views without staff fields', async () => {
+    const o = await place();
+    await db().update(orders).set({ status: 'confirmed' }).where(eq(orders.id, o.id));
+    expect((await patch(o.id, { trackingNote: 'Leave at the door' })).status).toBe(200);
+    expect((await move(o.id, 'preparing')).status).toBe(200);
+    expect((await move(o.id, 'out_for_delivery')).status).toBe(200);
+    const [order] = await db().select().from(orders).where(eq(orders.id, o.id));
+    for (const masked of [false, true]) {
+      const view = await orderDetail(db(), order!, masked);
+      expect(view.delivery).toMatchObject({
+        status: 'out_for_delivery',
+        trackingNote: 'Leave at the door',
+        outForDeliveryAt: expect.any(String),
+        readyAt: null,
+        deliveredAt: null,
+      });
+      const text = JSON.stringify(view.delivery);
+      for (const banned of ['ageChecked', 'staff', 'version', 'notes']) {
+        expect(text).not.toContain(banned);
+      }
+      expect(
+        view.timeline.some((e) => e.kind === 'delivery' && e.status === 'out_for_delivery'),
+      ).toBe(true);
+    }
+  });
+
+  it('returns allowedNext for courier and pickup shipments', async () => {
+    const o = await place();
+    expect((await adminView(o.id)).requiresAgeCheck).toBe(false);
+    expect((await adminView(o.id)).allowedNext).toEqual([]); // not paid yet
+    await db().update(orders).set({ status: 'confirmed' }).where(eq(orders.id, o.id));
+    expect((await adminView(o.id)).allowedNext).toEqual(['preparing']);
+    await move(o.id, 'preparing');
+    expect((await adminView(o.id)).allowedNext).toEqual(['out_for_delivery']);
+    await db()
+      .update(shipments)
+      .set({ type: 'pickup', pickupPointName: 'Point', pickupPointAddress: 'Addr' })
+      .where(eq(shipments.orderId, o.id));
+    expect((await adminView(o.id)).allowedNext).toEqual(['ready_for_pickup']);
   });
 });

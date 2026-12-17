@@ -7,6 +7,7 @@ import { ErrorState, LoadingRows } from '../admin-states';
 import { formatMinor } from '../catalog/money';
 import { formatDateTime } from '../format-date';
 import { useAdminQuery } from '../use-admin-query';
+import { DeliveryPanel } from './DeliveryPanel';
 import { NoteForm, OrderActionDialog, type OrderAction } from './OrderActionDialog';
 import { availableActions, ORDERS_PATH } from './orders-view';
 import styles from '../Admin.module.css';
@@ -16,6 +17,7 @@ export interface OrderPermissions {
   update: boolean;
   cancel: boolean;
   payments: boolean;
+  delivery?: boolean;
 }
 
 /** One order: summary, lines, payments, timeline and internal notes, with permission-gated actions. */
@@ -77,6 +79,7 @@ export function OrderDetail({ id, can }: { id: string; can: OrderPermissions }) 
           </div>
           <Summary order={order} />
           <Actions order={order} can={can} onAction={setAction} />
+          {can.delivery && order.delivery && <DeliveryPanel order={order} onDone={done} />}
           <Lines order={order} />
           <Payments order={order} canOpen={can.payments} />
           <Timeline order={order} />
