@@ -182,3 +182,18 @@ Full entry: `knowledge-security/LESSONS.md`. Tags: [security, frontend]. Client 
 - Regression test: payments vitest and e2e (MG-185 verified_fix)
 - Files: MG-185 changed payments client code
 - Verified by: qa-engineer (MG-185 verified_fix)
+
+### LES-045 — A fixed element id in a shared component duplicates when several instances render on one page
+- Tags: [frontend, qa]
+- Date: 2026-12-17
+- Task: MG-187
+- Component: shared ErrorSummary (summary heading element id)
+- Stage: implementation
+- Bug: Several ErrorSummary instances on one page shared the id "summary-title", so later summaries were labelled by the first heading.
+- Root cause: The heading id was a constant in a shared component, not unique per instance.
+- Incorrect approach: Hard-coding a DOM id inside a component that can render more than once.
+- Verified solution: Generate the id per instance with `useId`.
+- Prevention: Any id used for aria-labelledby, aria-describedby or anchors in a shared component must come from `useId` (or be passed in), never a literal. Test a page with two instances and check the labelling of each.
+- Regression test: not recorded in the MG-187 log (QA PASS on the verified_fix); add a two-instance test before relying on it.
+- Files: MG-187 changed storefront error summary component
+- Verified by: qa-engineer (MG-187 verified_fix, 2026-12-17)

@@ -182,3 +182,18 @@ Full entries: `knowledge-frontend/LESSONS.md`. Credential forms need `method="po
 - Regression test: `tests/components/admin/SessionGuard.test.tsx::shows the warning at the threshold when the server slides the idle window on each /me call` (the `.fails` marker was removed)
 - Files: `src/components/admin/SessionGuard.tsx`, `tests/components/admin/SessionGuard.test.tsx`, `src/server/staff/sessions.ts`
 - Verified by: security-engineer completed report (MG-089, 2026-12-10); Team Lead independent code check of the fix and the server slide path (2026-12-16)
+
+### LES-046 — An identity change must void every pending token that restores access through the old identity
+- Tags: [security, backend]
+- Date: 2026-12-17
+- Task: MG-196
+- Component: customer email change (confirm flow, `src/server/customer/**`)
+- Stage: implementation
+- Bug: After an email change was confirmed, a password reset token requested before the change stayed valid and could still restore access through the old mailbox.
+- Root cause: The confirm step voided only the email-change token, not other pending tokens bound to the old identity.
+- Incorrect approach: Voiding only the token type that the change flow itself creates.
+- Verified solution: On confirm, void all pending password_reset, email_verify and email_change tokens for the account.
+- Prevention: When an account identity (email, phone, login) changes, revoke every pending token that can grant access through the previous identity, in the same transaction as the change.
+- Regression test: reset requested, email changed, old reset token returns 422 (MG-196 regression test, fails without the fix)
+- Files: `src/server/customer/**`, `src/app/api/v1/auth/email-change/**`, `tests/integration/customer/**`
+- Verified by: security-engineer (MG-196 changes_requested then exact-fix follow-up verified by team-lead, 2026-12-17)
