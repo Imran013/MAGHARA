@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import styles from './HeroWindow.module.css';
 
 /** Module state survives client navigations: the cave opens once per page load, never after a route change. */
@@ -14,8 +14,33 @@ export function HeroWindow({ sample }: { sample: string }) {
   useEffect(() => {
     played = true;
   }, []);
+  const stage = useRef<HTMLDivElement>(null);
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const el = stage.current;
+    if (!el || e.pointerType !== 'mouse') return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty(
+      '--mx',
+      String(Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1))),
+    );
+    el.style.setProperty(
+      '--my',
+      String(Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1))),
+    );
+  };
+  const leave = () => {
+    stage.current?.style.setProperty('--mx', '0');
+    stage.current?.style.setProperty('--my', '0');
+  };
   return (
-    <div className={styles.stage} aria-hidden="true" data-opening={opening ? 'true' : undefined}>
+    <div
+      ref={stage}
+      className={styles.stage}
+      aria-hidden="true"
+      data-opening={opening ? 'true' : undefined}
+      onPointerMove={move}
+      onPointerLeave={leave}
+    >
       <svg
         className={styles.rings}
         viewBox="-70 -130 540 630"
@@ -39,6 +64,9 @@ export function HeroWindow({ sample }: { sample: string }) {
       </svg>
       <div className={styles.window}>
         <div className={styles.cone} />
+        <div className={styles.torch} />
+        <div className={styles.fire} />
+        <div className={styles.rocks} />
         <span className={styles.sample}>{sample}</span>
       </div>
     </div>
