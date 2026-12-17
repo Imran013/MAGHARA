@@ -137,3 +137,17 @@ Full entry: `knowledge-shared/LESSONS.md`. Tags: [backend, frontend]. Check each
 - Files: `tests/integration/promotions/price-consistency.test.ts`, `src/server/promotions/**`, `src/server/cart/**`
 - Verified by: qa-engineer (MG-216, QA MEDIUM)
 - Pointers: `knowledge-frontend/LESSONS.md`
+
+### LES-054 — Structured-data helpers must omit blank and placeholder values instead of emitting empty strings
+- Date: 2026-12-17
+- Task: MG-220
+- Component: Organization JSON-LD helper `src/server/seo/jsonld.ts`
+- Stage: implementation
+- Bug: The Organization JSON-LD carried blank strings and `[DEMO]` placeholder contact values when the settings were empty or still demo data.
+- Root cause: The helper serialized each settings field without checking whether it was blank or a placeholder.
+- Incorrect approach: Passing settings through unfiltered, so empty and demo values reached the page markup.
+- Verified solution: A value guard keeps only non-blank strings that do not start with `[DEMO]`; the helper omits every other field.
+- Prevention: Before emitting structured data, drop blank and placeholder values from every field, and test both the empty-settings case and the placeholder case.
+- Regression test: `tests/integration/seo/seo.test.ts::omits [DEMO] placeholders`; `tests/integration/seo/seo.test.ts::omits blank contact values as well as [DEMO] placeholders`
+- Files: `src/server/seo/jsonld.ts`, `tests/integration/seo/seo.test.ts`
+- Verified by: qa-engineer (MG-220 verified_by); seo-engineer finding, fixed with tests (15/15)

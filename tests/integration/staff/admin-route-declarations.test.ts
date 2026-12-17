@@ -346,6 +346,30 @@ describe('admin API route declarations (SEC-43)', () => {
       for (const [name, method] of Object.entries(promotions)) {
         HANDLERS[`promotions.${name}`] = [method, () => (env.promotions as never)[name]];
       }
+      const content: Record<string, string> = {
+        pagesList: 'GET',
+        pageCreate: 'POST',
+        pageGet: 'GET',
+        pagePatch: 'PATCH',
+        pageDelete: 'DELETE',
+        pagePublish: 'POST',
+        pageUnpublish: 'POST',
+        blocksList: 'GET',
+        blockCreate: 'POST',
+        blockGet: 'GET',
+        blockPatch: 'PATCH',
+        blockDelete: 'DELETE',
+        blocksReorder: 'PUT',
+        blocksPreview: 'GET',
+        navigationGet: 'GET',
+        navigationPut: 'PUT',
+        settingsGet: 'GET',
+        settingsPatch: 'PATCH',
+      };
+      expect(Object.keys(env.content).sort()).toEqual(Object.keys(content).sort());
+      for (const [name, method] of Object.entries(content)) {
+        HANDLERS[`content.${name}`] = [method, () => (env.content as never)[name]];
+      }
       const payments: Record<string, string> = {
         list: 'GET',
         orderPayments: 'GET',

@@ -1,0 +1,13 @@
+.list {
+  display: grid;
+  gap: var(--mg-space-3);
+  font-size: var(--mg-text-sm);
+  overflow-wrap: anywhere;
+}
+.list dt {
+  color: var(--mg-text-muted);
+}
+.list dd {
+  margin: 0;
+  color: var(--mg-text);
+}

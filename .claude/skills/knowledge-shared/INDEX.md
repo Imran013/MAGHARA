@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-053**
+**Next ID: LES-055**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs. `Applies to` lists the path globs where the mistake can recur (empty for pure process lessons); `Level` is `critical` or empty. The dispatch hook uses both.
 
@@ -60,3 +60,5 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-050 | A client must not derive a total that depends on a server-side, fee-dependent rule; the quote endpoint returns final figures | backend, frontend | MG-214 | knowledge-backend/LESSONS.md (pointer: knowledge-frontend) | 2026-12-17 | active | src/server/checkout/**, src/app/api/v1/checkout/** |  |
 | LES-051 | A discount's unit (per unit or per line) must be defined once; shown, cart and order amounts must match at quantity above 1 | backend, frontend | MG-216 | knowledge-backend/LESSONS.md (pointer: knowledge-frontend) | 2026-12-17 | active | src/server/promotions/**, src/server/cart/**, src/server/checkout/**, src/components/cart/** |  |
 | LES-052 | Run the full test suite before reporting; every new server module needs the server-only import | qa, process | MG-207..209 | knowledge-shared/LESSONS.md | 2026-12-17 | active |  |  |
+| LES-053 | A new trigger function in public is executable by PUBLIC by default; revoke EXECUTE and assert it on real PostgreSQL | database | MG-218 | knowledge-database/LESSONS.md | 2026-12-17 | active | src/db/migrations/**, tests/integration/db/** |  |
+| LES-054 | Structured-data helpers must omit blank and placeholder values instead of emitting empty strings | backend | MG-220 | knowledge-backend/LESSONS.md | 2026-12-17 | active | src/server/seo/**, tests/integration/seo/** |  |

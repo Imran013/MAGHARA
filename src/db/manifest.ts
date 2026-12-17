@@ -25,4 +25,6 @@ export const MIGRATION_MANIFEST: readonly { readonly tag: string; readonly when:
   { tag: '0022_orders_create_order_notes', when: 1797486643896 },
   { tag: '0023_platform_create_email_outbox', when: 1797494718132 },
   { tag: '0024_promotions_create_tables', when: 1797496207701 },
+  { tag: '0025_content_create_tables', when: 1797503134551 },
+  { tag: '0026_content_triggers_seed_custom', when: 1797503139537 },
 ];

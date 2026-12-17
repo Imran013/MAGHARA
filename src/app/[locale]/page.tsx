@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { loadHome } from '@/lib/storefront/content';
+import { HomeBlocks } from '@/components/content/HomeBlocks';
 import { EarthLabel } from '@/components/layout/EarthLabel';
 import { EmberPanel } from '@/components/home/EmberPanel';
 import { HeroWindow } from '@/components/home/HeroWindow';
@@ -31,6 +33,14 @@ export default async function HomePage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations('home');
   const tp = await getTranslations('pages');
+  const home = await loadHome(locale);
+  if (home && home.blocks.length > 0) {
+    return (
+      <StorefrontShell locale={locale} targets={switcherTargets('/')}>
+        <HomeBlocks blocks={home.blocks} locale={locale} fallbackTitle={t('title')} />
+      </StorefrontShell>
+    );
+  }
   return (
     <StorefrontShell locale={locale} targets={switcherTargets('/')}>
       <section className={styles.hero} data-surface="deep" aria-labelledby="home-title">

@@ -1,0 +1,87 @@
+.page {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  align-items: center;
+  gap: var(--mg-space-6);
+  width: 100%;
+  max-width: var(--mg-container);
+  margin-inline: auto;
+  padding: var(--mg-space-8) var(--mg-gutter) var(--mg-section-gap);
+}
+.arch {
+  display: grid;
+  place-items: end center;
+  width: min(46%, 9rem);
+  aspect-ratio: 4 / 5;
+  padding-block-end: var(--mg-space-5);
+  background: var(--mg-bg-high);
+  clip-path: polygon(50% 0, 100% var(--mg-cave-steep), 100% 100%, 0 100%, 0 var(--mg-cave-steep));
+}
+.arch span {
+  font-family: var(--mg-font-display);
+  font-size: var(--mg-text-2xl);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--mg-display-text);
+}
+.copy {
+  display: grid;
+  gap: var(--mg-space-4);
+  justify-items: start;
+  max-width: 40rem;
+}
+.copy h1 {
+  font-size: var(--mg-text-3xl);
+  line-height: var(--mg-leading-display);
+  letter-spacing: var(--mg-tracking-display);
+  color: var(--mg-display-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.copy p {
+  font-family: var(--mg-font-text);
+  font-size: var(--mg-text-md);
+  line-height: var(--mg-leading-prose);
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mg-space-3) var(--mg-space-5);
+}
+.actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  border-radius: var(--mg-radius-sm);
+  font-weight: var(--mg-weight-semibold);
+  border: 1px solid var(--mg-border-strong);
+  background: transparent;
+}
+.actions :is(a, button):first-child {
+  background: var(--mg-action-bg);
+  color: var(--mg-action-text);
+  border-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .actions :is(a, button):hover {
+    border-color: var(--mg-text-strong);
+  }
+  .actions :is(a, button):first-child:hover {
+    background: var(--mg-action-bg-hover);
+    color: var(--mg-action-text-hover);
+  }
+}
+@media (min-width: 48rem) {
+  .page {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--mg-space-8);
+  }
+  .arch {
+    width: 14rem;
+  }
+}

@@ -20,7 +20,11 @@ export interface AdminSection {
     | 'navPayments'
     | 'navOrders'
     | 'navCustomers'
-    | 'navPromotions';
+    | 'navPromotions'
+    | 'navPages'
+    | 'navHomeBlocks'
+    | 'navMenus'
+    | 'navSettings';
   /** Key under `admin.home.cards` for the one-line description on the dashboard. */
   hint:
     | 'users'
@@ -38,7 +42,11 @@ export interface AdminSection {
     | 'payments'
     | 'orders'
     | 'customers'
-    | 'promotions';
+    | 'promotions'
+    | 'pages'
+    | 'homeBlocks'
+    | 'menus'
+    | 'settings';
   permission: string;
   /** Rail group; items without one sit at the top level. */
   group?: 'catalog';
@@ -133,5 +141,14 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     hint: 'payments',
     permission: 'payments.read',
   },
+  { href: '/admin/sehifeler', label: 'navPages', hint: 'pages', permission: 'content.write' },
+  {
+    href: '/admin/ana-sehife',
+    label: 'navHomeBlocks',
+    hint: 'homeBlocks',
+    permission: 'content.write',
+  },
+  { href: '/admin/naviqasiya', label: 'navMenus', hint: 'menus', permission: 'content.write' },
+  { href: '/admin/ayarlar', label: 'navSettings', hint: 'settings', permission: 'settings.read' },
   { href: '/admin/audit', label: 'navAudit', hint: 'audit', permission: 'audit.read' },
 ];

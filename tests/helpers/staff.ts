@@ -18,6 +18,7 @@ import {
 } from '@/server/admin-api';
 import { createAdminDiscoveryRoutes } from '@/lib/discovery';
 import { createAdminCustomerRoutes } from '@/server/admin-customers';
+import { createAdminContentRoutes } from '@/server/admin-content';
 import { createAdminPromotionRoutes } from '@/server/admin-promotions';
 import { createAdminGiftBoxRoutes } from '@/lib/giftboxes';
 import { createAdminPackagingRoutes } from '@/lib/packaging';
@@ -101,6 +102,10 @@ export interface StaffEnv {
   customers: ReturnType<typeof createAdminCustomerRoutes>;
   /** Promotion administration routes (S8.3). */
   promotions: ReturnType<typeof createAdminPromotionRoutes>;
+  /** Content administration routes (M9: pages, home blocks, navigation, settings). */
+  content: ReturnType<typeof createAdminContentRoutes>;
+  /** Cache tags the content routes asked to invalidate (test spy). */
+  invalidated: string[];
   /** Payment administration routes (S6.5). */
   payments: ReturnType<typeof createAdminPaymentRoutes>;
   /** Media routes (upload, get, alt, delete); files go to a temp directory. */
@@ -154,6 +159,13 @@ export async function createStaffEnv(
   const orders = createAdminOrderRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const customers = createAdminCustomerRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const promotions = createAdminPromotionRoutes({ deps: made.deps });
+  const invalidated: string[] = [];
+  const content = createAdminContentRoutes({
+    deps: made.deps,
+    invalidate: (tags) => {
+      invalidated.push(...tags);
+    },
+  });
   const payments = createAdminPaymentRoutes({
     cursorKey: CURSOR_KEY,
     deps: made.deps,
@@ -197,6 +209,8 @@ export async function createStaffEnv(
     orders,
     customers,
     promotions,
+    content,
+    invalidated,
     payments,
     media,
     mediaRoot,

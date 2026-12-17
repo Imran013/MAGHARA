@@ -118,3 +118,17 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: `tests/integration/db/promotions.test.ts`
 - Files: `tests/integration/db/promotions.test.ts`, promotions migration under `src/db/migrations/**`
 - Verified by: team-lead (MG-217 dispatch; author-caught, not an independent check)
+
+### LES-053 — A new trigger function in public is executable by PUBLIC by default; revoke EXECUTE and assert it on real PostgreSQL
+- Date: 2026-12-17
+- Task: MG-218
+- Component: content trigger functions in `src/db/migrations/0026_content_triggers_seed_custom.sql` and the real-PG grants test
+- Stage: migration
+- Bug: A trigger function created in the `public` schema was executable by roles other than the owner, including the runtime role.
+- Root cause: PostgreSQL grants EXECUTE on a newly created function to PUBLIC by default. PGlite does not enforce this, so the in-process suite passed without it.
+- Incorrect approach: Relying on the PGlite test run as proof of the grant state.
+- Verified solution: `REVOKE EXECUTE ON FUNCTION nav_items_tree_guard() FROM PUBLIC` in the same migration, with a real-PG assertion that PUBLIC has no EXECUTE.
+- Prevention: After creating any function in `public`, revoke EXECUTE from PUBLIC in the same migration and assert `has_function_privilege('public', ..., 'EXECUTE')` is false in a real-PG test. PGlite cannot catch this.
+- Regression test: `tests/integration/db/content.pg.test.ts::nav_items_tree_guard is not executable by PUBLIC` (run via `test:pg`)
+- Files: `src/db/migrations/0026_content_triggers_seed_custom.sql`, `tests/integration/db/content.pg.test.ts`
+- Verified by: qa-engineer (MG-218 verified_by); a real-PG run caught the gap, author-reported

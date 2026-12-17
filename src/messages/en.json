@@ -35,7 +35,14 @@
     "about": "About us",
     "privacy": "Privacy policy",
     "terms": "Terms of use",
-    "copyright": "© 2026 MAĞARA"
+    "copyright": "© 2026 MAĞARA",
+    "links": "Links",
+    "contactTitle": "Contact",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
+    "hours": "Opening hours",
+    "legal": "Legal details"
   },
   "home": {
     "title": "Not just a gift. The right one for him.",
@@ -50,7 +57,8 @@
     "recipientFriend": "For a friend",
     "panelTitle": "Build your own box",
     "panelText": "Choose the products yourself and we will pack the box.",
-    "panelCta": "Choose a box"
+    "panelCta": "Choose a box",
+    "seeAll": "See all"
   },
   "notFound": {
     "title": "Page not found",
@@ -106,7 +114,8 @@
       "s1Body": "Rules for using the site and placing orders will go here. The final text will be published after legal review.",
       "s2Title": "Liability",
       "s2Body": "The responsibilities of each party and how disputes are resolved will be shown here."
-    }
+    },
+    "draftNote": "Draft text: this is not legal text."
   },
   "admin": {
     "title": "Admin panel",
@@ -428,7 +437,11 @@
         "payments": "Payment statuses and refunds",
         "orders": "Orders, status changes, notes and cancellations",
         "customers": "Profiles, order history, disabling, erasure requests and export",
-        "promotions": "Discounts, coupons, schedule, limits and usage report"
+        "promotions": "Discounts, coupons, schedule, limits and usage report",
+        "pages": "Content pages, SEO and publishing",
+        "homeBlocks": "Home page blocks, order and schedule",
+        "menus": "Header and footer menus",
+        "settings": "Contact details"
       }
     },
     "stepUp": {
@@ -2033,6 +2046,195 @@
         "activateInvalid": "Could not activate. Check that the end time is in the future and targets are chosen.",
         "targetsEmpty": "Select at least one product or category."
       }
+    },
+    "navPages": "Pages",
+    "navHomeBlocks": "Home page",
+    "navMenus": "Navigation",
+    "navSettings": "Settings",
+    "content": {
+      "status": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "Archived"
+      },
+      "localeAz": "Azərbaycan",
+      "localeEn": "English",
+      "locales": "Languages",
+      "all": "All",
+      "back": "Back",
+      "pages": {
+        "title": "Pages",
+        "create": "New page",
+        "empty": "No pages yet.",
+        "emptyFilter": "No pages match the filter.",
+        "tableLabel": "Pages table",
+        "colTitle": "Title",
+        "colSlug": "Address",
+        "colStatus": "Status",
+        "colLocales": "Languages",
+        "colUpdated": "Updated",
+        "filterSearch": "Search",
+        "filterStatus": "Status",
+        "searchShort": "Type at least 2 characters to search.",
+        "prev": "Previous",
+        "next": "Next",
+        "legalDraft": "Draft - not legal text",
+        "newTitle": "New page",
+        "editTitle": "Edit page",
+        "notFound": "Page not found.",
+        "notFoundTitle": "Not found",
+        "fieldSlug": "Address (slug)",
+        "slugHint": "Lowercase Latin letters, digits and hyphens.",
+        "fieldTitle": "Title",
+        "fieldBody": "Body (Markdown)",
+        "bodyHint": "Headings, lists, bold, italic, code and https links are supported. HTML is shown as plain text.",
+        "fieldSeoTitle": "SEO title",
+        "fieldSeoDescription": "SEO description",
+        "fieldNoindex": "Hide from search engines (noindex)",
+        "addEn": "Add English version",
+        "removeEn": "Remove English version",
+        "enOff": "There is no English version.",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved.",
+        "created": "Page created.",
+        "publish": "Publish",
+        "publishing": "Publishing…",
+        "published": "Page published.",
+        "unpublish": "Unpublish",
+        "unpublishing": "Unpublishing…",
+        "unpublished": "Page unpublished.",
+        "errors": {
+          "required": "This field is required.",
+          "slug": "The address is not valid.",
+          "slugTaken": "This address is already in use.",
+          "state": "This status change is not possible."
+        }
+      },
+      "blocks": {
+        "title": "Home page blocks",
+        "add": "Add block",
+        "empty": "No blocks yet. Without blocks the home page shows its default layout.",
+        "listLabel": "Home page blocks",
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleteTitle": "Delete block",
+        "deleteBody": "This block will be deleted permanently.",
+        "deleteConfirm": "Delete",
+        "deleting": "Deleting…",
+        "type": {
+          "hero": "Hero",
+          "collection": "Collection",
+          "category_tiles": "Category tiles",
+          "banner": "Banner",
+          "rich_text": "Rich text"
+        },
+        "addTitle": "New block",
+        "editTitle": "Edit block",
+        "fieldType": "Type",
+        "fieldStatus": "Status",
+        "fieldStarts": "Starts (Baku time)",
+        "fieldEnds": "Ends (Baku time)",
+        "scheduleHint": "Leave empty to show the block immediately and without an end.",
+        "fieldTitle": "Title",
+        "fieldSubtitle": "Subtitle",
+        "fieldCtaLabel": "Button label",
+        "fieldCtaHref": "Button address",
+        "fieldAlign": "Alignment",
+        "alignLeft": "Left",
+        "alignCenter": "Centre",
+        "fieldMedia": "Image ID",
+        "fieldCategory": "Category ID",
+        "fieldProducts": "Product IDs (one per line)",
+        "fieldLimit": "Count",
+        "fieldCategories": "Category IDs (one per line)",
+        "fieldText": "Text",
+        "fieldHref": "Link",
+        "fieldTone": "Tone",
+        "toneInfo": "Info",
+        "tonePromo": "Promo",
+        "fieldBody": "Body (Markdown)",
+        "addEn": "Add English version",
+        "removeEn": "Remove English version",
+        "badgeHidden": "Hidden",
+        "badgeLive": "Visible",
+        "badgeScheduled": "Scheduled",
+        "badgeExpired": "Ended",
+        "preview": "Preview",
+        "previewTitle": "Home page preview",
+        "previewAt": "Time (Baku)",
+        "previewVisible": "Visible",
+        "previewNotVisible": "Not visible",
+        "previewInvalid": "Invalid configuration",
+        "previewEmpty": "No blocks to preview.",
+        "saved": "Block saved.",
+        "deleted": "Block deleted.",
+        "reordered": "Order saved.",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "errors": {
+          "required": "This field is required.",
+          "href": "Only an https address or a path starting with /.",
+          "uuid": "Enter a valid ID.",
+          "schedule": "The end must be after the start."
+        },
+        "schedule": "Schedule"
+      },
+      "menus": {
+        "title": "Navigation",
+        "header": "Header menu",
+        "footer": "Footer menu",
+        "empty": "This menu has no items.",
+        "addItem": "Add item",
+        "addChild": "Sub-item",
+        "remove": "Remove",
+        "up": "Move up",
+        "down": "Move down",
+        "kind": "Type",
+        "kinds": {
+          "page": "Page",
+          "category": "Category",
+          "url": "Address"
+        },
+        "fieldPage": "Page",
+        "fieldCategory": "Category ID",
+        "fieldUrl": "Address",
+        "labelAz": "Label (az)",
+        "labelEn": "Label (en)",
+        "published": "Visible",
+        "itemLabel": "{name}, item {position} of {total}",
+        "save": "Save menus",
+        "saving": "Saving…",
+        "saved": "Menus saved.",
+        "pickPage": "Choose a page",
+        "errors": {
+          "required": "This field is required.",
+          "href": "Only an https address or a path starting with /.",
+          "uuid": "Enter a valid ID."
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "contact": "Contact details",
+        "demoNote": "Values starting with [DEMO] are placeholders and are never shown on the site as real data. Enter the real values.",
+        "legalName": "Legal name",
+        "taxId": "Tax ID",
+        "address": "Address",
+        "phone": "Phone",
+        "email": "Email",
+        "workingHours": "Working hours",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Settings saved.",
+        "readOnly": "You can only read these settings.",
+        "updated": "Last updated",
+        "never": "Not changed yet",
+        "errors": {
+          "required": "This field is required.",
+          "email": "The email address is not valid."
+        }
+      }
     }
   },
   "forms": {
@@ -2780,5 +2982,11 @@
       "again": "Look up another order",
       "accountLink": "Have an account? Sign in"
     }
+  },
+  "serverError": {
+    "title": "Something went wrong",
+    "text": "An error occurred while loading the page. Please try again in a moment.",
+    "retry": "Try again",
+    "home": "Back to the home page"
   }
 }

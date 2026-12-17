@@ -1,21 +1,19 @@
 import { useLocale, useTranslations } from 'next-intl';
+import { ErrorView } from '@/components/content/ErrorView';
 import { StorefrontShell } from '@/components/layout/StorefrontShell';
 import { switcherTargets } from '@/i18n/alternates';
 import { Link } from '@/i18n/navigation';
-import styles from '@/components/layout/NotFound.module.css';
 
 export default function LocaleNotFound() {
   const t = useTranslations('notFound');
   const locale = useLocale();
   return (
     <StorefrontShell locale={locale} targets={switcherTargets('/')} prefetch={false}>
-      <div className={styles.page}>
-        <h1>{t('title')}</h1>
-        <p>{t('text')}</p>
-        <Link className={styles.link} href="/">
+      <ErrorView code="404" title={t('title')} text={t('text')}>
+        <Link href="/" prefetch={false}>
           {t('home')}
         </Link>
-      </div>
+      </ErrorView>
     </StorefrontShell>
   );
 }

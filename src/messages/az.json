@@ -35,7 +35,14 @@
     "about": "Haqqımızda",
     "privacy": "Məxfilik siyasəti",
     "terms": "İstifadə şərtləri",
-    "copyright": "© 2026 MAĞARA"
+    "copyright": "© 2026 MAĞARA",
+    "links": "Keçidlər",
+    "contactTitle": "Əlaqə",
+    "address": "Ünvan",
+    "phone": "Telefon",
+    "email": "E-poçt",
+    "hours": "İş saatları",
+    "legal": "Hüquqi məlumat"
   },
   "home": {
     "title": "Ona deyil, ona uyğun hədiyyə.",
@@ -50,7 +57,8 @@
     "recipientFriend": "Dost üçün",
     "panelTitle": "Öz qutunuzu yığın",
     "panelText": "Məhsulları özünüz seçin, biz qutuya yerləşdirək.",
-    "panelCta": "Qutu seç"
+    "panelCta": "Qutu seç",
+    "seeAll": "Hamısına bax"
   },
   "notFound": {
     "title": "Səhifə tapılmadı",
@@ -106,7 +114,8 @@
       "s1Body": "Saytdan istifadə və sifariş vermə qaydaları burada olacaq. Yekun mətn hüquqi baxışdan sonra dərc olunacaq.",
       "s2Title": "Məsuliyyət",
       "s2Body": "Tərəflərin məsuliyyəti və mübahisələrin həlli qaydası burada göstəriləcək."
-    }
+    },
+    "draftNote": "Layihə mətni: hüquqi mətn deyil."
   },
   "admin": {
     "title": "İdarəetmə paneli",
@@ -428,7 +437,11 @@
         "payments": "Ödəniş statusları və pulun qaytarılması",
         "orders": "Sifarişlər, status dəyişikliyi, qeydlər və ləğvlər",
         "customers": "Profillər, sifariş tarixçəsi, deaktiv etmə, silmə sorğuları və ixrac",
-        "promotions": "Endirimlər, kuponlar, müddət, limitlər və istifadə hesabatı"
+        "promotions": "Endirimlər, kuponlar, müddət, limitlər və istifadə hesabatı",
+        "pages": "Məzmun səhifələri, SEO və dərc",
+        "homeBlocks": "Ana səhifə blokları, sıra və cədvəl",
+        "menus": "Başlıq və altlıq menyuları",
+        "settings": "Əlaqə məlumatları"
       }
     },
     "stepUp": {
@@ -2033,6 +2046,195 @@
         "activateInvalid": "Aktivləşdirmək mümkün olmadı. Bitmə vaxtının gələcəkdə olduğunu və hədəflərin seçildiyini yoxlayın.",
         "targetsEmpty": "Ən azı bir məhsul və ya kateqoriya seçin."
       }
+    },
+    "navPages": "Səhifələr",
+    "navHomeBlocks": "Ana səhifə",
+    "navMenus": "Naviqasiya",
+    "navSettings": "Ayarlar",
+    "content": {
+      "status": {
+        "draft": "Qaralama",
+        "published": "Dərc olunub",
+        "archived": "Arxiv"
+      },
+      "localeAz": "Azərbaycan",
+      "localeEn": "English",
+      "locales": "Dillər",
+      "all": "Hamısı",
+      "back": "Geri",
+      "pages": {
+        "title": "Səhifələr",
+        "create": "Yeni səhifə",
+        "empty": "Hələ səhifə yoxdur.",
+        "emptyFilter": "Filtrə uyğun səhifə tapılmadı.",
+        "tableLabel": "Səhifələr cədvəli",
+        "colTitle": "Başlıq",
+        "colSlug": "Ünvan",
+        "colStatus": "Status",
+        "colLocales": "Dillər",
+        "colUpdated": "Yenilənib",
+        "filterSearch": "Axtarış",
+        "filterStatus": "Status",
+        "searchShort": "Axtarış üçün ən azı 2 simvol yazın.",
+        "prev": "Əvvəlki",
+        "next": "Növbəti",
+        "legalDraft": "Qaralama - hüquqi mətn deyil",
+        "newTitle": "Yeni səhifə",
+        "editTitle": "Səhifəni redaktə et",
+        "notFound": "Səhifə tapılmadı.",
+        "notFoundTitle": "Tapılmadı",
+        "fieldSlug": "Ünvan (slug)",
+        "slugHint": "Kiçik latın hərfləri, rəqəmlər və tire.",
+        "fieldTitle": "Başlıq",
+        "fieldBody": "Mətn (Markdown)",
+        "bodyHint": "Başlıq, siyahı, qalın, kursiv, kod və https keçidləri dəstəklənir. HTML mətn kimi göstərilir.",
+        "fieldSeoTitle": "SEO başlığı",
+        "fieldSeoDescription": "SEO təsviri",
+        "fieldNoindex": "Axtarış sistemlərindən gizlət (noindex)",
+        "addEn": "İngilis versiyası əlavə et",
+        "removeEn": "İngilis versiyasını sil",
+        "enOff": "İngilis versiyası yoxdur.",
+        "save": "Yadda saxla",
+        "saving": "Saxlanılır…",
+        "saved": "Yadda saxlandı.",
+        "created": "Səhifə yaradıldı.",
+        "publish": "Dərc et",
+        "publishing": "Dərc edilir…",
+        "published": "Səhifə dərc edildi.",
+        "unpublish": "Dərcdən çıxar",
+        "unpublishing": "Çıxarılır…",
+        "unpublished": "Səhifə dərcdən çıxarıldı.",
+        "errors": {
+          "required": "Bu xana tələb olunur.",
+          "slug": "Ünvan düzgün deyil.",
+          "slugTaken": "Bu ünvan artıq istifadə olunur.",
+          "state": "Bu status dəyişikliyi mümkün deyil."
+        }
+      },
+      "blocks": {
+        "title": "Ana səhifə blokları",
+        "add": "Blok əlavə et",
+        "empty": "Hələ blok yoxdur. Blok olmadıqda ana səhifə standart görünüşü göstərir.",
+        "listLabel": "Ana səhifə blokları",
+        "edit": "Redaktə",
+        "delete": "Sil",
+        "deleteTitle": "Bloku sil",
+        "deleteBody": "Bu blok həmişəlik silinəcək.",
+        "deleteConfirm": "Sil",
+        "deleting": "Silinir…",
+        "type": {
+          "hero": "Giriş bloku",
+          "collection": "Kolleksiya",
+          "category_tiles": "Kateqoriya kartları",
+          "banner": "Banner",
+          "rich_text": "Mətn bloku"
+        },
+        "addTitle": "Yeni blok",
+        "editTitle": "Bloku redaktə et",
+        "fieldType": "Növ",
+        "fieldStatus": "Status",
+        "fieldStarts": "Başlama (Bakı vaxtı)",
+        "fieldEnds": "Bitmə (Bakı vaxtı)",
+        "scheduleHint": "Boş buraxsanız blok dərhal və müddətsiz görünür.",
+        "fieldTitle": "Başlıq",
+        "fieldSubtitle": "Alt başlıq",
+        "fieldCtaLabel": "Düymə yazısı",
+        "fieldCtaHref": "Düymə ünvanı",
+        "fieldAlign": "Düzülüş",
+        "alignLeft": "Sola",
+        "alignCenter": "Mərkəzə",
+        "fieldMedia": "Şəkil ID",
+        "fieldCategory": "Kateqoriya ID",
+        "fieldProducts": "Məhsul ID-ləri (hər sətirdə biri)",
+        "fieldLimit": "Say",
+        "fieldCategories": "Kateqoriya ID-ləri (hər sətirdə biri)",
+        "fieldText": "Mətn",
+        "fieldHref": "Keçid",
+        "fieldTone": "Ton",
+        "toneInfo": "Məlumat",
+        "tonePromo": "Aksiya",
+        "fieldBody": "Mətn (Markdown)",
+        "addEn": "İngilis versiyası əlavə et",
+        "removeEn": "İngilis versiyasını sil",
+        "badgeHidden": "Gizli",
+        "badgeLive": "Görünür",
+        "badgeScheduled": "Cədvəldə",
+        "badgeExpired": "Bitib",
+        "preview": "Önizləmə",
+        "previewTitle": "Ana səhifə önizləməsi",
+        "previewAt": "Vaxt (Bakı)",
+        "previewVisible": "Görünür",
+        "previewNotVisible": "Görünmür",
+        "previewInvalid": "Konfiqurasiya yanlışdır",
+        "previewEmpty": "Önizləmə üçün blok yoxdur.",
+        "saved": "Blok saxlandı.",
+        "deleted": "Blok silindi.",
+        "reordered": "Sıra saxlandı.",
+        "save": "Yadda saxla",
+        "saving": "Saxlanılır…",
+        "cancel": "Ləğv et",
+        "errors": {
+          "required": "Bu xana tələb olunur.",
+          "href": "Yalnız https ünvanı və ya / ilə başlayan yol.",
+          "uuid": "Düzgün ID daxil edin.",
+          "schedule": "Bitmə vaxtı başlamadan sonra olmalıdır."
+        },
+        "schedule": "Cədvəl"
+      },
+      "menus": {
+        "title": "Naviqasiya",
+        "header": "Başlıq menyusu",
+        "footer": "Altlıq menyusu",
+        "empty": "Bu menyuda element yoxdur.",
+        "addItem": "Element əlavə et",
+        "addChild": "Alt element",
+        "remove": "Sil",
+        "up": "Yuxarı",
+        "down": "Aşağı",
+        "kind": "Növ",
+        "kinds": {
+          "page": "Səhifə",
+          "category": "Kateqoriya",
+          "url": "Ünvan"
+        },
+        "fieldPage": "Səhifə",
+        "fieldCategory": "Kateqoriya ID",
+        "fieldUrl": "Ünvan",
+        "labelAz": "Yazı (az)",
+        "labelEn": "Yazı (en)",
+        "published": "Görünür",
+        "itemLabel": "{name}, element {position} / {total}",
+        "save": "Menyuları saxla",
+        "saving": "Saxlanılır…",
+        "saved": "Menyular saxlandı.",
+        "pickPage": "Səhifə seçin",
+        "errors": {
+          "required": "Bu xana tələb olunur.",
+          "href": "Yalnız https ünvanı və ya / ilə başlayan yol.",
+          "uuid": "Düzgün ID daxil edin."
+        }
+      },
+      "settings": {
+        "title": "Ayarlar",
+        "contact": "Əlaqə məlumatları",
+        "demoNote": "[DEMO] ilə başlayan dəyərlər nümunədir və saytda həqiqi məlumat kimi göstərilmir. Real dəyərləri daxil edin.",
+        "legalName": "Hüquqi ad",
+        "taxId": "VÖEN",
+        "address": "Ünvan",
+        "phone": "Telefon",
+        "email": "E-poçt",
+        "workingHours": "İş saatları",
+        "save": "Yadda saxla",
+        "saving": "Saxlanılır…",
+        "saved": "Ayarlar saxlandı.",
+        "readOnly": "Bu ayarları yalnız oxuya bilərsiniz.",
+        "updated": "Son yenilənmə",
+        "never": "Hələ dəyişdirilməyib",
+        "errors": {
+          "required": "Bu xana tələb olunur.",
+          "email": "E-poçt ünvanı düzgün deyil."
+        }
+      }
     }
   },
   "forms": {
@@ -2780,5 +2982,11 @@
       "again": "Başqa sifariş axtar",
       "accountLink": "Hesabınız var? Daxil olun"
     }
+  },
+  "serverError": {
+    "title": "Nəsə alınmadı",
+    "text": "Səhifəni yükləyərkən xəta baş verdi. Bir az sonra yenidən yoxlayın.",
+    "retry": "Yenidən cəhd et",
+    "home": "Ana səhifəyə qayıt"
   }
 }

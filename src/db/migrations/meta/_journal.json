@@ -176,6 +176,20 @@
       "when": 1797496207701,
       "tag": "0024_promotions_create_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797503134551,
+      "tag": "0025_content_create_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797503139537,
+      "tag": "0026_content_triggers_seed_custom",
+      "breakpoints": true
     }
   ]
 }

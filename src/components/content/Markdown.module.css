@@ -1,0 +1,54 @@
+.md {
+  display: grid;
+  gap: var(--mg-space-4);
+  max-width: 62ch;
+  font-family: var(--mg-font-text);
+  line-height: var(--mg-leading-prose);
+  overflow-wrap: anywhere;
+}
+.md h2,
+.md h3,
+.md h4,
+.md h5,
+.md h6 {
+  line-height: var(--mg-leading-heading);
+  color: var(--mg-text-strong);
+  margin-block-start: var(--mg-space-2);
+}
+.md h2 {
+  font-size: var(--mg-text-xl);
+}
+.md h3 {
+  font-size: var(--mg-text-lg);
+}
+.md p {
+  text-wrap: pretty;
+}
+.md ul,
+.md ol {
+  padding-inline-start: 1.25em;
+  display: grid;
+  gap: var(--mg-space-2);
+}
+.md blockquote {
+  display: grid;
+  gap: var(--mg-space-3);
+  padding-inline-start: var(--mg-space-4);
+  border-inline-start: 2px solid var(--mg-border-strong);
+  color: var(--mg-text-muted);
+}
+.md pre {
+  overflow-x: auto;
+  padding: var(--mg-space-3) var(--mg-space-4);
+  border: 1px solid var(--mg-border);
+  font-size: var(--mg-text-sm);
+}
+.md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+.md hr {
+  border: 0;
+  border-top: 1px solid var(--mg-border-strong);
+  width: 100%;
+}
