@@ -3,6 +3,8 @@ import { purgeExpiredGuestCarts } from '../cart';
 import { getConfig } from '../config';
 import { getDb } from '../context';
 import { createLogger } from '../http';
+import { getMailer } from '../mail';
+import { sendDueEmails } from '../notifications';
 import { expireOrders } from '../orders';
 import { getPaymentRuntime, reconcileDue, reconcileOrder } from '../payments';
 
@@ -33,6 +35,7 @@ export function startJobs(): void {
           ),
           reconcileDue(db, payments, new Date(), logger),
           purgeExpiredGuestCarts(db, new Date()),
+          sendDueEmails(db, getMailer(), getConfig().APP_ORIGIN, new Date(), logger),
         ]);
         for (const r of results) if (r.status === 'rejected') failed(r.reason);
       })

@@ -1,6 +1,6 @@
 import 'server-only';
 import { and, eq } from 'drizzle-orm';
-import { orderStatusEvents, orders } from '@/db/schema';
+import { emailOutbox, orderStatusEvents, orders } from '@/db/schema';
 import type { OrderStatus } from '@/contracts/orders';
 import type { Db } from '../context';
 import { AppError } from '../shared';
@@ -11,7 +11,49 @@ export interface StatusActor {
   readonly id?: string | null;
 }
 
-/** Appends one timeline row in the caller's transaction. */
+/** Which customer email (if any) a timeline move triggers. Unlisted moves send nothing. */
+export function emailTemplateFor(
+  kind: 'order' | 'payment' | 'delivery',
+  from: string | null,
+  to: string,
+): string | null {
+  if (kind === 'order') {
+    if (from === null && to === 'pending_payment') return 'order_received';
+    return to === 'cancelled' || to === 'expired' ? 'order_cancelled' : null;
+  }
+  if (kind === 'payment') {
+    if (to === 'paid') return 'payment_confirmed';
+    if (to === 'failed') return 'payment_failed';
+    return to === 'refunded' || to === 'partially_refunded' ? 'order_refunded' : null;
+  }
+  if (to === 'out_for_delivery') return 'order_shipped';
+  return to === 'delivered' ? 'order_delivered' : null;
+}
+
+/** Queues the email in the caller's transaction; the send job delivers it (S7.7). Idempotent. */
+async function enqueueEmail(tx: Db, orderId: string, template: string, to: string, at: Date) {
+  const [order] = await tx
+    .select({ email: orders.contactEmail, locale: orders.locale })
+    .from(orders)
+    .where(eq(orders.id, orderId));
+  if (!order?.email) return;
+  // A refund may be partial and later full: each refund status mails once.
+  const dedupeKey =
+    template === 'order_refunded' ? `${template}:${orderId}:${to}` : `${template}:${orderId}`;
+  await tx
+    .insert(emailOutbox)
+    .values({
+      template,
+      orderId,
+      toEmail: order.email,
+      locale: order.locale === 'en' ? 'en' : 'az',
+      dedupeKey,
+      nextAttemptAt: at,
+    })
+    .onConflictDoNothing({ target: emailOutbox.dedupeKey });
+}
+
+/** Appends one timeline row (and its queued email) in the caller's transaction. */
 export async function recordStatusEvent(
   tx: Db,
   event: {
@@ -34,6 +76,8 @@ export async function recordStatusEvent(
     reason: event.reason ?? null,
     at: event.at,
   });
+  const template = emailTemplateFor(event.kind, event.from, event.to);
+  if (template) await enqueueEmail(tx, event.orderId, template, event.to, event.at);
 }
 
 /** Moves a (row-locked) order and writes its event. Forbidden moves throw 409. */

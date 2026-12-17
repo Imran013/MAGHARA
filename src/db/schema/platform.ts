@@ -18,6 +18,7 @@ import {
   foreignKey,
 } from 'drizzle-orm/pg-core';
 import { staffUsers } from './identity';
+import { orders } from './orders';
 
 /** bytea <-> Buffer (node-postgres) / Uint8Array (PGlite). */
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
@@ -111,5 +112,58 @@ export const rateLimits = pgTable(
     primaryKey({ name: 'rate_limits_pk', columns: [t.key, t.windowStart] }),
     check('rate_limits_count_ck', sql`${t.count} >= 0`),
     index('rate_limits_window_idx').on(t.windowStart),
+  ],
+);
+
+/**
+ * Transactional email queue (S7.7, MG-202). `dedupe_key` makes enqueueing idempotent
+ * (e.g. `order_shipped:<orderId>`). `to_email` is PII: nullable so the erasure path can clear it
+ * once the row is no longer pending. `last_error_code` holds a short code, never message text.
+ */
+export const emailOutbox = pgTable(
+  'email_outbox',
+  {
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    template: text().notNull(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'restrict' }),
+    toEmail: text('to_email'),
+    locale: text()
+      .notNull()
+      .references(() => locales.code),
+    dedupeKey: text('dedupe_key').notNull(),
+    status: text().notNull().default('pending'),
+    attempts: integer().notNull().default(0),
+    nextAttemptAt: tstz('next_attempt_at').notNull().defaultNow(),
+    lastErrorCode: text('last_error_code'),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    sentAt: tstz('sent_at'),
+  },
+  (t) => [
+    unique('email_outbox_dedupe_key_uq').on(t.dedupeKey),
+    check(
+      'email_outbox_template_ck',
+      sql`${t.template} IN ('order_received','payment_confirmed','payment_failed','order_shipped','order_delivered','order_cancelled','order_refunded')`,
+    ),
+    check('email_outbox_status_ck', sql`${t.status} IN ('pending','sent','failed')`),
+    check(
+      'email_outbox_to_email_ck',
+      sql`${t.toEmail} IS NULL OR char_length(${t.toEmail}) <= 254`,
+    ),
+    check(
+      'email_outbox_pending_to_email_ck',
+      sql`${t.status} <> 'pending' OR ${t.toEmail} IS NOT NULL`,
+    ),
+    check('email_outbox_attempts_ck', sql`${t.attempts} >= 0`),
+    check(
+      'email_outbox_last_error_code_ck',
+      sql`${t.lastErrorCode} IS NULL OR char_length(${t.lastErrorCode}) BETWEEN 1 AND 60`,
+    ),
+    index('email_outbox_pending_idx')
+      .on(t.status, t.nextAttemptAt)
+      .where(sql`${t.status} = 'pending'`),
   ],
 );
