@@ -310,6 +310,9 @@ describe('admin API route declarations (SEC-43)', () => {
         get: 'GET',
         transition: 'POST',
         cancel: 'POST',
+        note: 'POST',
+        reinstate: 'POST',
+        reviewResolve: 'POST',
         shipmentTransition: 'POST',
       };
       expect(Object.keys(env.orders).sort()).toEqual(Object.keys(orders).sort());

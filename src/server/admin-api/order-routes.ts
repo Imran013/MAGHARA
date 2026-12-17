@@ -2,15 +2,21 @@ import 'server-only';
 import {
   adminOrderCancelBody,
   adminOrderListQuery,
+  adminOrderNoteBody,
+  adminOrderReinstateBody,
+  adminOrderReviewResolveBody,
   adminOrderTransitionBody,
   shipmentTransitionBody,
 } from '@/contracts/orders';
 import { idParams } from '@/contracts/staff-admin';
 import { decodeSecretKey, getConfig } from '../config';
 import {
+  addAdminOrderNote,
   cancelAdminOrder,
   getAdminOrder,
   listAdminOrders,
+  reinstateAdminOrder,
+  resolveAdminOrderReview,
   transitionAdminOrder,
 } from '../admin-orders';
 import { defineRoute, json, type RouteDeps } from '../http';
@@ -103,5 +109,60 @@ export function createAdminOrderRoutes(options: AdminOrderRouteOptions = {}) {
       ),
   });
 
-  return { list, get, transition, cancel, shipmentTransition };
+  const note = defineRoute({
+    route: '/api/v1/admin/orders/{id}/notes',
+    auth: 'staff',
+    permission: 'orders.update',
+    input: { params: idParams, body: adminOrderNoteBody },
+    ...deps,
+    handler: async ({ ctx, request, clientIp, params, body }) =>
+      json(
+        await addAdminOrderNote(ctx.db, {
+          orderId: params.id,
+          body,
+          staffId: staffOf(ctx).userId,
+          now: ctx.now(),
+          request: requestMeta(ctx, request, clientIp),
+        }),
+        { status: 201 },
+      ),
+  });
+
+  const reinstate = defineRoute({
+    route: '/api/v1/admin/orders/{id}/reinstate',
+    auth: 'staff',
+    permission: 'orders.update',
+    input: { params: idParams, body: adminOrderReinstateBody },
+    ...deps,
+    handler: async ({ ctx, request, clientIp, params, body }) =>
+      json(
+        await reinstateAdminOrder(ctx.db, {
+          orderId: params.id,
+          body,
+          staffId: staffOf(ctx).userId,
+          now: ctx.now(),
+          request: requestMeta(ctx, request, clientIp),
+        }),
+      ),
+  });
+
+  const reviewResolve = defineRoute({
+    route: '/api/v1/admin/orders/{id}/review/resolve',
+    auth: 'staff',
+    permission: 'orders.update',
+    input: { params: idParams, body: adminOrderReviewResolveBody },
+    ...deps,
+    handler: async ({ ctx, request, clientIp, params, body }) =>
+      json(
+        await resolveAdminOrderReview(ctx.db, {
+          orderId: params.id,
+          body,
+          staffId: staffOf(ctx).userId,
+          now: ctx.now(),
+          request: requestMeta(ctx, request, clientIp),
+        }),
+      ),
+  });
+
+  return { list, get, transition, cancel, note, reinstate, reviewResolve, shipmentTransition };
 }

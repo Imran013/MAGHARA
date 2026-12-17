@@ -1,6 +1,6 @@
 import 'server-only';
 import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
-import { orderStatusEvents, orders, payments } from '@/db/schema';
+import { orderNotes, orderStatusEvents, orders, payments, staffUsers } from '@/db/schema';
 import {
   type AdminOrderDetailView,
   type AdminOrderListItem,
@@ -108,7 +108,7 @@ export async function getAdminOrder(db: Db, orderId: string): Promise<AdminOrder
   const { masked, timeline, ...base } = await orderDetail(db, order, false);
   void masked;
   void timeline;
-  const [events, pays] = await Promise.all([
+  const [events, pays, notes] = await Promise.all([
     db
       .select()
       .from(orderStatusEvents)
@@ -119,6 +119,12 @@ export async function getAdminOrder(db: Db, orderId: string): Promise<AdminOrder
       .from(payments)
       .where(eq(payments.orderId, orderId))
       .orderBy(asc(payments.initiatedAt), asc(payments.id)),
+    db
+      .select({ note: orderNotes, authorName: staffUsers.fullName })
+      .from(orderNotes)
+      .innerJoin(staffUsers, eq(staffUsers.id, orderNotes.staffUserId))
+      .where(eq(orderNotes.orderId, orderId))
+      .orderBy(desc(orderNotes.createdAt), desc(orderNotes.id)),
   ]);
   return {
     ...base,
@@ -136,6 +142,13 @@ export async function getAdminOrder(db: Db, orderId: string): Promise<AdminOrder
       amount: azn(p.amountMinor),
       refunded: azn(p.refundedMinor),
       initiatedAt: p.initiatedAt.toISOString(),
+    })),
+    notes: notes.map(({ note, authorName }) => ({
+      id: note.id,
+      body: note.text,
+      authorId: note.staffUserId,
+      authorName,
+      createdAt: note.createdAt.toISOString(),
     })),
     timeline: events.map((e) => ({
       kind: e.kind as 'order' | 'payment' | 'delivery',

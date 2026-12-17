@@ -205,7 +205,7 @@ describe('status_transitions', () => {
 
 /** Roles as on a real deployment: proves the migration's own REVOKE/GRANT, before grants.sql runs. */
 describe.skipIf(url)('upgrade from 0016 with the runtime role present', () => {
-  it('applies 0017-0021 once, keeps rows and limits mg_app on payment_events', async () => {
+  it('applies 0017-0022 once, keeps rows and limits mg_app on payment_events', async () => {
     const dir = `${mkdtempSync(join(tmpdir(), 'mg-upgrade-'))}/`;
     cpSync(MIGRATIONS_DIR, dir, { recursive: true });
     const journalPath = `${dir}meta/_journal.json`;
@@ -232,6 +232,7 @@ describe.skipIf(url)('upgrade from 0016 with the runtime role present', () => {
         '0019',
         '0020',
         '0021',
+        '0022',
       ]);
       expect((await runMigrations(db, { dir })).applied).toEqual([]);
       const [priv] = await sqlRows(

@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import {
   inventoryItems,
   inventoryMovements,
+  orderNotes,
   orders,
   payments,
   stockReservations,
@@ -10,6 +11,9 @@ import {
 import {
   MANUAL_ORDER_TARGETS,
   type AdminOrderCancelBody,
+  type AdminOrderNoteBody,
+  type AdminOrderReinstateBody,
+  type AdminOrderReviewResolveBody,
   type AdminOrderStatusResult,
   type AdminOrderTransitionBody,
   type OrderStatus,
@@ -155,5 +159,186 @@ export async function cancelAdminOrder(
       request: input.request,
     });
     return { orderId, status: 'cancelled' };
+  });
+}
+
+/** `orders.update`: appends an internal note. The audit row carries ids and length, never the text. */
+export async function addAdminOrderNote(
+  db: Db,
+  input: StaffAction & { body: AdminOrderNoteBody },
+): Promise<{ id: string }> {
+  const { orderId, staffId, now, body } = input;
+  const actor = { type: 'staff', id: staffId } as const;
+  return db.transaction(async (tx) => {
+    await lockOrder(tx, orderId);
+    const [note] = await tx
+      .insert(orderNotes)
+      .values({ orderId, staffUserId: staffId, text: body.body, createdAt: now })
+      .returning({ id: orderNotes.id });
+    await writeAudit(tx, {
+      actor,
+      permission: 'orders.update',
+      action: 'order.note',
+      entityType: 'order',
+      entityId: orderId,
+      after: { noteId: note!.id, length: body.body.length },
+      request: input.request,
+    });
+    return { id: note!.id };
+  });
+}
+
+/**
+ * `orders.update`: closes the open review flag and keeps the staff's note as an order note
+ * (ADR-017). No open flag is `409`.
+ */
+export async function resolveAdminOrderReview(
+  db: Db,
+  input: StaffAction & { body: AdminOrderReviewResolveBody },
+): Promise<{ orderId: string; resolved: true }> {
+  const { orderId, staffId, now, body } = input;
+  const actor = { type: 'staff', id: staffId } as const;
+  return db.transaction(async (tx) => {
+    const order = await lockOrder(tx, orderId);
+    if (order.reviewRequiredAt === null || order.reviewResolvedAt !== null) {
+      throw new AppError('conflict', 'There is no open review on this order.');
+    }
+    await tx.update(orders).set({ reviewResolvedAt: now }).where(eq(orders.id, orderId));
+    const [note] = await tx
+      .insert(orderNotes)
+      .values({ orderId, staffUserId: staffId, text: body.note, createdAt: now })
+      .returning({ id: orderNotes.id });
+    await writeAudit(tx, {
+      actor,
+      permission: 'orders.update',
+      action: 'order.review_resolve',
+      entityType: 'order',
+      entityId: orderId,
+      before: { reviewReason: order.reviewReason, reviewOpen: true },
+      after: { reviewOpen: false, noteId: note!.id },
+      request: input.request,
+    });
+    return { orderId, resolved: true };
+  });
+}
+
+/**
+ * `orders.update`: late-payment reinstatement (ADR-017) `cancelled|expired -> confirmed`. Under the
+ * order lock every held line is sold again from available stock; if any line cannot be covered
+ * the whole step rolls back with `409`. A repeat on an order already reinstated is a no-op.
+ */
+export async function reinstateAdminOrder(
+  db: Db,
+  input: StaffAction & { body: AdminOrderReinstateBody },
+): Promise<AdminOrderStatusResult> {
+  const { orderId, staffId, now, body } = input;
+  const actor = { type: 'staff', id: staffId } as const;
+  return db.transaction(async (tx) => {
+    const order = await lockOrder(tx, orderId);
+    const from = order.status as OrderStatus;
+    if (
+      from === 'confirmed' &&
+      order.reviewReason === 'late_payment' &&
+      order.reviewResolvedAt !== null
+    ) {
+      return { orderId, status: 'confirmed' };
+    }
+    if (
+      (from !== 'cancelled' && from !== 'expired') ||
+      order.reviewReason !== 'late_payment' ||
+      order.reviewResolvedAt !== null ||
+      order.paymentStatus !== 'paid'
+    ) {
+      throw new AppError('invalid-state-transition', 'This status change is not allowed.');
+    }
+
+    // Same item order as placement, expiry and cancel, so stock rows cannot deadlock.
+    const lines = await tx
+      .select()
+      .from(stockReservations)
+      .where(
+        and(
+          eq(stockReservations.orderId, orderId),
+          inArray(stockReservations.status, ['released', 'converted']),
+        ),
+      )
+      .orderBy(asc(stockReservations.inventoryItemId));
+    for (const r of lines) {
+      const [after] = await tx
+        .update(inventoryItems)
+        .set({
+          onHand: sql`${inventoryItems.onHand} - ${r.quantity}`,
+          version: sql`${inventoryItems.version} + 1`,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(inventoryItems.id, r.inventoryItemId),
+            sql`${inventoryItems.onHand} - ${inventoryItems.reserved} >= ${r.quantity}`,
+          ),
+        )
+        .returning({ onHand: inventoryItems.onHand, reserved: inventoryItems.reserved });
+      if (!after) throw new AppError('conflict', 'Not enough stock to reinstate this order.');
+      await tx
+        .update(stockReservations)
+        .set({ status: 'converted', resolvedAt: now })
+        .where(eq(stockReservations.id, r.id));
+      // The ledger shows the two steps: hold the units again, then sell them.
+      const line = {
+        inventoryItemId: r.inventoryItemId,
+        reservationId: r.id,
+        orderId,
+        staffUserId: staffId,
+        reason: 'order reinstated',
+        at: now,
+      };
+      await tx.insert(inventoryMovements).values([
+        {
+          ...line,
+          type: 'reservation',
+          deltaOnHand: 0,
+          deltaReserved: r.quantity,
+          onHandAfter: after.onHand + r.quantity,
+          reservedAfter: after.reserved + r.quantity,
+        },
+        {
+          ...line,
+          type: 'sale',
+          deltaOnHand: -r.quantity,
+          deltaReserved: -r.quantity,
+          onHandAfter: after.onHand,
+          reservedAfter: after.reserved,
+        },
+      ]);
+    }
+
+    await transitionOrder(
+      tx,
+      {
+        id: orderId,
+        status: from,
+        paymentStatus: order.paymentStatus as PaymentStatus,
+        reviewReason: order.reviewReason,
+      },
+      'confirmed',
+      actor,
+      now,
+      body.reason,
+    );
+    await tx
+      .update(orders)
+      .set({ paidAt: order.paidAt ?? now, reviewResolvedAt: now })
+      .where(eq(orders.id, orderId));
+    await writeAudit(tx, {
+      actor,
+      permission: 'orders.update',
+      action: 'order.reinstate',
+      entityType: 'order',
+      entityId: orderId,
+      before: { status: from },
+      after: { status: 'confirmed', reason: body.reason ?? null },
+      request: input.request,
+    });
+    return { orderId, status: 'confirmed' };
   });
 }

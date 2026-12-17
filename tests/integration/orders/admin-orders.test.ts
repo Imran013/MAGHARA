@@ -1,8 +1,15 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { auditLog, inventoryMovements, orderStatusEvents, orders } from '@/db/schema';
+import {
+  auditLog,
+  inventoryItems,
+  inventoryMovements,
+  orderNotes,
+  orderStatusEvents,
+  orders,
+} from '@/db/schema';
 import type { AdminOrderDetailView, AdminOrderListItem } from '@/contracts/orders';
-import { confirmPaidOrder } from '@/server/orders';
+import { confirmPaidOrder, orderDetail } from '@/server/orders';
 import { adminRequest, signedIn, withId } from '../../helpers/staff';
 import { makeItem } from '../cart/helpers';
 import {
@@ -36,9 +43,16 @@ const get = (id: string, cookie = reader.cookie) =>
   routes().get(adminRequest(`/api/v1/admin/orders/${id}`, { cookie }), withId(id) as never);
 const list = (query: string, cookie = reader.cookie) =>
   routes().list(adminRequest(`/api/v1/admin/orders${query}`, { cookie }));
-const post = (name: 'transition' | 'cancel', id: string, body: unknown, cookie: string) =>
+const PATHS = {
+  transition: 'transitions',
+  cancel: 'cancel',
+  note: 'notes',
+  reinstate: 'reinstate',
+  reviewResolve: 'review/resolve',
+} as const;
+const post = (name: keyof typeof PATHS, id: string, body: unknown, cookie: string) =>
   routes()[name](
-    adminRequest(`/api/v1/admin/orders/${id}/${name === 'cancel' ? 'cancel' : 'transitions'}`, {
+    adminRequest(`/api/v1/admin/orders/${id}/${PATHS[name]}`, {
       cookie,
       body,
     }),
@@ -203,5 +217,159 @@ describe('admin order permissions', () => {
       expect(res.status).toBe(want(cookie));
     }
     expect((await orderByNumber(env, o.number)).status).toBe('pending_payment');
+  });
+});
+
+const SECRET = 'internal-only-remark-7731';
+const flagLate = (id: string) =>
+  db()
+    .update(orders)
+    .set({ paymentStatus: 'paid', reviewRequiredAt: new Date(), reviewReason: 'late_payment' })
+    .where(eq(orders.id, id));
+const denied = (cookie: string) => (cookie === '' ? 401 : 403);
+
+describe('admin order notes (S7.4)', () => {
+  it('adds a note, lists it newest first with author, audits without the text', async () => {
+    const o = await place();
+    const first = await post('note', o.id, { body: '  first  ' }, updater.cookie);
+    expect(first.status).toBe(201);
+    await post('note', o.id, { body: SECRET }, updater.cookie);
+    const view = (await (await get(o.id)).json()) as AdminOrderDetailView;
+    expect(view.notes.map((n) => n.body)).toEqual([SECRET, 'first']);
+    expect(view.notes[0]).toMatchObject({ authorId: updater.id, authorName: 'Test Staff' });
+    const audits = await auditFor('order.note', o.id);
+    expect(audits).toHaveLength(2);
+    expect(JSON.stringify(audits)).not.toContain(SECRET);
+  });
+
+  it('validates, 404s, and enforces permission', async () => {
+    const o = await place();
+    const bad = [{}, { body: '   ' }, { body: 'x'.repeat(2001) }, { body: 'ok', extra: 1 }];
+    for (const body of bad) {
+      expect((await post('note', o.id, body, updater.cookie)).status).toBe(422);
+    }
+    const unknown = await post('note', crypto.randomUUID(), { body: 'hi' }, updater.cookie);
+    expect(unknown.status).toBe(404);
+    for (const cookie of [reader.cookie, canceller.cookie, '']) {
+      const res = await post('note', o.id, { body: 'hi' }, cookie);
+      expect(res.status).toBe(denied(cookie));
+    }
+    expect(await db().select().from(orderNotes).where(eq(orderNotes.orderId, o.id))).toEqual([]);
+  });
+
+  it('never appears in the customer or guest order view', async () => {
+    const o = await place();
+    await post('note', o.id, { body: SECRET }, updater.cookie);
+    const row = await orderByNumber(env, o.number);
+    for (const masked of [true, false]) {
+      const view = await orderDetail(db(), row, masked);
+      expect(JSON.stringify(view)).not.toContain(SECRET);
+      expect(view).not.toHaveProperty('notes');
+    }
+  });
+});
+
+describe('admin order reinstate (S7.4, ADR-017)', () => {
+  const cancelled = async () => {
+    const o = await place();
+    await post('cancel', o.id, { reason: 'customer asked' }, canceller.cookie);
+    await flagLate(o.id);
+    return o;
+  };
+
+  it('re-reserves stock, confirms, resolves the review and is idempotent', async () => {
+    const before = await stockOf(env, item.itemId);
+    const o = await cancelled();
+    const res = await post('reinstate', o.id, { reason: 'paid late' }, updater.cookie);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ orderId: o.id, status: 'confirmed' });
+    const after = await stockOf(env, item.itemId);
+    expect(after.onHand).toBe(before.onHand - 1);
+    expect(after.reserved).toBe(before.reserved);
+    const row = await orderByNumber(env, o.number);
+    expect(row.status).toBe('confirmed');
+    expect(row.reviewResolvedAt).not.toBeNull();
+    expect(row.paidAt).not.toBeNull();
+    const events = await db()
+      .select()
+      .from(orderStatusEvents)
+      .where(eq(orderStatusEvents.orderId, o.id));
+    const event = events.find((e) => e.toStatus === 'confirmed' && e.actorType === 'staff');
+    expect(event).toMatchObject({ actorId: updater.id, reason: 'paid late' });
+
+    expect((await post('reinstate', o.id, {}, updater.cookie)).status).toBe(200);
+    expect(await stockOf(env, item.itemId)).toEqual(after);
+    const sales = (await db().select().from(inventoryMovements)).filter(
+      (m) => m.orderId === o.id && m.type === 'sale',
+    );
+    expect(sales).toHaveLength(1);
+    expect(await auditFor('order.reinstate', o.id)).toHaveLength(1);
+  });
+
+  it('returns 409 and changes nothing when stock cannot be re-reserved', async () => {
+    const o = await cancelled();
+    const snap = await stockOf(env, item.itemId);
+    const setOnHand = (onHand: number) =>
+      db().update(inventoryItems).set({ onHand }).where(eq(inventoryItems.id, item.itemId));
+    await setOnHand(snap.reserved);
+    const res = await post('reinstate', o.id, {}, updater.cookie);
+    expect(res.status).toBe(409);
+    expect((await orderByNumber(env, o.number)).status).toBe('cancelled');
+    expect((await stockOf(env, item.itemId)).onHand).toBe(snap.reserved);
+    expect(await auditFor('order.reinstate', o.id)).toHaveLength(0);
+    await setOnHand(snap.onHand);
+  });
+
+  it('refuses wrong states with 409, unknown ids with 404, bad bodies with 422', async () => {
+    const pending = await place();
+    expect((await post('reinstate', pending.id, {}, updater.cookie)).status).toBe(409);
+    const noFlag = await place();
+    await post('cancel', noFlag.id, { reason: 'customer asked' }, canceller.cookie);
+    expect((await post('reinstate', noFlag.id, {}, updater.cookie)).status).toBe(409);
+    expect((await post('reinstate', crypto.randomUUID(), {}, updater.cookie)).status).toBe(404);
+    expect((await post('reinstate', pending.id, { reason: 'x' }, updater.cookie)).status).toBe(422);
+    for (const cookie of [reader.cookie, canceller.cookie, '']) {
+      const res = await post('reinstate', pending.id, {}, cookie);
+      expect(res.status).toBe(denied(cookie));
+    }
+  });
+});
+
+describe('admin order review resolve (S7.4, ADR-017)', () => {
+  it('clears the open flag, stores the note and audits without the text', async () => {
+    const o = await place();
+    await db()
+      .update(orders)
+      .set({ reviewRequiredAt: new Date(), reviewReason: 'duplicate_payment' })
+      .where(eq(orders.id, o.id));
+    const open = (await (await list('?review=open')).json()) as Page;
+    expect(open.items.map((i) => i.id)).toContain(o.id);
+
+    const res = await post('reviewResolve', o.id, { note: SECRET }, updater.cookie);
+    expect(res.status).toBe(200);
+    const view = (await (await get(o.id)).json()) as AdminOrderDetailView;
+    expect(view.review).toMatchObject({ reason: 'duplicate_payment', resolved: true });
+    expect(view.notes.map((n) => n.body)).toEqual([SECRET]);
+    const audits = await auditFor('order.review_resolve', o.id);
+    expect(audits).toHaveLength(1);
+    expect(JSON.stringify(audits)).not.toContain(SECRET);
+    const after = (await (await list('?review=open')).json()) as Page;
+    expect(after.items.map((i) => i.id)).not.toContain(o.id);
+
+    expect((await post('reviewResolve', o.id, { note: 'again' }, updater.cookie)).status).toBe(409);
+  });
+
+  it('requires a note, an open flag, an existing order and the permission', async () => {
+    const o = await place();
+    expect((await post('reviewResolve', o.id, {}, updater.cookie)).status).toBe(422);
+    expect((await post('reviewResolve', o.id, { note: ' ' }, updater.cookie)).status).toBe(422);
+    expect((await post('reviewResolve', o.id, { note: 'fine' }, updater.cookie)).status).toBe(409);
+    const unknown = await post('reviewResolve', crypto.randomUUID(), { note: 'x' }, updater.cookie);
+    expect(unknown.status).toBe(404);
+    for (const cookie of [reader.cookie, canceller.cookie, '']) {
+      const res = await post('reviewResolve', o.id, { note: 'fine' }, cookie);
+      expect(res.status).toBe(denied(cookie));
+    }
+    expect(await db().select().from(orderNotes).where(eq(orderNotes.orderId, o.id))).toEqual([]);
   });
 });

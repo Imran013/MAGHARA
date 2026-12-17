@@ -404,6 +404,33 @@ export const orderStatusEvents = pgTable(
   ],
 );
 
+/** Internal staff notes on an order (schema.md section 12). Append-only; never exposed to customers. */
+export const orderNotes = pgTable(
+  'order_notes',
+  {
+    id: id(),
+    orderId: uuid('order_id').notNull(),
+    staffUserId: uuid('staff_user_id').notNull(),
+    text: text().notNull(),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'order_notes_order_id_fk',
+      columns: [t.orderId],
+      foreignColumns: [orders.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'order_notes_staff_user_id_fk',
+      columns: [t.staffUserId],
+      foreignColumns: [staffUsers.id],
+    }).onDelete('restrict'),
+    check('order_notes_text_ck', sql`char_length(${t.text}) BETWEEN 1 AND 2000`),
+    // Q-ADM-8
+    index('order_notes_order_idx').on(t.orderId, t.createdAt),
+  ],
+);
+
 /** Guest order access (G-4). Only the SHA-256 of the cookie token is stored. */
 export const orderAccessTokens = pgTable(
   'order_access_tokens',

@@ -117,6 +117,27 @@ export const adminOrderCancelBody = z.strictObject({
 });
 export type AdminOrderCancelBody = z.output<typeof adminOrderCancelBody>;
 
+export const adminOrderNoteBody = z.strictObject({ body: z.string().trim().min(1).max(2000) });
+export type AdminOrderNoteBody = z.output<typeof adminOrderNoteBody>;
+
+export const adminOrderReinstateBody = z.strictObject({
+  reason: z.string().trim().min(3).max(300).optional(),
+});
+export type AdminOrderReinstateBody = z.output<typeof adminOrderReinstateBody>;
+
+export const adminOrderReviewResolveBody = z.strictObject({
+  note: z.string().trim().min(1).max(2000),
+});
+export type AdminOrderReviewResolveBody = z.output<typeof adminOrderReviewResolveBody>;
+
+export interface AdminOrderNoteView {
+  readonly id: string;
+  readonly body: string;
+  readonly authorId: string;
+  readonly authorName: string;
+  readonly createdAt: string;
+}
+
 export interface OrderStatusView {
   readonly orderNumber: string;
   readonly status: OrderStatus;
@@ -209,6 +230,8 @@ export interface AdminOrderDetailView extends Omit<OrderDetailView, 'masked' | '
   readonly cancelReason: string | null;
   readonly review: { readonly reason: string; readonly resolved: boolean } | null;
   readonly payments: readonly AdminOrderPaymentSummary[];
+  /** Internal staff notes, newest first. Never part of a customer or guest view. */
+  readonly notes: readonly AdminOrderNoteView[];
   readonly timeline: readonly {
     readonly kind: 'order' | 'payment' | 'delivery';
     readonly from: string | null;

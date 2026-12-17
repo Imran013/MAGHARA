@@ -22,4 +22,5 @@ export const MIGRATION_MANIFEST: readonly { readonly tag: string; readonly when:
   { tag: '0019_payments_relax_partial_refund_check', when: 1797425301741 },
   { tag: '0020_payments_validate_partial_refund_check', when: 1797425302536 },
   { tag: '0021_payments_refunds_revoke_delete', when: 1797427041242 },
+  { tag: '0022_orders_create_order_notes', when: 1797486643896 },
 ];
