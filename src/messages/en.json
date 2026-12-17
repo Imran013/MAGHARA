@@ -1634,7 +1634,8 @@
     "rateLimited": "Too many attempts. Try again in a little while.",
     "rateLimitedMinutes": "Too many attempts. Try again in {minutes} minutes.",
     "serverError": "Something went wrong. Try again in a little while.",
-    "networkError": "Could not connect. Check your internet connection and try again."
+    "networkError": "Could not connect. Check your internet connection and try again.",
+    "wrongPassword": "The current password is incorrect."
   },
   "auth": {
     "meta": {
@@ -1693,7 +1694,62 @@
       "hello": "Hello, {name}.",
       "email": "Email",
       "notVerified": "Your email address is not confirmed yet. Find the confirmation link in your mailbox.",
-      "logout": "Sign out"
+      "logout": "Sign out",
+      "loading": "Loading your account…",
+      "retry": "Try again",
+      "profile": {
+        "title": "Profile",
+        "fullName": "Full name",
+        "phone": "Phone (optional)",
+        "phoneHint": "In international format, for example +994501234567.",
+        "language": "Preferred language",
+        "marketing": "I want to receive emails about news and offers (optional).",
+        "submit": "Save profile",
+        "saved": "Your profile is saved."
+      },
+      "password": {
+        "title": "Password",
+        "current": "Current password",
+        "new": "New password",
+        "hint": "At least {min} characters. A long phrase works well.",
+        "submit": "Change password",
+        "saved": "Your password is changed. You are signed out on other devices."
+      },
+      "addresses": {
+        "title": "Addresses",
+        "loading": "Loading addresses…",
+        "retry": "Reload addresses",
+        "empty": "You have no saved addresses yet.",
+        "add": "Add address",
+        "addTitle": "New address",
+        "editTitle": "Edit address",
+        "edit": "Edit",
+        "delete": "Delete",
+        "setDefault": "Make default",
+        "default": "Default address",
+        "confirmDelete": "Delete this address?",
+        "confirm": "Yes, delete",
+        "cancel": "Cancel",
+        "save": "Save address",
+        "makeDefault": "Use as default address",
+        "saved": "The address is saved.",
+        "deleted": "The address is deleted.",
+        "defaultSet": "The default address is changed.",
+        "gone": "This address no longer exists. The list has been updated.",
+        "limit": "You can save at most {max} addresses. Delete one to add another.",
+        "phoneHint": "In international format, for example +994501234567.",
+        "fields": {
+          "label": "Address name (optional)",
+          "recipientName": "Recipient name",
+          "phone": "Phone",
+          "city": "City",
+          "district": "District (optional)",
+          "streetLine": "Street and house",
+          "building": "Building (optional)",
+          "apartment": "Apartment (optional)",
+          "notes": "Delivery notes (optional)"
+        }
+      }
     }
   },
   "listing": {

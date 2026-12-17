@@ -1,33 +1,40 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
-import type { CustomerMe } from '@/contracts/customer-auth';
+import { useCallback, useEffect, useState } from 'react';
+import type { AccountProfile } from '@/contracts/account';
+import { AddressBook } from '@/components/account/AddressBook';
+import { PasswordSection } from '@/components/account/PasswordSection';
+import { ProfileSection } from '@/components/account/ProfileSection';
+import accountStyles from '@/components/account/Account.module.css';
 import { api } from '@/components/forms/api';
 import { failureMessage } from '@/components/forms/messages';
 import { localePath, LOGIN } from './paths';
 import styles from './Auth.module.css';
 
-/** Minimal signed-in landing. The session lives in an HttpOnly cookie; `/auth/me` is the only source of truth. */
+/** Signed-in account page. The session lives in an HttpOnly cookie; `GET /account` is the source of truth. */
 export function AccountPanel() {
   const locale = useLocale();
   const router = useRouter();
   const t = useTranslations('auth.account');
   const tf = useTranslations('forms');
-  const [me, setMe] = useState<CustomerMe | null>(null);
+  const [me, setMe] = useState<AccountProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const started = useRef(false);
+
+  const signedOut = useCallback(() => router.replace(localePath(locale, LOGIN)), [locale, router]);
+  const load = useCallback(async () => {
+    const result = await api<AccountProfile>('GET', '/api/v1/account');
+    if (result.ok) {
+      setMe(result.data);
+      setError(null);
+    } else if (result.failure.kind === 'unauthenticated') signedOut();
+    else setError(failureMessage(result.failure, tf));
+  }, [signedOut, tf]);
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    void api<CustomerMe>('GET', '/api/v1/auth/me').then((result) => {
-      if (result.ok) setMe(result.data);
-      else if (result.failure.kind === 'unauthenticated') router.replace(localePath(locale, LOGIN));
-      else setError(failureMessage(result.failure, tf));
-    });
-  }, [locale, router, tf]);
+    void Promise.resolve().then(load);
+  }, [load]);
 
   async function logout() {
     setBusy(true);
@@ -41,8 +48,18 @@ export function AccountPanel() {
     setError(failureMessage(result.failure, tf));
   }
 
-  if (error !== null) return <p role="alert">{error}</p>;
-  if (me === null) return <div aria-busy="true" />;
+  if (me === null) {
+    return error === null ? (
+      <p aria-busy="true">{t('loading')}</p>
+    ) : (
+      <div className={accountStyles.stack}>
+        <p role="alert">{error}</p>
+        <button type="button" className={accountStyles.secondary} onClick={() => void load()}>
+          {t('retry')}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className={styles.status}>
       <p className={styles.lead}>{t('hello', { name: me.fullName })}</p>
@@ -53,9 +70,13 @@ export function AccountPanel() {
         </div>
       </dl>
       {me.emailVerified ? null : <p className={styles.notice}>{t('notVerified')}</p>}
+      {error === null ? null : <p role="alert">{error}</p>}
       <button type="button" className={styles.link} disabled={busy} onClick={logout}>
         {t('logout')}
       </button>
+      <ProfileSection profile={me} onSaved={setMe} onSignedOut={signedOut} />
+      <PasswordSection onSignedOut={signedOut} />
+      <AddressBook onSignedOut={signedOut} />
     </div>
   );
 }

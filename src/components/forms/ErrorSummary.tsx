@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import styles from './Form.module.css';
 
 export interface SummaryItem {
@@ -23,6 +23,7 @@ export function ErrorSummary({
   attempt: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   const firstId = items[0]?.id;
   useEffect(() => {
     if (attempt === 0) return;
@@ -36,9 +37,9 @@ export function ErrorSummary({
       className={styles.summary}
       tabIndex={-1}
       role="alert"
-      aria-labelledby="summary-title"
+      aria-labelledby={titleId}
     >
-      <h2 id="summary-title">{title}</h2>
+      <h2 id={titleId}>{title}</h2>
       {formMessage ? <p>{formMessage}</p> : null}
       {items.length > 0 ? (
         <ul>

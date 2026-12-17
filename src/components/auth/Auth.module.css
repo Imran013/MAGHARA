@@ -1,4 +1,5 @@
 .wrap {
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   width: 100%;
   max-width: var(--mg-container);
@@ -12,6 +13,7 @@
   display: none;
 }
 .main {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: var(--mg-space-5);
   width: 100%;
@@ -22,6 +24,7 @@
   font-size: var(--mg-text-2xl);
   line-height: var(--mg-leading-display);
   letter-spacing: var(--mg-tracking-display);
+  overflow-wrap: anywhere;
 }
 .lead {
   font-family: var(--mg-font-text);
@@ -39,6 +42,8 @@
   font-weight: var(--mg-weight-semibold);
 }
 .status {
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: var(--mg-space-4);
 }
@@ -61,6 +66,7 @@
   overflow-wrap: anywhere;
 }
 .link {
+  justify-self: start;
   min-height: var(--mg-target-min);
   align-self: start;
   padding: 0 1.5rem;
@@ -80,6 +86,8 @@
   .panel {
     display: block;
     min-height: 26rem;
+    /* A long page (account) must not stretch the shape with it. */
+    max-height: 40rem;
     background: var(--mg-bg-high);
     /* Cave pentagon (cave-geometry.md): gable over a rectangular wall. */
     clip-path: polygon(0 var(--mg-cave-mid), 50% 0, 100% var(--mg-cave-mid), 100% 100%, 0 100%);

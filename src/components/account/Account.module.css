@@ -1,0 +1,109 @@
+.section,
+.editor,
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mg-space-4);
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+.section {
+  border-top: var(--mg-line) solid var(--mg-border-strong);
+  padding-top: var(--mg-space-6);
+}
+.section > form,
+.section > div,
+.editor > form {
+  justify-self: stretch;
+}
+.section h2 {
+  font-size: var(--mg-text-xl);
+}
+.section h2:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--mg-text-muted);
+}
+.success:empty {
+  position: absolute;
+}
+.success,
+.failure {
+  font-weight: var(--mg-weight-semibold);
+}
+.failure {
+  color: var(--mg-error);
+}
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mg-space-4);
+  justify-self: stretch;
+}
+.list:empty {
+  display: none;
+}
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mg-space-3);
+  padding: var(--mg-space-4);
+  background: var(--mg-bg-raised);
+  border: var(--mg-line) solid var(--mg-border-strong);
+  border-radius: var(--mg-radius-sm);
+}
+.badge {
+  justify-self: start;
+  padding: var(--mg-space-1) var(--mg-space-2);
+  border: var(--mg-line) solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  font-size: var(--mg-text-sm);
+  font-weight: var(--mg-weight-semibold);
+}
+.address {
+  display: grid;
+  gap: var(--mg-space-1);
+  font-style: normal;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mg-space-3);
+}
+.secondary,
+.danger {
+  min-height: var(--mg-target-min);
+  max-width: 100%;
+  padding: 0 var(--mg-space-4);
+  background: transparent;
+  border: var(--mg-line) solid var(--mg-border-control);
+  border-radius: var(--mg-radius-sm);
+  font-weight: var(--mg-weight-semibold);
+}
+.danger {
+  border-color: var(--mg-error);
+  color: var(--mg-error);
+}
+.secondary:focus-visible,
+.danger:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 2px;
+}
+.secondary:disabled,
+.danger:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.select {
+  width: 100%;
+}
+.textarea {
+  width: 100%;
+  padding-block: var(--mg-space-2);
+  resize: vertical;
+  font: inherit;
+}

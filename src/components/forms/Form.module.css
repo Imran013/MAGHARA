@@ -18,9 +18,12 @@
 }
 .control {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--mg-space-2);
 }
 .input {
-  flex: 1;
+  /* At large text sizes the toggle wraps below instead of squeezing the field. */
+  flex: 1 1 8rem;
   min-width: 0;
   min-height: var(--mg-target-min);
   padding: 0 var(--mg-space-3);
@@ -45,7 +48,6 @@
   min-width: var(--mg-target-min);
   min-height: var(--mg-target-min);
   padding: 0 var(--mg-space-3);
-  margin-inline-start: var(--mg-space-2);
   background: transparent;
   border: var(--mg-line) solid var(--mg-border-control);
   border-radius: var(--mg-radius-sm);

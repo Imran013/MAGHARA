@@ -1634,7 +1634,8 @@
     "rateLimited": "Çox sayda cəhd edildi. Bir az sonra yenidən cəhd edin.",
     "rateLimitedMinutes": "Çox sayda cəhd edildi. {minutes} dəqiqədən sonra yenidən cəhd edin.",
     "serverError": "Xəta baş verdi. Bir az sonra yenidən cəhd edin.",
-    "networkError": "Bağlantı alınmadı. İnternetinizi yoxlayıb yenidən cəhd edin."
+    "networkError": "Bağlantı alınmadı. İnternetinizi yoxlayıb yenidən cəhd edin.",
+    "wrongPassword": "Cari şifrə yanlışdır."
   },
   "auth": {
     "meta": {
@@ -1693,7 +1694,62 @@
       "hello": "Salam, {name}.",
       "email": "E-poçt",
       "notVerified": "E-poçt ünvanınız hələ təsdiqlənməyib. Təsdiq linkini poçtunuzda tapın.",
-      "logout": "Çıxış"
+      "logout": "Çıxış",
+      "loading": "Hesab yüklənir…",
+      "retry": "Yenidən cəhd et",
+      "profile": {
+        "title": "Profil",
+        "fullName": "Ad və soyad",
+        "phone": "Telefon (könüllü)",
+        "phoneHint": "Beynəlxalq formatda, məsələn +994501234567.",
+        "language": "Üstünlük verilən dil",
+        "marketing": "Yeniliklər və təkliflər barədə e-poçt almaq istəyirəm (könüllü).",
+        "submit": "Profili yadda saxla",
+        "saved": "Profiliniz yadda saxlanıldı."
+      },
+      "password": {
+        "title": "Şifrə",
+        "current": "Cari şifrə",
+        "new": "Yeni şifrə",
+        "hint": "Ən azı {min} simvol. Uzun ifadə yaxşı seçimdir.",
+        "submit": "Şifrəni dəyiş",
+        "saved": "Şifrəniz dəyişdirildi. Digər cihazlarda hesabdan çıxış edildi."
+      },
+      "addresses": {
+        "title": "Ünvanlar",
+        "loading": "Ünvanlar yüklənir…",
+        "retry": "Ünvanları yenidən yüklə",
+        "empty": "Hələ yadda saxlanmış ünvanınız yoxdur.",
+        "add": "Ünvan əlavə et",
+        "addTitle": "Yeni ünvan",
+        "editTitle": "Ünvanı redaktə et",
+        "edit": "Redaktə et",
+        "delete": "Sil",
+        "setDefault": "Əsas et",
+        "default": "Əsas ünvan",
+        "confirmDelete": "Bu ünvan silinsin?",
+        "confirm": "Bəli, sil",
+        "cancel": "Ləğv et",
+        "save": "Ünvanı yadda saxla",
+        "makeDefault": "Əsas ünvan kimi istifadə et",
+        "saved": "Ünvan yadda saxlanıldı.",
+        "deleted": "Ünvan silindi.",
+        "defaultSet": "Əsas ünvan dəyişdirildi.",
+        "gone": "Bu ünvan artıq mövcud deyil. Siyahı yeniləndi.",
+        "limit": "Ən çoxu {max} ünvan saxlamaq olar. Yenisini əlavə etmək üçün birini silin.",
+        "phoneHint": "Beynəlxalq formatda, məsələn +994501234567.",
+        "fields": {
+          "label": "Ünvanın adı (könüllü)",
+          "recipientName": "Alıcının adı",
+          "phone": "Telefon",
+          "city": "Şəhər",
+          "district": "Rayon (könüllü)",
+          "streetLine": "Küçə və ev",
+          "building": "Korpus (könüllü)",
+          "apartment": "Mənzil (könüllü)",
+          "notes": "Çatdırılma qeydi (könüllü)"
+        }
+      }
     }
   },
   "listing": {
