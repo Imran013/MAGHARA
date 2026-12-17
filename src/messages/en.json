@@ -426,7 +426,8 @@
         "discovery": "Gift finder questions and steps",
         "delivery": "Zones, rates and pickup points",
         "payments": "Payment statuses and refunds",
-        "orders": "Orders, status changes, notes and cancellations"
+        "orders": "Orders, status changes, notes and cancellations",
+        "customers": "Profiles, order history, disabling, erasure requests and export"
       }
     },
     "stepUp": {
@@ -1493,6 +1494,84 @@
       }
     },
     "navOrders": "Orders",
+    "navCustomers": "Customers",
+    "customers": {
+      "title": "Customers",
+      "tableLabel": "Customers",
+      "back": "All customers",
+      "all": "All",
+      "empty": "No customers yet.",
+      "emptyFilter": "No customers match the filters.",
+      "anonymisedName": "Anonymised customer",
+      "none": "Not given",
+      "never": "Never",
+      "yes": "Yes",
+      "no": "No",
+      "filterSearch": "Search (name, email or phone)",
+      "filterStatus": "Status",
+      "searchShort": "Enter at least 2 characters to search.",
+      "colName": "Name",
+      "colEmail": "Email",
+      "colPhone": "Phone",
+      "colStatus": "Status",
+      "colCreated": "Registered",
+      "colLastLogin": "Last sign-in",
+      "status": {
+        "active": "Active",
+        "disabled": "Disabled",
+        "anonymised": "Anonymised"
+      },
+      "loadMore": "Load more",
+      "loadingMore": "Loading…",
+      "sending": "Sending…",
+      "notFoundTitle": "Customer not found",
+      "notFound": "There is no such customer.",
+      "profile": "Profile",
+      "emailVerified": "Email verified",
+      "marketingConsent": "Marketing consent",
+      "locale": "Language",
+      "termsAccepted": "Terms accepted",
+      "anonymisedAt": "Anonymised on",
+      "anonymisedNotice": "This customer is anonymised. Personal data has been removed and cannot be restored.",
+      "disabledNotice": "This account is disabled. The customer cannot sign in.",
+      "ordersTitle": "Orders ({count})",
+      "ordersLabel": "Customer orders",
+      "noOrders": "No orders.",
+      "ordersTruncated": "Showing the newest {shown} orders.",
+      "action": {
+        "disable": {
+          "title": "Disable account",
+          "submit": "Disable account",
+          "body": "The customer is signed out everywhere and cannot sign in until the account is restored."
+        },
+        "erasure": {
+          "title": "Record erasure request",
+          "submit": "Record request",
+          "body": "Records that the customer asked for analytics erasure outside the site. Nothing is deleted by this step."
+        }
+      },
+      "reasonOptionalLabel": "Reason (optional)",
+      "erasureNoteLabel": "Where and how the request was received",
+      "done": {
+        "disable": "Account disabled.",
+        "erasure": "Erasure request recorded."
+      },
+      "errors": {
+        "required": "This field is required.",
+        "short": "Write at least {min} characters.",
+        "long": "Write at most {max} characters.",
+        "state": "The customer state does not allow this action. Data was reloaded.",
+        "gone": "The customer no longer exists.",
+        "invalid": "The data was rejected. Check the text."
+      },
+      "exportTitle": "Export",
+      "exportHint": "Downloads all customers that are not anonymised. A verification code may be required.",
+      "exportFormat": "Format",
+      "exportAction": "Download export",
+      "exporting": "Preparing…",
+      "exportStepUp": "Verification is required to export. Try again.",
+      "exportDone": "Export downloaded."
+    },
     "navPayments": "Payments",
     "payments": {
       "title": "Payments",

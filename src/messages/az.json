@@ -426,7 +426,8 @@
         "discovery": "Hədiyyə seçimi sualları və addımları",
         "delivery": "Zonalar, tariflər və təhvil məntəqələri",
         "payments": "Ödəniş statusları və pulun qaytarılması",
-        "orders": "Sifarişlər, status dəyişikliyi, qeydlər və ləğvlər"
+        "orders": "Sifarişlər, status dəyişikliyi, qeydlər və ləğvlər",
+        "customers": "Profillər, sifariş tarixçəsi, deaktiv etmə, silmə sorğuları və ixrac"
       }
     },
     "stepUp": {
@@ -1493,6 +1494,84 @@
       }
     },
     "navOrders": "Sifarişlər",
+    "navCustomers": "Müştərilər",
+    "customers": {
+      "title": "Müştərilər",
+      "tableLabel": "Müştərilər",
+      "back": "Bütün müştərilər",
+      "all": "Hamısı",
+      "empty": "Hələ müştəri yoxdur.",
+      "emptyFilter": "Filtrə uyğun müştəri yoxdur.",
+      "anonymisedName": "Anonimləşdirilmiş müştəri",
+      "none": "Göstərilməyib",
+      "never": "Heç vaxt",
+      "yes": "Bəli",
+      "no": "Xeyr",
+      "filterSearch": "Axtarış (ad, e-poçt və ya telefon)",
+      "filterStatus": "Status",
+      "searchShort": "Axtarış üçün ən azı 2 simvol yazın.",
+      "colName": "Ad",
+      "colEmail": "E-poçt",
+      "colPhone": "Telefon",
+      "colStatus": "Status",
+      "colCreated": "Qeydiyyat",
+      "colLastLogin": "Son giriş",
+      "status": {
+        "active": "Aktiv",
+        "disabled": "Deaktiv",
+        "anonymised": "Anonimləşdirilib"
+      },
+      "loadMore": "Daha çox yüklə",
+      "loadingMore": "Yüklənir…",
+      "sending": "Göndərilir…",
+      "notFoundTitle": "Müştəri tapılmadı",
+      "notFound": "Belə müştəri yoxdur.",
+      "profile": "Profil",
+      "emailVerified": "E-poçt təsdiqlənib",
+      "marketingConsent": "Marketinq razılığı",
+      "locale": "Dil",
+      "termsAccepted": "Şərtlər qəbul edilib",
+      "anonymisedAt": "Anonimləşdirilmə tarixi",
+      "anonymisedNotice": "Bu müştəri anonimləşdirilib. Şəxsi məlumatlar silinib və bərpa edilə bilməz.",
+      "disabledNotice": "Bu hesab deaktivdir. Müştəri daxil ola bilmir.",
+      "ordersTitle": "Sifarişlər ({count})",
+      "ordersLabel": "Müştərinin sifarişləri",
+      "noOrders": "Sifariş yoxdur.",
+      "ordersTruncated": "Ən yeni {shown} sifariş göstərilir.",
+      "action": {
+        "disable": {
+          "title": "Hesabı deaktiv et",
+          "submit": "Hesabı deaktiv et",
+          "body": "Müştəri bütün cihazlardan çıxarılır və hesab bərpa olunana qədər daxil ola bilməz."
+        },
+        "erasure": {
+          "title": "Silmə sorğusunu qeyd et",
+          "submit": "Sorğunu qeyd et",
+          "body": "Müştərinin sayt xaricində analitika məlumatlarının silinməsini istədiyini qeyd edir. Bu addım heç nəyi silmir."
+        }
+      },
+      "reasonOptionalLabel": "Səbəb (istəyə bağlı)",
+      "erasureNoteLabel": "Sorğu harada və necə qəbul edilib",
+      "done": {
+        "disable": "Hesab deaktiv edildi.",
+        "erasure": "Silmə sorğusu qeyd edildi."
+      },
+      "errors": {
+        "required": "Bu xana məcburidir.",
+        "short": "Ən azı {min} simvol yazın.",
+        "long": "Ən çox {max} simvol yaza bilərsiniz.",
+        "state": "Müştərinin vəziyyəti bu əməliyyata icazə vermir. Məlumat yeniləndi.",
+        "gone": "Müştəri artıq yoxdur.",
+        "invalid": "Məlumat qəbul edilmədi. Mətni yoxlayın."
+      },
+      "exportTitle": "İxrac",
+      "exportHint": "Anonimləşdirilməmiş bütün müştəriləri endirir. Təsdiq kodu tələb oluna bilər.",
+      "exportFormat": "Format",
+      "exportAction": "İxracı endir",
+      "exporting": "Hazırlanır…",
+      "exportStepUp": "İxrac üçün təsdiq tələb olunur. Yenidən cəhd edin.",
+      "exportDone": "İxrac endirildi."
+    },
     "navPayments": "Ödənişlər",
     "payments": {
       "title": "Ödənişlər",

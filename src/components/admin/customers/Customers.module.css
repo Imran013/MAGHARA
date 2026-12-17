@@ -1,0 +1,58 @@
+.filters > .actions {
+  flex: 1 1 100%;
+}
+.span {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.list thead th {
+  white-space: normal;
+}
+.panel {
+  display: grid;
+  gap: var(--mg-space-4);
+  min-width: 0;
+  padding: var(--mg-space-4);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-sm);
+}
+.panel h2 {
+  margin: 0;
+  font-size: var(--mg-text-md);
+  overflow-wrap: anywhere;
+}
+.panel p {
+  margin: 0;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--mg-space-3) var(--mg-space-4);
+  margin: 0;
+}
+.facts div {
+  min-width: 0;
+}
+.facts dt {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.muted {
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
+.exportBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mg-space-3);
+}
+.charCount {
+  justify-self: end;
+  color: var(--mg-text-muted);
+  font-size: var(--mg-text-sm);
+}
