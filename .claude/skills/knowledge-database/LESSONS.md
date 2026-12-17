@@ -104,3 +104,17 @@ Entries are appended in ascending ID order. Obsolete entries are marked `Status:
 - Regression test: `tests/integration/db/identity.test.ts` (staff_roles guard, SQLSTATE 55000); `test:pg` passed
 - Files: `src/db/migrations/0003_identity_create_tables_triggers_seed.sql`, `tests/integration/db/identity.test.ts`
 - Verified by: security-engineer (MG-049 verified, F2)
+
+### LES-048 — A CHECK made of OR-ed predicates passes when a column is NULL; wrap each predicate in coalesce
+- Date: 2026-12-17
+- Task: MG-206
+- Component: promotions schema CHECK constraint (`src/db/**`)
+- Stage: migration
+- Bug: A CHECK built from OR-ed predicates on a nullable column accepted rows that the rule should have rejected.
+- Root cause: A SQL CHECK passes unless its expression is false. A predicate on NULL yields NULL, so an OR of such predicates is NULL and the check passes.
+- Incorrect approach: Writing the constraint as a plain OR of comparisons on a nullable column.
+- Verified solution: Wrap each predicate in `coalesce(..., false)` so that NULL evaluates to false.
+- Prevention: Every CHECK over a nullable column must evaluate to a definite true or false. Wrap predicates in `coalesce(..., false)` and add a test that inserts a NULL row and expects rejection.
+- Regression test: `tests/integration/db/promotions.test.ts`
+- Files: `tests/integration/db/promotions.test.ts`, promotions migration under `src/db/migrations/**`
+- Verified by: team-lead (MG-217 dispatch; author-caught, not an independent check)

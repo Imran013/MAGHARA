@@ -104,3 +104,36 @@ Full entry: `knowledge-security/LESSONS.md`. Tags: [security, backend]. On email
 
 ### LES-047 (pointer) — A credential change and a login must serialize on the account row; a rehash writes only if the stored hash is unchanged
 Full entry: `knowledge-security/LESSONS.md`. Tags: [security, backend]. Login re-reads the account row `FOR NO KEY UPDATE` and issues no session if the stored hash changed; the rehash writes only in that branch.
+
+### LES-049 (pointer) — A client must call the HTTP method the route exports; a mismatch returns 405
+Full entry: `knowledge-shared/LESSONS.md`. Tags: [backend, frontend]. Check each client method against the route's exported handlers; POST to a PUT-only route returns 405.
+
+### LES-050 — A client must not derive a total that depends on a server-side, fee-dependent rule; the quote endpoint returns final figures
+- Date: 2026-12-17
+- Task: MG-214
+- Component: checkout quote endpoint (`src/server/checkout/**`, `src/app/api/v1/checkout/**`)
+- Stage: design
+- Bug: Checkout could not show a correct total for options whose price depended on a server-side, fee-dependent promotion rule.
+- Root cause: The rule exists only on the server. The client does not have the inputs needed to compute the total.
+- Incorrect approach: Recomputing the total in the client from the cart and the displayed rules.
+- Verified solution: The quote endpoint returns final per-option figures. The placement path stays the source of truth.
+- Prevention: When a total depends on rules that only the server can evaluate, expose a quote endpoint that returns final figures per option. The client displays them and never recomputes. Placement recomputes server-side.
+- Regression test: `tests/integration/checkout/quote-promotions.test.ts`
+- Files: `tests/integration/checkout/quote-promotions.test.ts`, checkout quote route under `src/app/api/v1/checkout/**`
+- Verified by: team-lead (MG-214; verifier not recorded in the task)
+- Pointers: `knowledge-frontend/LESSONS.md`
+
+### LES-051 — A discount's unit (per unit or per line) must be defined once; shown price, cart line and order line must match at quantity above 1
+- Date: 2026-12-17
+- Task: MG-216
+- Component: promotion pricing across storefront price, cart and order lines (`src/server/promotions/**`, `src/server/cart/**`, `src/server/checkout/**`)
+- Stage: design
+- Bug: At quantity above 1, the shown price, the cart line and the order line disagreed for a fixed discount.
+- Root cause: The unit of the fixed discount (per unit or per line) was not defined in one place.
+- Incorrect approach: Each surface applied the discount with its own unit.
+- Verified solution: The unit is defined once in the shared pricing path and reused by the shown price, cart line and order line.
+- Prevention: Define a discount's unit once in the shared pricing path. Test the shown, cart and order amounts at quantity above 1 and assert they are equal.
+- Regression test: `tests/integration/promotions/price-consistency.test.ts`
+- Files: `tests/integration/promotions/price-consistency.test.ts`, `src/server/promotions/**`, `src/server/cart/**`
+- Verified by: qa-engineer (MG-216, QA MEDIUM)
+- Pointers: `knowledge-frontend/LESSONS.md`

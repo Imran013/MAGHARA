@@ -106,3 +106,32 @@ Full entry: `knowledge-backend/LESSONS.md`. Tags: [backend, database]. Treat SQL
 - Files: `src/components/admin/catalog/products-api.ts`
 - Verified by: team-lead (MG-130 follow-up; e2e evidence supplied for MG-134, not an independent QA report)
 - Pointers: `knowledge-frontend/LESSONS.md`, `knowledge-backend/LESSONS.md`
+
+### LES-049 — A client must call the HTTP method the route exports; a mismatch returns 405
+- Date: 2026-12-17
+- Task: MG-211
+- Component: admin promotions targets save (client helper and its route, `src/app/api/v1/admin/promotions/**`)
+- Stage: integration
+- Bug: Saving promotion targets failed with 405 and a generic error message.
+- Root cause: The client sent POST, but the route module exported only PUT.
+- Incorrect approach: Unit tests mocked fetch and never compared the client method with the route's exports.
+- Verified solution: The client method was aligned with the exported PUT handler.
+- Prevention: Check every client request method against the handler names the route exports. Add an e2e test that saves, reloads and asserts the value persisted. Related: LES-032 (request shape, not method).
+- Regression test: `tests/e2e/admin-promotions.spec.ts` (targets test)
+- Files: `src/app/api/v1/admin/promotions/[id]/targets/route.ts`, the admin promotions targets client
+- Verified by: qa-engineer (MG-211, QA HIGH)
+- Pointers: `knowledge-frontend/LESSONS.md`, `knowledge-backend/LESSONS.md`
+
+### LES-052 — Run the full test suite before reporting; every new server module needs the server-only import
+- Date: 2026-12-17
+- Task: MG-207..209
+- Component: agent test workflow; repo-wide server-only import invariant
+- Stage: testing
+- Bug: A repo-wide invariant test (server-only import rule) failed in 7 files after the agents had reported green on their targeted suites.
+- Root cause: Agents ran only the suites for the files they changed, so the repo-wide invariant was not run.
+- Incorrect approach: Reporting completion on targeted suites alone.
+- Verified solution: The full suite was run and the 7 files were fixed in the same commit.
+- Prevention: Before reporting any change, run the full test suite, not only the tests for changed files. Every new server module starts with the `server-only` import.
+- Regression test: the repo-wide server-only invariant test
+- Files: the 7 server modules named by the invariant test
+- Verified by: team-lead (MG-207..209 finding, supplied by the Team Lead; not an independent QA report)

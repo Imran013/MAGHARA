@@ -197,3 +197,12 @@ Full entry: `knowledge-security/LESSONS.md`. Tags: [security, frontend]. Client 
 - Regression test: not recorded in the MG-187 log (QA PASS on the verified_fix); add a two-instance test before relying on it.
 - Files: MG-187 changed storefront error summary component
 - Verified by: qa-engineer (MG-187 verified_fix, 2026-12-17)
+
+### LES-049 (pointer) — A client must call the HTTP method the route exports; a mismatch returns 405
+Full entry: `knowledge-shared/LESSONS.md`. Tags: [frontend, backend]. Align each client request method with the route's exported handler; a POST to a PUT-only route returns 405.
+
+### LES-050 (pointer) — A client must not derive a total that depends on a server-side, fee-dependent rule
+Full entry: `knowledge-backend/LESSONS.md`. Tags: [frontend, backend]. Display the final per-option figures from the quote endpoint; never recompute a total that depends on server-only rules.
+
+### LES-051 (pointer) — A discount's unit must be defined once; shown, cart and order amounts must match at quantity above 1
+Full entry: `knowledge-backend/LESSONS.md`. Tags: [frontend, backend]. Take the discount unit from the shared pricing path, not from each UI surface.
