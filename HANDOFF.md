@@ -1,18 +1,18 @@
 # MAĞARA — Session Handoff (compact current state)
 
 > Read first. History: `docs/archive/`, `git log`. Task files (`.claude/team/tasks/`) and ADRs (`docs/architecture/adr/`, summaries in `.claude/skills/maghara-project-context/DECISIONS.md`) are authoritative; do not duplicate them here.
-> Updated 2026-12-16 (M6 done).
+> Updated 2026-12-17 (M7 in progress).
 
 ## 1. Product and stack
 Azerbaijani-language e-commerce site for men's gifts (brief: `docs/product/owner-brief.md`). Next.js 16 + TypeScript 6 + PostgreSQL 18 + Drizzle (PGlite in dev/tests), own sessions/staff TOTP/RBAC, Vitest + Playwright + axe. Architecture: `docs/architecture/overview.md`; milestones: `docs/product/backlog.md`.
 
-## 2. Current state: M6 done
-M1, M2, M4, M5, M6 and guided discovery (S3.5-S3.6) done and pushed. History and older open items (M4, M5, discovery, UI follow-ups): `docs/archive/handoff-2026-12-16-m6.md`.
+## 2. Current state: M7 in progress
+M1, M2, M4, M5, M6 done; M7 customer APIs done (below); and guided discovery (S3.5-S3.6) done and pushed. History and older open items (M4, M5, discovery, UI follow-ups): `docs/archive/handoff-2026-12-16-m6.md`.
 
 ## 3. Next steps (exact)
 **M6 done** (MG-176..178, 183..185): sandbox payments, webhooks, reconcile, storefront status/retry, admin `/admin/odenisler` (list, reconcile, refund, re-ask, resolve). Verified incl. PostgreSQL. **Next: M7 accounts and order operations**; M3 (search as RAG) last.
 
-M7 done so far: MG-186 (profile, password, addresses API), MG-187 (account screens), MG-188 (order history, detail, guest lookup API), MG-190 (account deletion API, S7.3). Remaining M7: S7.2 screens (history, tracking, guest lookup form), S7.3 delete-account UI, S7.1 email change, S7.4 admin orders, S7.5 delivery status and customer timeline, S7.6 admin customers, S7.7 emails. Open LOW from MG-190: free-text `order_status_events.reason` is append-only (trigger) so deletion cannot scrub it (needs a DBA migration if wanted); analytics erase seam in `deletion.ts` waits for ADR-021 tables (M10); guest orders with the same email stay by design. Lesson drafts MG-186, 187, 188, 190 classified `new`/queued.
+M7 done so far: MG-186 (profile, password, addresses API), MG-187 (account screens), MG-188 (order history, detail, guest lookup API), MG-190 (account deletion API, S7.3). Remaining M7: S7.2 screens (history, tracking, guest lookup form), S7.3 delete-account UI, S7.1 email change, S7.4 admin orders, S7.5 delivery status and customer timeline, S7.6 admin customers, S7.7 emails. Open LOW from MG-190: free-text `order_status_events.reason` is append-only (trigger) so deletion cannot scrub it (needs a DBA migration if wanted); analytics erase seam in `deletion.ts` waits for ADR-021 tables (M10); guest orders with the same email stay by design. Lesson drafts MG-186, 187, 188, 190 classified `new`/queued (batch-curate with skills-engineer at >= 5 or at M7 close). **Next (exact): MG-191 frontend, S7.2 screens (order history, detail with timeline, guest lookup form, delete-account button) on the MG-187 account shell; verifier qa-engineer. Then MG-192 backend admin orders (S7.4) in parallel with it, security-engineer verifier.** Task-file tips: `owned_paths` translations are `src/messages/**`; a resumed subagent may lose its task binding, so redispatch fresh with `Task: MG-NNN`.
 
 Before a live provider: it must honour idempotency keys indefinitely (else query before re-ask); another staff member's identical refund can drop a lost-response key (LOW); capture >5 min after its refund event leaves it `error`; no `initiated_at` index for the admin list; production cannot start without a real provider (Q-03).
 
