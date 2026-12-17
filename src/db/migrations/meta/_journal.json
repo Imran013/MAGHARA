@@ -169,6 +169,13 @@
       "when": 1797494718132,
       "tag": "0023_platform_create_email_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797496207701,
+      "tag": "0024_promotions_create_tables",
+      "breakpoints": true
     }
   ]
 }

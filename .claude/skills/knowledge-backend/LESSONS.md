@@ -101,3 +101,6 @@ Full entry: `knowledge-shared/LESSONS.md`. Tags: [backend, frontend]. A JSON-onl
 
 ### LES-046 (pointer) — An identity change must void every pending token that restores access through the old identity
 Full entry: `knowledge-security/LESSONS.md`. Tags: [security, backend]. On email change, confirm must also void pending password_reset, email_verify and email_change tokens in the same transaction.
+
+### LES-047 (pointer) — A credential change and a login must serialize on the account row; a rehash writes only if the stored hash is unchanged
+Full entry: `knowledge-security/LESSONS.md`. Tags: [security, backend]. Login re-reads the account row `FOR NO KEY UPDATE` and issues no session if the stored hash changed; the rehash writes only in that branch.

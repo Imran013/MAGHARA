@@ -21,6 +21,7 @@ import { customers, staffUsers } from './identity';
 import { moneyMinor } from './money';
 import { packagingOptions } from './packaging';
 import { locales } from './platform';
+import { coupons, promotions } from './promotions';
 import { bytea, tstz } from './types';
 
 const id = () =>
@@ -66,9 +67,9 @@ export const orders = pgTable(
     taxMinor: moneyMinor('tax_minor').notNull(),
     totalMinor: moneyMinor('total_minor').notNull(),
     currency: char({ length: 3 }).notNull().default('AZN'),
-    // FKs to promotions/coupons are added in M8; the name/code snapshots stay regardless.
-    promotionId: uuid('promotion_id'),
-    couponId: uuid('coupon_id'),
+    // Lazy references (promotions.ts imports orders); the name/code snapshots stay regardless.
+    promotionId: uuid('promotion_id').references(() => promotions.id, { onDelete: 'restrict' }),
+    couponId: uuid('coupon_id').references(() => coupons.id, { onDelete: 'restrict' }),
     promotionName: text('promotion_name'),
     couponCode: text('coupon_code'),
     isTest: boolean('is_test').notNull(),

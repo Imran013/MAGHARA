@@ -15,6 +15,7 @@ import { productVariants } from './catalog';
 import { customers } from './identity';
 import { orders } from './orders';
 import { packagingOptions } from './packaging';
+import { coupons } from './promotions';
 import { bytea, tstz } from './types';
 
 const id = () =>
@@ -30,8 +31,8 @@ export const carts = pgTable(
     customerId: uuid('customer_id'),
     guestTokenHash: bytea('guest_token_hash'),
     status: text().notNull().default('active'),
-    // FK to coupons is added in M8.
-    couponId: uuid('coupon_id'),
+    // Lazy reference (promotions.ts imports orders, which imports cart).
+    couponId: uuid('coupon_id').references(() => coupons.id, { onDelete: 'restrict' }),
     expiresAt: tstz('expires_at').notNull(),
     convertedOrderId: uuid('converted_order_id'),
     version: integer().notNull().default(1),

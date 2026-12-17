@@ -2,7 +2,7 @@
 
 Single source of truth for lesson IDs across all `knowledge-*` skills. Maintained by the Skills Engineer per `maghara-lessons-protocol`.
 
-**Next ID: LES-047**
+**Next ID: LES-048**
 
 Procedure when adding a lesson: take the Next ID, append the full record to the routed `LESSONS.md` (plus pointers for cross-cutting lessons), add a row below, then increment Next ID. Never reuse or renumber IDs. `Applies to` lists the path globs where the mistake can recur (empty for pure process lessons); `Level` is `critical` or empty. The dispatch hook uses both.
 
@@ -54,3 +54,4 @@ Procedure when adding a lesson: take the Next ID, append the full record to the 
 | LES-044 | A pending money operation's retry key must live server-side with a re-ask action | backend | MG-185 | knowledge-backend/LESSONS.md | 2026-12-16 | active | src/server/payments/**, tests/integration/payments/** |  |
 | LES-045 | A fixed element id in a shared component duplicates when several instances render on one page | frontend, qa | MG-187 | knowledge-frontend/LESSONS.md | 2026-12-17 | active | src/components/**, src/app/** |  |
 | LES-046 | An identity change must void every pending token that restores access through the old identity | security, backend | MG-196 | knowledge-security/LESSONS.md (pointer: knowledge-backend) | 2026-12-17 | active | src/server/customer/**, src/app/api/v1/auth/email-change/** |  |
+| LES-047 | A credential change and a login must serialize on the account row; a rehash writes only if the stored hash is unchanged | security, backend | MG-186 | knowledge-security/LESSONS.md (pointer: knowledge-backend) | 2026-12-17 | active | src/server/customer/**, tests/integration/customer/** | critical |

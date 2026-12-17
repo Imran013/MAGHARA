@@ -503,6 +503,7 @@ describe('upgrade of an already migrated database', () => {
         '0021',
         '0022',
         '0023',
+        '0024',
       ]);
       expect((await runMigrations(db, { dir })).applied).toEqual([]);
       const [kept] = await sqlRows(db, 'SELECT count(*)::int AS n FROM inventory_movements');

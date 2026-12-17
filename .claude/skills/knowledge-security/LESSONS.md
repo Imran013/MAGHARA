@@ -197,3 +197,18 @@ Full entries: `knowledge-frontend/LESSONS.md`. Credential forms need `method="po
 - Regression test: reset requested, email changed, old reset token returns 422 (MG-196 regression test, fails without the fix)
 - Files: `src/server/customer/**`, `src/app/api/v1/auth/email-change/**`, `tests/integration/customer/**`
 - Verified by: security-engineer (MG-196 changes_requested then exact-fix follow-up verified by team-lead, 2026-12-17)
+
+### LES-047 — A credential change and a login must serialize on the account row; a rehash writes only if the stored hash is unchanged
+- Tags: [security, backend]
+- Date: 2026-12-17
+- Task: MG-186
+- Component: customer password login (login transaction and hash-upgrade rehash, `src/server/customer/service.ts`)
+- Stage: implementation
+- Bug: A login with the old password, overlapping a password change or reset, kept a live session. Its hash-upgrade rehash could restore the old password.
+- Root cause: The password was verified before the transaction. The session and the rehash were then written without rechecking the credential, so a change that committed in between was overwritten by a rehash computed from the stale hash.
+- Incorrect approach: Trusting the result of the verification made before the transaction opened.
+- Verified solution: Inside the login transaction, re-read the account row `FOR NO KEY UPDATE`. Issue no session unless the account is still active and its stored hash equals the hash that was verified. Write the rehash only in that same branch.
+- Prevention: Any write that creates a session or changes a credential (login, rehash, password change, reset confirm) must lock the account row or compare-and-set a credential version in the same transaction. A rehash may write only if the stored hash is still the one it was computed from.
+- Regression test: `tests/integration/customer/login-race.test.ts` ("never writes the old password back through the rehash upgrade")
+- Files: `src/server/customer/service.ts`, `tests/integration/customer/login-race.test.ts`
+- Verified by: security-engineer (MG-186 HIGH finding; MG-186 status verified with verified_by security-engineer). Regression command not rerun for this record.
