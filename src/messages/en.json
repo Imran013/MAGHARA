@@ -1749,6 +1749,17 @@
           "apartment": "Apartment (optional)",
           "notes": "Delivery notes (optional)"
         }
+      },
+      "deletion": {
+        "title": "Delete account",
+        "warning": "This cannot be undone. Your saved addresses and personal details are erased. Past orders are kept without your contact details.",
+        "start": "Delete my account",
+        "password": "Confirm with your password",
+        "confirm": "Delete account permanently",
+        "cancel": "Keep my account",
+        "doneTitle": "Your account has been deleted",
+        "doneBody": "You are signed out and your personal details are erased. A confirmation was sent to your email.",
+        "home": "Back to the home page"
       }
     }
   },
@@ -2205,6 +2216,114 @@
         "cancel": "Cancel",
         "timeout": "Time out"
       }
+    }
+  },
+  "orders": {
+    "meta": {
+      "detail": "Order {orderNumber}",
+      "lookup": "Find your order",
+      "deleted": "Account deleted"
+    },
+    "history": {
+      "title": "Orders",
+      "loading": "Loading orders…",
+      "empty": "You have not placed any orders yet.",
+      "retry": "Reload orders",
+      "more": "Show more orders",
+      "loadingMore": "Loading…",
+      "moreFailed": "Could not load more orders.",
+      "view": "View order {orderNumber}",
+      "placed": "Placed on {date}",
+      "total": "Total"
+    },
+    "detail": {
+      "loading": "Loading the order…",
+      "retry": "Try again",
+      "notFound": "We could not find this order.",
+      "notFoundHelp": "It may belong to another account. You can look an order up with its number and contact details.",
+      "back": "Back to my account",
+      "lookupLink": "Find an order",
+      "placed": "Placed on {date}",
+      "statusHeading": "Status",
+      "order": "Order",
+      "payment": "Payment",
+      "delivery": "Delivery",
+      "timeline": "Progress",
+      "timelineEmpty": "No updates yet.",
+      "items": "Items",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "lineTotal": "Line total",
+      "gift": "Gift box",
+      "custom": "Custom box",
+      "contents": "Contents",
+      "giftMessage": "Gift message",
+      "totals": "Totals",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "deliveryFee": "Delivery",
+      "tax": "Tax included",
+      "total": "Total",
+      "deliveryHeading": "Delivery details",
+      "courier": "Courier",
+      "pickup": "Pickup",
+      "contact": "Contact",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "masked": "This is a limited view. Some contact and address details are hidden. Sign in to see the full order.",
+      "anonymised": "Removed"
+    },
+    "kind": {
+      "order": "Order",
+      "payment": "Payment",
+      "delivery": "Delivery"
+    },
+    "status": {
+      "pending_payment": "Awaiting payment",
+      "confirmed": "Confirmed",
+      "processing": "Being prepared",
+      "completed": "Completed",
+      "expired": "Expired",
+      "cancelled": "Cancelled"
+    },
+    "paymentStatus": {
+      "initiated": "Started",
+      "pending": "Pending",
+      "paid": "Paid",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "partially_refunded": "Partly refunded",
+      "refunded": "Refunded",
+      "failed_verification": "Under review"
+    },
+    "deliveryStatus": {
+      "not_started": "Not started",
+      "preparing": "Preparing",
+      "out_for_delivery": "Out for delivery",
+      "delivered": "Delivered",
+      "failed_attempt": "Delivery attempt failed",
+      "returned": "Returned",
+      "ready_for_pickup": "Ready for pickup"
+    },
+    "unknownStatus": "Updated",
+    "lookup": {
+      "intro": "Placed an order without an account? Enter the order number and the email or phone you gave at checkout.",
+      "orderNumber": "Order number",
+      "orderNumberHint": "For example MG-2026-000123.",
+      "contactType": "Contact used at checkout",
+      "byEmail": "Email",
+      "byPhone": "Phone",
+      "email": "Email",
+      "phone": "Phone",
+      "phoneHint": "In international format, for example +994501234567.",
+      "submit": "Find order",
+      "notFound": "No order matches these details. Check them and try again.",
+      "orderNumberInvalid": "Enter the order number as in your confirmation, for example MG-2026-000123.",
+      "again": "Look up another order",
+      "accountLink": "Have an account? Sign in"
     }
   }
 }

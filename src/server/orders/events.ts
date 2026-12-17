@@ -21,6 +21,7 @@ export async function recordStatusEvent(
     to: string;
     actor: StatusActor;
     at: Date;
+    reason?: string | undefined;
   },
 ): Promise<void> {
   await tx.insert(orderStatusEvents).values({
@@ -30,6 +31,7 @@ export async function recordStatusEvent(
     toStatus: event.to,
     actorType: event.actor.type,
     actorId: event.actor.id ?? null,
+    reason: event.reason ?? null,
     at: event.at,
   });
 }
@@ -41,6 +43,7 @@ export async function transitionOrder(
   to: OrderStatus,
   actor: StatusActor,
   now: Date,
+  reason?: string,
 ): Promise<void> {
   const facts =
     order.paymentStatus === undefined
@@ -65,5 +68,6 @@ export async function transitionOrder(
     to,
     actor,
     at: now,
+    reason,
   });
 }

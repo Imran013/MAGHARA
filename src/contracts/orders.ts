@@ -77,6 +77,46 @@ export const shipmentTransitionBody = z.strictObject({
 });
 export type ShipmentTransitionBody = z.output<typeof shipmentTransitionBody>;
 
+/** Staff orders list (S7.4). `customer` matches contact name, email or phone; `orderNumber` is a prefix. */
+const adminLimit = z
+  .string()
+  .regex(/^\d{1,3}$/)
+  .transform(Number)
+  .pipe(z.int().min(1).max(200))
+  .optional();
+const isoDay = z.iso.date();
+export const adminOrderListQuery = z
+  .strictObject({
+    limit: adminLimit,
+    cursor: z.string().min(1).max(512).optional(),
+    status: z.enum(ORDER_STATUSES).optional(),
+    payment: z.enum(PAYMENT_STATUSES).optional(),
+    delivery: z.enum(DELIVERY_PROGRESS_STATUSES).optional(),
+    from: isoDay.optional(),
+    to: isoDay.optional(),
+    orderNumber: z.string().trim().min(1).max(40).optional(),
+    customer: z.string().trim().min(2).max(100).optional(),
+    review: z.literal('open').optional(),
+  })
+  .refine((q) => q.from === undefined || q.to === undefined || q.from <= q.to, {
+    message: 'range',
+    path: ['to'],
+  });
+export type AdminOrderListQuery = z.output<typeof adminOrderListQuery>;
+
+/** Manual steps only; delivery steps move the order too, payment confirms it, cancel has its own route. */
+export const MANUAL_ORDER_TARGETS = ['processing', 'completed'] as const;
+export const adminOrderTransitionBody = z.strictObject({
+  to: z.enum(ORDER_STATUSES),
+  reason: z.string().trim().min(1).max(300).optional(),
+});
+export type AdminOrderTransitionBody = z.output<typeof adminOrderTransitionBody>;
+
+export const adminOrderCancelBody = z.strictObject({
+  reason: z.string().trim().min(3).max(300),
+});
+export type AdminOrderCancelBody = z.output<typeof adminOrderCancelBody>;
+
 export interface OrderStatusView {
   readonly orderNumber: string;
   readonly status: OrderStatus;
@@ -146,4 +186,42 @@ export interface OrderDetailView extends OrderSummaryView {
     readonly status: string;
     readonly at: string;
   }[];
+}
+
+export interface AdminOrderListItem extends OrderSummaryView {
+  readonly id: string;
+  readonly customerName: string | null;
+  readonly reviewOpen: boolean;
+}
+
+export interface AdminOrderPaymentSummary {
+  readonly id: string;
+  readonly method: string;
+  readonly status: PaymentStatus;
+  readonly amount: PublicMoney;
+  readonly refunded: PublicMoney;
+  readonly initiatedAt: string;
+}
+
+export interface AdminOrderDetailView extends Omit<OrderDetailView, 'masked' | 'timeline'> {
+  readonly id: string;
+  readonly version: number;
+  readonly cancelReason: string | null;
+  readonly review: { readonly reason: string; readonly resolved: boolean } | null;
+  readonly payments: readonly AdminOrderPaymentSummary[];
+  readonly timeline: readonly {
+    readonly kind: 'order' | 'payment' | 'delivery';
+    readonly from: string | null;
+    readonly status: string;
+    readonly at: string;
+    readonly actorType: 'customer' | 'staff' | 'system' | 'provider';
+    readonly actorId: string | null;
+    readonly reason: string | null;
+    readonly customerVisible: boolean;
+  }[];
+}
+
+export interface AdminOrderStatusResult {
+  readonly orderId: string;
+  readonly status: OrderStatus;
 }

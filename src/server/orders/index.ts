@@ -20,3 +20,4 @@ export {
 } from './routes';
 export { transitionShipment } from './shipment';
 export * from './state-machine';
+export { orderDetail } from './views';

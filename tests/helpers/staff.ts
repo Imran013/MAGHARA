@@ -145,7 +145,7 @@ export async function createStaffEnv(
   const discovery = createAdminDiscoveryRoutes({ deps: made.deps });
   const delivery = createAdminDeliveryRoutes({ deps: made.deps });
   const mediaRoot = await mkdtemp(join(tmpdir(), 'mg-media-'));
-  const orders = createAdminOrderRoutes({ deps: made.deps });
+  const orders = createAdminOrderRoutes({ deps: made.deps, cursorKey: CURSOR_KEY });
   const payments = createAdminPaymentRoutes({
     cursorKey: CURSOR_KEY,
     deps: made.deps,

@@ -1749,6 +1749,17 @@
           "apartment": "Mənzil (könüllü)",
           "notes": "Çatdırılma qeydi (könüllü)"
         }
+      },
+      "deletion": {
+        "title": "Hesabı sil",
+        "warning": "Bu geri qaytarıla bilməz. Saxlanmış ünvanlarınız və şəxsi məlumatlarınız silinir. Keçmiş sifarişlər əlaqə məlumatlarınız olmadan saxlanılır.",
+        "start": "Hesabımı sil",
+        "password": "Şifrənizlə təsdiqləyin",
+        "confirm": "Hesabı birdəfəlik sil",
+        "cancel": "Hesabımı saxla",
+        "doneTitle": "Hesabınız silindi",
+        "doneBody": "Hesabdan çıxdınız və şəxsi məlumatlarınız silindi. Təsdiq e-poçtunuza göndərildi.",
+        "home": "Ana səhifəyə qayıt"
       }
     }
   },
@@ -2205,6 +2216,114 @@
         "cancel": "Ləğv et",
         "timeout": "Cavabsız saxla"
       }
+    }
+  },
+  "orders": {
+    "meta": {
+      "detail": "Sifariş {orderNumber}",
+      "lookup": "Sifarişinizi tapın",
+      "deleted": "Hesab silindi"
+    },
+    "history": {
+      "title": "Sifarişlər",
+      "loading": "Sifarişlər yüklənir…",
+      "empty": "Hələ heç bir sifariş verməmisiniz.",
+      "retry": "Sifarişləri yenidən yüklə",
+      "more": "Daha çox sifariş göstər",
+      "loadingMore": "Yüklənir…",
+      "moreFailed": "Daha çox sifariş yüklənmədi.",
+      "view": "{orderNumber} sifarişinə bax",
+      "placed": "{date} tarixində verilib",
+      "total": "Cəmi"
+    },
+    "detail": {
+      "loading": "Sifariş yüklənir…",
+      "retry": "Yenidən cəhd et",
+      "notFound": "Bu sifarişi tapa bilmədik.",
+      "notFoundHelp": "Sifariş başqa hesaba aid ola bilər. Sifariş nömrəsi və əlaqə məlumatları ilə axtara bilərsiniz.",
+      "back": "Hesabıma qayıt",
+      "lookupLink": "Sifariş axtar",
+      "placed": "{date} tarixində verilib",
+      "statusHeading": "Status",
+      "order": "Sifariş",
+      "payment": "Ödəniş",
+      "delivery": "Çatdırılma",
+      "timeline": "Gediş",
+      "timelineEmpty": "Hələ yenilik yoxdur.",
+      "items": "Məhsullar",
+      "quantity": "Say",
+      "unitPrice": "Vahid qiymət",
+      "lineTotal": "Sətir cəmi",
+      "gift": "Hədiyyə qutusu",
+      "custom": "Fərdi qutu",
+      "contents": "Tərkibi",
+      "giftMessage": "Hədiyyə mesajı",
+      "totals": "Yekun",
+      "subtotal": "Ara cəm",
+      "discount": "Endirim",
+      "deliveryFee": "Çatdırılma",
+      "tax": "Daxil olan vergi",
+      "total": "Cəmi",
+      "deliveryHeading": "Çatdırılma məlumatları",
+      "courier": "Kuryer",
+      "pickup": "Özü götürmə",
+      "contact": "Əlaqə",
+      "name": "Ad",
+      "email": "E-poçt",
+      "phone": "Telefon",
+      "address": "Ünvan",
+      "masked": "Bu məhdud görünüşdür. Bəzi əlaqə və ünvan məlumatları gizlədilib. Tam sifarişi görmək üçün daxil olun.",
+      "anonymised": "Silinib"
+    },
+    "kind": {
+      "order": "Sifariş",
+      "payment": "Ödəniş",
+      "delivery": "Çatdırılma"
+    },
+    "status": {
+      "pending_payment": "Ödəniş gözlənilir",
+      "confirmed": "Təsdiqlənib",
+      "processing": "Hazırlanır",
+      "completed": "Tamamlanıb",
+      "expired": "Vaxtı bitib",
+      "cancelled": "Ləğv edilib"
+    },
+    "paymentStatus": {
+      "initiated": "Başlayıb",
+      "pending": "Gözlənilir",
+      "paid": "Ödənilib",
+      "failed": "Alınmadı",
+      "cancelled": "Ləğv edilib",
+      "expired": "Vaxtı bitib",
+      "partially_refunded": "Qismən qaytarılıb",
+      "refunded": "Qaytarılıb",
+      "failed_verification": "Yoxlanılır"
+    },
+    "deliveryStatus": {
+      "not_started": "Başlamayıb",
+      "preparing": "Hazırlanır",
+      "out_for_delivery": "Yoldadır",
+      "delivered": "Çatdırılıb",
+      "failed_attempt": "Çatdırılma alınmadı",
+      "returned": "Geri qaytarılıb",
+      "ready_for_pickup": "Götürməyə hazırdır"
+    },
+    "unknownStatus": "Yenilənib",
+    "lookup": {
+      "intro": "Hesabsız sifariş vermisiniz? Sifariş nömrəsini və sifariş zamanı yazdığınız e-poçtu və ya telefonu daxil edin.",
+      "orderNumber": "Sifariş nömrəsi",
+      "orderNumberHint": "Məsələn, MG-2026-000123.",
+      "contactType": "Sifarişdə yazdığınız əlaqə",
+      "byEmail": "E-poçt",
+      "byPhone": "Telefon",
+      "email": "E-poçt",
+      "phone": "Telefon",
+      "phoneHint": "Beynəlxalq formatda, məsələn, +994501234567.",
+      "submit": "Sifarişi tap",
+      "notFound": "Bu məlumatlara uyğun sifariş tapılmadı. Yoxlayıb yenidən cəhd edin.",
+      "orderNumberInvalid": "Sifariş nömrəsini təsdiqdəki kimi yazın, məsələn, MG-2026-000123.",
+      "again": "Başqa sifariş axtar",
+      "accountLink": "Hesabınız var? Daxil olun"
     }
   }
 }
