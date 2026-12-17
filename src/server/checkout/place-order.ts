@@ -25,6 +25,8 @@ import { DomainProblem } from '../http';
 import { runIdempotent } from '../idempotency';
 import { recordStatusEvent } from '../orders';
 import { insertPayment, type PaymentRuntime } from '../payments';
+import { reserveRedemption } from '../promotions';
+import { priceOrderPromotions } from './promotion';
 import { AppError, bakuParts, sha256 } from '../shared';
 
 /** SEC-65: open `pending_payment` orders per cart token or customer. */
@@ -195,6 +197,7 @@ async function writeLines(
   orderId: string,
   lines: readonly CartLine[],
   variants: Map<string, VariantRow>,
+  lineDiscounts: readonly number[],
 ): Promise<void> {
   for (const [position, l] of lines.entries()) {
     const [row] = await tx
@@ -209,6 +212,7 @@ async function writeLines(
         skuSnapshot: l.sku!,
         unitPriceMinor: l.unitPrice!.amountMinor,
         quantity: l.quantity,
+        lineDiscountMinor: lineDiscounts[position] ?? 0,
         giftMessage: l.giftMessage,
         position,
         ageRestricted: l.ageRestricted,
@@ -257,7 +261,7 @@ async function createOrder(tx: Db, input: Placement) {
   }
   // The cart lock serialises orders of one cart, so the open-order count below is exact.
   const cartId = await lockCart(tx, actor, now);
-  const view = await loadCartView(tx, cartId, body.locale);
+  const view = await loadCartView(tx, cartId, body.locale, now);
   if (cartId === null || view.lines.length === 0) throw invalid('/body', 'empty_cart');
 
   const [open] = await tx
@@ -283,15 +287,6 @@ async function createOrder(tx: Db, input: Placement) {
   const method = methods.find((m) => m.methodId === body.deliveryMethodId);
   if (!method) throw invalid('/body/deliveryMethodId', 'unavailable');
   const point = pickupPointOf(method, body);
-  const total = subtotal + method.price.amountMinor;
-  if (total !== body.expectedTotalMinor) {
-    throw new DomainProblem('cart-changed', 'Prices changed. Review the order and try again.', {
-      cart: view,
-      deliveryPrice: method.price,
-      total: azn(total),
-    });
-  }
-
   const variants = await loadVariants(tx, [
     ...new Set(
       view.lines.flatMap((l) => [
@@ -300,6 +295,26 @@ async function createOrder(tx: Db, input: Placement) {
       ]),
     ),
   ]);
+  // The server recomputes every amount; the client total is only a staleness check.
+  const priced = await priceOrderPromotions(tx, {
+    cartId: cartId!,
+    view,
+    variants,
+    deliveryMinor: method.price.amountMinor,
+    customerId: actor.kind === 'customer' ? actor.customerId : null,
+    now,
+  });
+  const discount = priced.orderDiscountMinor;
+  const delivery = method.price.amountMinor - priced.deliveryDiscountMinor;
+  const total = subtotal - discount + delivery;
+  if (total !== body.expectedTotalMinor) {
+    throw new DomainProblem('cart-changed', 'Prices changed. Review the order and try again.', {
+      cart: view,
+      deliveryPrice: azn(delivery),
+      total: azn(total),
+    });
+  }
+
   const held = await holdStock(tx, stockDemand(view.lines, variants), now);
   const zone = await zoneSnapshot(tx, body.address, body.locale);
 
@@ -318,8 +333,12 @@ async function createOrder(tx: Db, input: Placement) {
       paymentStatus: 'initiated',
       paymentMethod: 'online',
       subtotalMinor: subtotal,
-      discountMinor: 0,
-      deliveryMinor: method.price.amountMinor,
+      discountMinor: discount,
+      deliveryMinor: delivery,
+      promotionId: priced.applied?.promotionId ?? null,
+      couponId: priced.applied?.couponId ?? null,
+      promotionName: priced.applied?.nameSnapshot ?? null,
+      couponCode: priced.applied?.codeSnapshot ?? null,
       taxMinor: 0,
       totalMinor: total,
       isTest: input.payments.provider.testMode,
@@ -334,7 +353,22 @@ async function createOrder(tx: Db, input: Placement) {
     })
     .returning({ id: orders.id });
   const orderId = order!.id;
-  await writeLines(tx, orderId, view.lines, variants);
+  await writeLines(tx, orderId, view.lines, variants, priced.lineDiscountMinor);
+  if (priced.applied) {
+    const reserved = await reserveRedemption(tx, {
+      promotionId: priced.applied.promotionId,
+      couponId: priced.applied.couponId,
+      orderId,
+      customerId,
+    });
+    // Limits ran out between the cart and now: roll the whole order back, reserving no stock.
+    if (reserved === 'limit_reached') {
+      throw new DomainProblem('cart-changed', 'The coupon is no longer available.', {
+        cart: view,
+        coupon: 'unavailable',
+      });
+    }
+  }
   if (total > 0) await insertPayment(tx, { id: orderId, totalMinor: total }, input.payments, now);
 
   if (!point) {

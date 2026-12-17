@@ -53,7 +53,7 @@ export async function confirmPaidOrder(
   if (order.cartId !== null) {
     await tx
       .update(carts)
-      .set({ status: 'converted', convertedOrderId: order.id, updatedAt: now })
+      .set({ status: 'converted', convertedOrderId: order.id, couponId: null, updatedAt: now })
       .where(and(eq(carts.id, order.cartId), eq(carts.status, 'active')));
   }
 }

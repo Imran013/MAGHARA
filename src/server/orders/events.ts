@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { emailOutbox, orderStatusEvents, orders } from '@/db/schema';
 import type { OrderStatus } from '@/contracts/orders';
 import type { Db } from '../context';
+import { countRedemption, releaseRedemption } from '../promotions';
 import { AppError } from '../shared';
 import { assertOrderTransition, type ReinstatementFacts } from './state-machine';
 
@@ -78,6 +79,12 @@ export async function recordStatusEvent(
   });
   const template = emailTemplateFor(event.kind, event.from, event.to);
   if (template) await enqueueEmail(tx, event.orderId, template, event.to, event.at);
+  // Promotion usage follows the timeline: paid counts it, cancel/expiry frees the slot (both idempotent).
+  if (event.kind === 'payment' && event.to === 'paid') {
+    await countRedemption(tx, event.orderId, event.at);
+  } else if (event.kind === 'order' && (event.to === 'cancelled' || event.to === 'expired')) {
+    await releaseRedemption(tx, event.orderId, event.at);
+  }
 }
 
 /** Moves a (row-locked) order and writes its event. Forbidden moves throw 409. */

@@ -2,6 +2,9 @@ import 'server-only';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import {
   cartLineChildren,
+  carts,
+  coupons,
+  productCategories,
   cartLines,
   giftBoxComponents,
   giftBoxCompositions,
@@ -13,10 +16,17 @@ import {
   products,
   storeSettings,
 } from '@/db/schema';
-import type { Cart, CartIssue, CartLine } from '@/contracts/cart';
+import type { CartIssue, CartLine } from '@/contracts/cart';
 import type { Locale } from '@/contracts/locales';
 import { evaluateBox } from '@/lib/box-builder/rules';
 import { azn } from '../catalog-public';
+import {
+  evaluatePromotions,
+  loadPromotionsForCart,
+  type CouponOutcome,
+  type PromotionLine,
+} from '../promotions';
+import type { PricedCart, PricedCartLine } from './priced';
 import type { Db } from '../context';
 
 export interface CartLimits {
@@ -196,7 +206,29 @@ const stockShortage = (available: number, variantId?: string): CartIssue => ({
  * The cart as it can be sold right now: every price, stock level and visibility flag is re-read
  * (nothing is stored on the line). `cartId === null` is the empty cart.
  */
-export async function loadCartView(db: Db, cartId: string | null, locale: Locale): Promise<Cart> {
+export async function loadCartView(
+  db: Db,
+  cartId: string | null,
+  locale: Locale,
+  /** Defaults to the wall clock for callers outside the cart module (checkout, MG-209). */
+  now: Date = new Date(),
+): Promise<PricedCart> {
+  return (await loadCartPricing(db, cartId, locale, now)).cart;
+}
+
+export interface CartPricing {
+  readonly cart: PricedCart;
+  readonly couponOutcome: CouponOutcome;
+  /** Minimum order of the promotion the cart's coupon unlocks, when that promotion is loaded. */
+  readonly couponMinOrderMinor: number | null;
+}
+
+export async function loadCartPricing(
+  db: Db,
+  cartId: string | null,
+  locale: Locale,
+  now: Date,
+): Promise<CartPricing> {
   const limits = await cartLimits(db);
   const lines =
     cartId === null
@@ -207,7 +239,19 @@ export async function loadCartView(db: Db, cartId: string | null, locale: Locale
           .where(eq(cartLines.cartId, cartId))
           .orderBy(asc(cartLines.position), asc(cartLines.createdAt), asc(cartLines.id));
   if (lines.length === 0) {
-    return { lines: [], subtotal: azn(0), itemCount: 0, hasIssues: false, limits };
+    const cart: PricedCart = {
+      lines: [],
+      subtotal: azn(0),
+      itemCount: 0,
+      hasIssues: false,
+      limits,
+      promotion: null,
+      discountMinor: 0,
+      deliveryDiscountMinor: 0,
+      savingsMinor: 0,
+      discountedSubtotal: azn(0),
+    };
+    return { cart, couponOutcome: 'none', couponMinOrderMinor: null };
   }
   const children = await db
     .select()
@@ -402,16 +446,82 @@ export async function loadCartView(db: Db, cartId: string | null, locale: Locale
     };
   });
 
-  return {
-    lines: out,
-    subtotal: azn(
-      out.reduce(
-        (sum, l) => sum + (l.issues.length === 0 ? (l.lineTotal?.amountMinor ?? 0) : 0),
-        0,
-      ),
-    ),
+  const subtotalMinor = out.reduce(
+    (sum, l) => sum + (l.issues.length === 0 ? (l.lineTotal?.amountMinor ?? 0) : 0),
+    0,
+  );
+
+  // Promotion pricing over the sellable lines only (the same set as `subtotal`).
+  const [cartRow] = await db
+    .select({ customerId: carts.customerId, code: coupons.code })
+    .from(carts)
+    .leftJoin(coupons, eq(coupons.id, carts.couponId))
+    .where(eq(carts.id, cartId!));
+  const priceable = out
+    .map((l, index) => ({ l, index }))
+    .filter(({ l }) => l.issues.length === 0 && l.lineTotal !== null);
+  const productOf = (l: CartLine) =>
+    (l.variantId ? variants.get(l.variantId)?.productId : undefined) ?? l.packagingId ?? l.id;
+  const categoryRows =
+    productIds.length === 0
+      ? []
+      : await db
+          .select()
+          .from(productCategories)
+          .where(inArray(productCategories.productId, productIds));
+  const promoLines: PromotionLine[] = priceable.map(({ l }) => ({
+    productId: productOf(l),
+    categoryIds: categoryRows.filter((c) => c.productId === productOf(l)).map((c) => c.categoryId),
+    unitPriceMinor: l.unitPrice?.amountMinor ?? 0,
+    quantity: l.quantity,
+  }));
+  const promotions = await loadPromotionsForCart(db, {
+    now,
+    code: cartRow?.code ?? null,
+    customerId: cartRow?.customerId ?? null,
+  });
+  // The delivery fee is only known at checkout (needs address and method). A 1-qepik probe keeps
+  // free-delivery promotions applicable in the cart; the amount shown is 0 and placement
+  // (checkout/promotion.ts) prices the real fee.
+  const result = evaluatePromotions({
+    lines: promoLines,
+    deliveryMinor: 1,
+    now,
+    promotions,
+    ...(cartRow?.code ? { enteredCoupon: cartRow.code } : {}),
+  });
+  const share = new Map(priceable.map(({ index }, i) => [index, result.lineDiscountMinor[i] ?? 0]));
+  const priced: PricedCartLine[] = out.map((l, index) => {
+    const discountMinor = share.get(index) ?? 0;
+    return {
+      ...l,
+      discountMinor,
+      discountedTotalMinor: l.lineTotal ? l.lineTotal.amountMinor - discountMinor : null,
+      savingsMinor: discountMinor,
+    };
+  });
+
+  const cart: PricedCart = {
+    lines: priced,
+    subtotal: azn(subtotalMinor),
     itemCount: out.reduce((sum, l) => sum + l.quantity, 0),
     hasIssues: out.some((l) => l.issues.length > 0),
     limits,
+    promotion: result.applied
+      ? {
+          name: result.applied.nameSnapshot,
+          code: result.applied.codeSnapshot,
+          source: result.applied.source,
+        }
+      : null,
+    discountMinor: result.orderDiscountMinor,
+    deliveryDiscountMinor: 0,
+    savingsMinor: result.orderDiscountMinor,
+    discountedSubtotal: azn(subtotalMinor - result.orderDiscountMinor),
+  };
+  return {
+    cart,
+    couponOutcome: result.couponOutcome,
+    couponMinOrderMinor: promotions.find((p) => p.coupons.length > 0)?.minOrderMinor ?? null,
   };
 }

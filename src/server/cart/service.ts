@@ -1,7 +1,7 @@
 import 'server-only';
 import { and, asc, eq, gt, inArray, isNull, lte, notExists, sql } from 'drizzle-orm';
-import { cartLineChildren, cartLines, carts, orders } from '@/db/schema';
-import type { Cart, CartLineCreateBody, CartLinePatchBody } from '@/contracts/cart';
+import { cartLineChildren, cartLines, carts, coupons, orders } from '@/db/schema';
+import type { CartLineCreateBody, CartLinePatchBody } from '@/contracts/cart';
 import type { Locale } from '@/contracts/locales';
 import { validateBox } from '@/lib/box-builder/service';
 import type { Db } from '../context';
@@ -9,7 +9,9 @@ import { authenticateCustomer } from '../customer';
 import { failClosed, hit, windowRetryAfter } from '../ratelimit';
 import { AppError, generateToken, pgViolation, sha256, type FieldError } from '../shared';
 import { CART_TTL_SECONDS, readCartCookie } from './cookie';
-import { cartLimits, loadCartView, loadVariants, sellable } from './view';
+import { normalizeCouponCode } from '../promotions';
+import type { PricedCart } from './priced';
+import { cartLimits, loadCartPricing, loadCartView, loadVariants, sellable } from './view';
 
 /** api-contracts.md section 5.6: new guest carts per IP. */
 export const CART_CREATE_LIMIT = 30;
@@ -109,17 +111,17 @@ const fieldError = (pointer: string, code: string): FieldError => ({
 const lineNotFound = () => new AppError('not-found', 'Not found.');
 
 export interface CartWrite {
-  readonly cart: Cart;
+  readonly cart: PricedCart;
   /** Guest token to (re)send in `__Host-mg_cart`; undefined for customers. */
   readonly token: string | undefined;
 }
 
-export async function getCart(db: Db, actor: CartActor, now: Date, locale: Locale): Promise<Cart> {
-  return loadCartView(db, await findCart(db, actor, now), locale);
+export async function getCart(db: Db, actor: CartActor, now: Date, locale: Locale): Promise<PricedCart> {
+  return loadCartView(db, await findCart(db, actor, now), locale, now);
 }
 
 /** Rolls the write back when the resulting line cannot be sold. */
-function assertSellable(view: Cart, lineId: string, pointer: string): void {
+function assertSellable(view: PricedCart, lineId: string, pointer: string): void {
   const issues = view.lines.find((l) => l.id === lineId)?.issues ?? [];
   if (issues.length > 0) throw invalid(issues.map((i) => fieldError(pointer, i.code)));
 }
@@ -214,7 +216,7 @@ export async function addCartLine(
         }
       }
       await touch(tx, cart.id, now);
-      const view = await loadCartView(tx, cart.id, locale);
+      const view = await loadCartView(tx, cart.id, locale, now);
       assertSellable(view, lineId, '/body/quantity');
       return { cart: view, token: cart.token };
     });
@@ -263,7 +265,7 @@ export async function updateCartLine(
       })
       .where(and(eq(cartLines.id, line.id), eq(cartLines.cartId, cartId)));
     await touch(tx, cartId, now);
-    const view = await loadCartView(tx, cartId, locale);
+    const view = await loadCartView(tx, cartId, locale, now);
     // Lowering a quantity or editing the message always works, so a broken line can be fixed.
     if (body.quantity !== undefined && body.quantity > line.quantity) {
       assertSellable(view, line.id, '/body/quantity');
@@ -283,7 +285,7 @@ export async function removeCartLine(
     const { cartId, line } = await ownLine(tx, actor, now, lineId);
     await tx.delete(cartLines).where(and(eq(cartLines.id, line.id), eq(cartLines.cartId, cartId)));
     await touch(tx, cartId, now);
-    return { cart: await loadCartView(tx, cartId, locale), token: tokenOf(actor) };
+    return { cart: await loadCartView(tx, cartId, locale, now), token: tokenOf(actor) };
   });
 }
 
@@ -356,4 +358,95 @@ export async function purgeExpiredGuestCarts(db: Db, now: Date): Promise<number>
     .for('update', { skipLocked: true });
   const rows = await db.delete(carts).where(inArray(carts.id, expired)).returning({ id: carts.id });
   return rows.length;
+}
+
+/** Coupon validation attempts (api-contracts.md section 3): per IP and per cart, fixed windows. */
+export const COUPON_IP_LIMIT = 20;
+export const COUPON_CART_LIMIT = 10;
+const COUPON_WINDOW_MS = 10 * 60 * 1000;
+
+const couponInvalid = () =>
+  new AppError('validation', 'The coupon is invalid or not applicable.', [
+    {
+      pointer: '/body/code',
+      code: 'coupon-invalid',
+      message: 'Kupon etibarsızdır və ya tətbiq oluna bilmir.',
+    },
+  ]);
+const couponBelowMinimum = (minOrderMinor: number) =>
+  new AppError('validation', 'The cart is below the coupon minimum order.', [
+    {
+      pointer: '/body/code',
+      code: 'coupon-below-minimum',
+      message: `Kupon üçün minimum sifariş məbləği ${(minOrderMinor / 100).toFixed(2)} AZN-dir.`,
+    },
+  ]);
+
+async function throttleCoupon(
+  db: Db,
+  keys: readonly string[],
+  limits: readonly number[],
+  now: Date,
+): Promise<void> {
+  // Outside the apply transaction: a refused attempt must still count.
+  for (const [i, key] of keys.entries()) {
+    if ((await failClosed(() => hit(db, key, COUPON_WINDOW_MS, now))) > (limits[i] ?? 0)) {
+      throw new AppError('rate-limited', 'Too many coupon attempts. Try again later.', undefined, {
+        retryAfterSeconds: windowRetryAfter(now, COUPON_WINDOW_MS),
+      });
+    }
+  }
+}
+
+export async function applyCartCoupon(
+  db: Db,
+  actor: CartActor,
+  now: Date,
+  locale: Locale,
+  rawCode: string,
+  clientIp: string | undefined,
+): Promise<CartWrite> {
+  const existing = await findCart(db, actor, now);
+  await throttleCoupon(
+    db,
+    [`coupon:ip:${clientIp ?? 'unknown'}`, ...(existing ? [`coupon:cart:${existing}`] : [])],
+    [COUPON_IP_LIMIT, COUPON_CART_LIMIT],
+    now,
+  );
+  const code = normalizeCouponCode(rawCode);
+  if (!existing || !code) throw couponInvalid();
+  return db.transaction(async (tx) => {
+    const cartId = await findCart(tx, actor, now, true);
+    if (!cartId) throw couponInvalid();
+    const [coupon] = await tx.select({ id: coupons.id }).from(coupons).where(eq(coupons.code, code));
+    if (!coupon) throw couponInvalid();
+    await tx.update(carts).set({ couponId: coupon.id }).where(eq(carts.id, cartId));
+    await touch(tx, cartId, now);
+    const priced = await loadCartPricing(tx, cartId, locale, now);
+    // Throwing rolls the tentative coupon back. `not_better` is kept: it may win later.
+    if (priced.couponOutcome === 'invalid') throw couponInvalid();
+    if (priced.couponOutcome === 'not_applicable') {
+      const min = priced.couponMinOrderMinor;
+      throw min !== null && priced.cart.subtotal.amountMinor < min
+        ? couponBelowMinimum(min)
+        : couponInvalid();
+    }
+    return { cart: priced.cart, token: tokenOf(actor) };
+  });
+}
+
+export async function removeCartCoupon(
+  db: Db,
+  actor: CartActor,
+  now: Date,
+  locale: Locale,
+): Promise<CartWrite> {
+  return db.transaction(async (tx) => {
+    const cartId = await findCart(tx, actor, now, true);
+    if (cartId) {
+      await tx.update(carts).set({ couponId: null }).where(eq(carts.id, cartId));
+      await touch(tx, cartId, now);
+    }
+    return { cart: await loadCartView(tx, cartId, locale, now), token: tokenOf(actor) };
+  });
 }

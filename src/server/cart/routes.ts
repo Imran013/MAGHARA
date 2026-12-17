@@ -1,10 +1,13 @@
 import 'server-only';
 import { cartLineCreateBody, cartLineParams, cartLinePatchBody, cartQuery } from '@/contracts/cart';
+import { cartCouponBody } from './coupon-contract';
 import type { Ctx } from '../context';
 import { defineRoute, json, type RouteDeps } from '../http';
 import { cartCookie } from './cookie';
 import {
   addCartLine,
+  applyCartCoupon,
+  removeCartCoupon,
   getCart,
   removeCartLine,
   resolveCartActor,
@@ -80,5 +83,32 @@ export function createCartRoutes(options: CartRouteOptions = {}) {
     },
   });
 
-  return { cartGet, lineCreate, linePatch, lineDelete };
+  const couponPut = defineRoute({
+    route: '/api/v1/cart/coupon',
+    auth: 'public',
+    input: { query: cartQuery, body: cartCouponBody },
+    ...deps,
+    handler: async ({ ctx, request, query, body, clientIp }) =>
+      written(
+        await applyCartCoupon(
+          ctx.db,
+          await actorOf(ctx, request),
+          ctx.now(),
+          query.locale,
+          body.code,
+          clientIp,
+        ),
+      ),
+  });
+
+  const couponDelete = defineRoute({
+    route: '/api/v1/cart/coupon',
+    auth: 'public',
+    input: { query: cartQuery },
+    ...deps,
+    handler: async ({ ctx, request, query }) =>
+      written(await removeCartCoupon(ctx.db, await actorOf(ctx, request), ctx.now(), query.locale)),
+  });
+
+  return { couponPut, couponDelete, cartGet, lineCreate, linePatch, lineDelete };
 }

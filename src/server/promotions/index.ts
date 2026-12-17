@@ -18,3 +18,4 @@ export {
   type ReserveInput,
   type ReserveResult,
 } from './usage';
+export { loadPromotionsForCart, type LoadPromotionsInput } from './load';
