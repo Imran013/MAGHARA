@@ -425,7 +425,8 @@
         "giftBoxes": "Curated gift boxes, contents and availability",
         "discovery": "Gift finder questions and steps",
         "delivery": "Zones, rates and pickup points",
-        "payments": "Payment statuses and refunds"
+        "payments": "Payment statuses and refunds",
+        "orders": "Orders, status changes, notes and cancellations"
       }
     },
     "stepUp": {
@@ -1491,6 +1492,7 @@
         "gone": "The selected record no longer exists."
       }
     },
+    "navOrders": "Orders",
     "navPayments": "Payments",
     "payments": {
       "title": "Payments",
@@ -1611,6 +1613,167 @@
         "unknown_payment": "Unknown payment",
         "late_success": "Late success",
         "error": "Error"
+      }
+    },
+    "orders": {
+      "title": "Orders",
+      "tableLabel": "Orders",
+      "back": "All orders",
+      "all": "All",
+      "empty": "No orders yet.",
+      "emptyFilter": "No orders match the filters.",
+      "anonymised": "Anonymised",
+      "none": "Not given",
+      "filterStatus": "Order status",
+      "filterPayment": "Payment status",
+      "filterDelivery": "Delivery status",
+      "filterFrom": "Placed from",
+      "filterTo": "Placed to",
+      "filterNumber": "Order number (prefix)",
+      "filterCustomer": "Customer (name, email or phone)",
+      "filterReview": "Open review only",
+      "customerShort": "Enter at least 2 characters for the customer.",
+      "rangeInvalid": "The start date must not be after the end date.",
+      "colOrder": "Order",
+      "colCustomer": "Customer",
+      "colStatus": "Order status",
+      "colPayment": "Payment",
+      "colDelivery": "Delivery",
+      "colTotal": "Total",
+      "colPlaced": "Placed",
+      "reviewOpen": "Review open",
+      "loadMore": "Load more",
+      "loadingMore": "Loading...",
+      "orderTitle": "Order {number}",
+      "notFoundTitle": "Order not found",
+      "notFound": "This order does not exist.",
+      "summary": "Summary",
+      "contactName": "Name",
+      "contactEmail": "Email",
+      "contactPhone": "Phone",
+      "deliveryMethod": "Delivery method",
+      "pickupPoint": "Pickup point",
+      "address": "Address",
+      "addressNotes": "Address notes",
+      "cancelReason": "Cancel reason",
+      "lines": "Items",
+      "giftMessage": "Gift message",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "deliveryFee": "Delivery",
+      "tax": "Tax",
+      "payments": "Payments",
+      "noPayments": "No payment attempts.",
+      "refunded": "refunded {amount}",
+      "openPayments": "Open payment screen",
+      "timeline": "Timeline",
+      "hidden": "Hidden from customer",
+      "notes": "Internal notes",
+      "notesHint": "Visible to staff only. Plain text, cannot be edited.",
+      "noNotes": "No notes yet.",
+      "noteLabel": "New note",
+      "noteSubmit": "Add note",
+      "noteAdded": "Note added.",
+      "sending": "Sending...",
+      "reviewTitle": "Payment review",
+      "reviewLate": "The payment arrived after the order was closed. Reinstate the order or resolve the review with a note.",
+      "reviewOther": "This order needs a manual check. Resolve the review with a note.",
+      "reasonLabel": "Reason",
+      "reasonOptionalLabel": "Reason (optional)",
+      "resolveNoteLabel": "Note",
+      "status": {
+        "pending_payment": "Awaiting payment",
+        "confirmed": "Confirmed",
+        "processing": "Processing",
+        "completed": "Completed",
+        "expired": "Expired",
+        "cancelled": "Cancelled"
+      },
+      "paymentStatus": {
+        "initiated": "Started",
+        "pending": "Pending",
+        "paid": "Paid",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "expired": "Expired",
+        "partially_refunded": "Partly refunded",
+        "refunded": "Refunded",
+        "failed_verification": "Verification failed"
+      },
+      "deliveryStatus": {
+        "not_started": "Not started",
+        "preparing": "Preparing",
+        "out_for_delivery": "Out for delivery",
+        "delivered": "Delivered",
+        "failed_attempt": "Failed attempt",
+        "returned": "Returned",
+        "ready_for_pickup": "Ready for pickup"
+      },
+      "deliveryType": {
+        "courier": "courier",
+        "pickup": "pickup"
+      },
+      "kind": {
+        "order": "Order",
+        "payment": "Payment",
+        "delivery": "Delivery"
+      },
+      "actor": {
+        "customer": "Customer",
+        "staff": "Staff",
+        "system": "System",
+        "provider": "Payment provider"
+      },
+      "review": {
+        "late_payment": "Late payment",
+        "duplicate_payment": "Duplicate payment"
+      },
+      "action": {
+        "processing": {
+          "open": "Start processing",
+          "title": "Start processing",
+          "body": "The order moves to processing.",
+          "submit": "Start"
+        },
+        "completed": {
+          "open": "Mark completed",
+          "title": "Complete the order",
+          "body": "The order is marked completed.",
+          "submit": "Complete"
+        },
+        "cancel": {
+          "open": "Cancel order",
+          "title": "Cancel the order",
+          "body": "Reserved stock is released and open payment attempts are cancelled. A paid order is not refunded here.",
+          "submit": "Cancel order"
+        },
+        "reinstate": {
+          "open": "Reinstate order",
+          "title": "Reinstate the order",
+          "body": "The order is confirmed again and its items are reserved. This fails if stock is missing.",
+          "submit": "Reinstate"
+        },
+        "resolve": {
+          "open": "Resolve review",
+          "title": "Resolve the review",
+          "body": "The review is closed and the note is saved on the order.",
+          "submit": "Resolve"
+        }
+      },
+      "done": {
+        "processing": "The order is being processed.",
+        "completed": "The order is completed.",
+        "cancel": "The order is cancelled.",
+        "reinstate": "The order is reinstated.",
+        "resolve": "The review is resolved."
+      },
+      "errors": {
+        "required": "This field is required.",
+        "short": "Write at least {min} characters.",
+        "long": "Write at most {max} characters.",
+        "state": "The order state does not allow this action. Data was reloaded.",
+        "gone": "The order no longer exists.",
+        "invalid": "The data was rejected. Check the text."
       }
     }
   },

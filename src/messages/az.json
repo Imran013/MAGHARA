@@ -425,7 +425,8 @@
         "giftBoxes": "Hazır hədiyyə qutuları, tərkib və qalıq",
         "discovery": "Hədiyyə seçimi sualları və addımları",
         "delivery": "Zonalar, tariflər və təhvil məntəqələri",
-        "payments": "Ödəniş statusları və pulun qaytarılması"
+        "payments": "Ödəniş statusları və pulun qaytarılması",
+        "orders": "Sifarişlər, status dəyişikliyi, qeydlər və ləğvlər"
       }
     },
     "stepUp": {
@@ -1491,6 +1492,7 @@
         "gone": "Seçilmiş qeyd artıq mövcud deyil."
       }
     },
+    "navOrders": "Sifarişlər",
     "navPayments": "Ödənişlər",
     "payments": {
       "title": "Ödənişlər",
@@ -1611,6 +1613,167 @@
         "unknown_payment": "Ödəniş tapılmadı",
         "late_success": "Gecikmiş uğur",
         "error": "Xəta"
+      }
+    },
+    "orders": {
+      "title": "Sifarişlər",
+      "tableLabel": "Sifarişlər",
+      "back": "Bütün sifarişlər",
+      "all": "Hamısı",
+      "empty": "Hələ sifariş yoxdur.",
+      "emptyFilter": "Filtrə uyğun sifariş yoxdur.",
+      "anonymised": "Anonimləşdirilib",
+      "none": "Göstərilməyib",
+      "filterStatus": "Sifariş statusu",
+      "filterPayment": "Ödəniş statusu",
+      "filterDelivery": "Çatdırılma statusu",
+      "filterFrom": "Tarixdən",
+      "filterTo": "Tarixə qədər",
+      "filterNumber": "Sifariş nömrəsi (başlanğıc)",
+      "filterCustomer": "Müştəri (ad, e-poçt və ya telefon)",
+      "filterReview": "Yalnız açıq yoxlama",
+      "customerShort": "Müştəri üçün ən azı 2 simvol yazın.",
+      "rangeInvalid": "Başlanğıc tarix son tarixdən sonra ola bilməz.",
+      "colOrder": "Sifariş",
+      "colCustomer": "Müştəri",
+      "colStatus": "Sifariş statusu",
+      "colPayment": "Ödəniş",
+      "colDelivery": "Çatdırılma",
+      "colTotal": "Cəmi",
+      "colPlaced": "Tarix",
+      "reviewOpen": "Yoxlama açıqdır",
+      "loadMore": "Daha çox yüklə",
+      "loadingMore": "Yüklənir...",
+      "orderTitle": "Sifariş {number}",
+      "notFoundTitle": "Sifariş tapılmadı",
+      "notFound": "Belə sifariş yoxdur.",
+      "summary": "Xülasə",
+      "contactName": "Ad",
+      "contactEmail": "E-poçt",
+      "contactPhone": "Telefon",
+      "deliveryMethod": "Çatdırılma üsulu",
+      "pickupPoint": "Götürmə məntəqəsi",
+      "address": "Ünvan",
+      "addressNotes": "Ünvan qeydləri",
+      "cancelReason": "Ləğv səbəbi",
+      "lines": "Məhsullar",
+      "giftMessage": "Hədiyyə mesajı",
+      "subtotal": "Ara cəm",
+      "discount": "Endirim",
+      "deliveryFee": "Çatdırılma",
+      "tax": "Vergi",
+      "payments": "Ödənişlər",
+      "noPayments": "Ödəniş cəhdi yoxdur.",
+      "refunded": "{amount} qaytarılıb",
+      "openPayments": "Ödəniş səhifəsini aç",
+      "timeline": "Hadisələr",
+      "hidden": "Müştəridən gizlidir",
+      "notes": "Daxili qeydlər",
+      "notesHint": "Yalnız işçilər görür. Sadə mətn, dəyişdirilmir.",
+      "noNotes": "Hələ qeyd yoxdur.",
+      "noteLabel": "Yeni qeyd",
+      "noteSubmit": "Qeyd əlavə et",
+      "noteAdded": "Qeyd əlavə edildi.",
+      "sending": "Göndərilir...",
+      "reviewTitle": "Ödəniş yoxlaması",
+      "reviewLate": "Ödəniş sifariş bağlandıqdan sonra gəlib. Sifarişi bərpa edin və ya yoxlamanı qeyd ilə bağlayın.",
+      "reviewOther": "Bu sifariş əl ilə yoxlanmalıdır. Yoxlamanı qeyd ilə bağlayın.",
+      "reasonLabel": "Səbəb",
+      "reasonOptionalLabel": "Səbəb (könüllü)",
+      "resolveNoteLabel": "Qeyd",
+      "status": {
+        "pending_payment": "Ödəniş gözlənilir",
+        "confirmed": "Təsdiqlənib",
+        "processing": "Hazırlanır",
+        "completed": "Tamamlanıb",
+        "expired": "Vaxtı bitib",
+        "cancelled": "Ləğv edilib"
+      },
+      "paymentStatus": {
+        "initiated": "Başladılıb",
+        "pending": "Gözləyir",
+        "paid": "Ödənilib",
+        "failed": "Uğursuz",
+        "cancelled": "Ləğv edilib",
+        "expired": "Vaxtı bitib",
+        "partially_refunded": "Qismən qaytarılıb",
+        "refunded": "Qaytarılıb",
+        "failed_verification": "Yoxlama uğursuz"
+      },
+      "deliveryStatus": {
+        "not_started": "Başlanmayıb",
+        "preparing": "Hazırlanır",
+        "out_for_delivery": "Yoldadır",
+        "delivered": "Çatdırılıb",
+        "failed_attempt": "Uğursuz cəhd",
+        "returned": "Geri qaytarılıb",
+        "ready_for_pickup": "Götürməyə hazırdır"
+      },
+      "deliveryType": {
+        "courier": "kuryer",
+        "pickup": "götürmə"
+      },
+      "kind": {
+        "order": "Sifariş",
+        "payment": "Ödəniş",
+        "delivery": "Çatdırılma"
+      },
+      "actor": {
+        "customer": "Müştəri",
+        "staff": "İşçi",
+        "system": "Sistem",
+        "provider": "Ödəniş provayderi"
+      },
+      "review": {
+        "late_payment": "Gecikmiş ödəniş",
+        "duplicate_payment": "Təkrar ödəniş"
+      },
+      "action": {
+        "processing": {
+          "open": "Hazırlamağa başla",
+          "title": "Hazırlamağa başla",
+          "body": "Sifariş hazırlanma mərhələsinə keçir.",
+          "submit": "Başla"
+        },
+        "completed": {
+          "open": "Tamamlandı kimi işarələ",
+          "title": "Sifarişi tamamla",
+          "body": "Sifariş tamamlanmış kimi işarələnir.",
+          "submit": "Tamamla"
+        },
+        "cancel": {
+          "open": "Sifarişi ləğv et",
+          "title": "Sifarişi ləğv et",
+          "body": "Ehtiyat saxlanılan stok buraxılır, açıq ödəniş cəhdləri ləğv edilir. Ödənilmiş sifariş burada geri qaytarılmır.",
+          "submit": "Sifarişi ləğv et"
+        },
+        "reinstate": {
+          "open": "Sifarişi bərpa et",
+          "title": "Sifarişi bərpa et",
+          "body": "Sifariş yenidən təsdiqlənir və məhsullar ayrılır. Stok çatmasa alınmır.",
+          "submit": "Bərpa et"
+        },
+        "resolve": {
+          "open": "Yoxlamanı bağla",
+          "title": "Yoxlamanı bağla",
+          "body": "Yoxlama bağlanır və qeyd sifarişə yazılır.",
+          "submit": "Bağla"
+        }
+      },
+      "done": {
+        "processing": "Sifariş hazırlanır.",
+        "completed": "Sifariş tamamlandı.",
+        "cancel": "Sifariş ləğv edildi.",
+        "reinstate": "Sifariş bərpa edildi.",
+        "resolve": "Yoxlama bağlandı."
+      },
+      "errors": {
+        "required": "Bu xana məcburidir.",
+        "short": "Ən azı {min} simvol yazın.",
+        "long": "Ən çoxu {max} simvol yazın.",
+        "state": "Sifarişin vəziyyəti bu əməliyyata imkan vermir. Məlumat yeniləndi.",
+        "gone": "Sifariş artıq yoxdur.",
+        "invalid": "Məlumat qəbul edilmədi. Mətni yoxlayın."
       }
     }
   },
