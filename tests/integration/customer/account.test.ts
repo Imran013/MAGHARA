@@ -64,7 +64,7 @@ const update = (cookie: string, body: unknown) =>
 
 describe('route declarations', () => {
   it('requires a customer session on every account route', async () => {
-    expect(Object.values(account).map((r) => r.meta.auth)).toEqual(Array(8).fill('customer'));
+    expect(Object.values(account).map((r) => r.meta.auth)).toEqual(Array(9).fill('customer'));
     expect((await profile()).status).toBe(401);
     expect((await update('', { fullName: 'X' })).status).toBe(401);
   });

@@ -1,7 +1,11 @@
 import 'server-only';
-import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { authTokens, consentRecord, customerSessions, customers } from '@/db/schema';
-import type { PasswordChangeBody } from '@/contracts/account';
+import type {
+  EmailChangeBody,
+  EmailChangeConfirmBody,
+  PasswordChangeBody,
+} from '@/contracts/account';
 import type { LoginBody, PasswordResetConfirmBody, RegisterBody } from '@/contracts/customer-auth';
 import { writeAudit, type AuditRequestMeta } from '../audit';
 import type { CustomerPrincipal, Db } from '../context';
@@ -32,6 +36,9 @@ import {
 } from '../shared';
 import {
   CUSTOMER_PASSWORD_MIN,
+  EMAIL_CHANGE_LIMIT,
+  EMAIL_CHANGE_TTL_MS,
+  EMAIL_CHANGE_WINDOW_MS,
   HOURLY_LIMIT,
   HOURLY_WINDOW_MS,
   IP_LIMIT,
@@ -50,6 +57,9 @@ import {
 import {
   accountExistsMail,
   asMailLocale,
+  emailChangeMail,
+  emailChangeRequestedMail,
+  emailChangedMail,
   passwordChangedMail,
   resetMail,
   verifyMail,
@@ -100,7 +110,14 @@ export const lockKeys = (email: string) => {
 export async function limitIp(
   db: Db,
   req: CustomerRequest,
-  scope: 'login' | 'verify' | 'reset-confirm' | 'password-change' | 'account-deletion',
+  scope:
+    | 'login'
+    | 'verify'
+    | 'reset-confirm'
+    | 'password-change'
+    | 'account-deletion'
+    | 'email-change'
+    | 'email-change-confirm',
 ): Promise<void> {
   const count = await failClosed(() =>
     hit(db, `customer-${scope}-ip:${req.ip ?? 'unknown'}`, IP_WINDOW_MS, req.now),
@@ -177,9 +194,11 @@ async function issueToken(
   tx: Db,
   input: {
     customerId: string;
-    purpose: 'email_verify' | 'password_reset';
+    purpose: 'email_verify' | 'password_reset' | 'email_change';
     ttlMs: number;
     now: Date;
+    /** Required for `email_change` (DB CHECK), absent otherwise. */
+    targetEmail?: string;
   },
 ): Promise<string> {
   const token = generateToken();
@@ -197,6 +216,7 @@ async function issueToken(
     purpose: input.purpose,
     tokenHash: sha256(token),
     customerId: input.customerId,
+    targetEmail: input.targetEmail ?? null,
     createdAt: input.now,
     expiresAt: new Date(input.now.getTime() + input.ttlMs),
   });
@@ -836,4 +856,190 @@ export async function changeCustomerPassword(
     }),
   );
   return { ok: true, session };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Email change (S7.1)
+// ---------------------------------------------------------------------------------------------
+
+export type EmailChangeResult = { ok: true } | { ok: false; reason: 'invalid_password' };
+
+/**
+ * `POST /account/email-change`: needs the current password. A taken or unchanged address answers
+ * exactly like a free one (no token; the holder gets the "account exists" mail), so the response
+ * never reveals whether an address is registered. A new request voids the earlier unused one.
+ */
+export async function requestEmailChange(
+  db: Db,
+  req: CustomerRequest,
+  deps: MailDeps,
+  principal: CustomerPrincipal,
+  input: EmailChangeBody,
+): Promise<EmailChangeResult> {
+  const { customerId } = principal;
+  await limitIp(db, req, 'email-change');
+  const attempts = await failClosed(() =>
+    hit(db, `customer-email-change-acct:${customerId}`, EMAIL_CHANGE_WINDOW_MS, req.now),
+  );
+  if (attempts > EMAIL_CHANGE_LIMIT) throw rateLimited(req.now, EMAIL_CHANGE_WINDOW_MS);
+
+  const [user] = await db
+    .select({
+      passwordHash: customers.passwordHash,
+      locale: customers.preferredLocale,
+      email: customers.email,
+    })
+    .from(customers)
+    .where(and(eq(customers.id, customerId), eq(customers.status, 'active')));
+  if (!user?.passwordHash) throw new AppError('unauthenticated', 'Authentication required.');
+  if (!(await verifyPassword(user.passwordHash, input.currentPassword, 'customer'))) {
+    await writeAudit(db, {
+      actor: { type: 'customer', id: customerId },
+      action: 'account.email.change_failed',
+      entityType: 'customer',
+      entityId: customerId,
+      request: req,
+    });
+    return { ok: false, reason: 'invalid_password' };
+  }
+
+  const target = normalizeEmail(input.newEmail);
+  const locale = asMailLocale(input.locale ?? user.locale);
+  const [holder] = await db
+    .select({
+      id: customers.id,
+      fullName: customers.fullName,
+      verifiedAt: customers.emailVerifiedAt,
+      status: customers.status,
+      locale: customers.preferredLocale,
+    })
+    .from(customers)
+    .where(eq(customers.email, target));
+  if (holder) {
+    if (holder.id !== customerId && holder.status === 'active') {
+      dispatch(
+        deps,
+        accountExistsMail({
+          to: target,
+          fullName: holder.verifiedAt === null ? null : holder.fullName,
+          locale: asMailLocale(holder.locale),
+          appOrigin: deps.appOrigin,
+        }),
+      );
+    }
+    return { ok: true };
+  }
+
+  // issueToken voids the customer's earlier unused tokens of the same purpose.
+  const token = await db.transaction(async (tx) => {
+    const issued = await issueToken(tx, {
+      customerId,
+      purpose: 'email_change',
+      ttlMs: EMAIL_CHANGE_TTL_MS,
+      now: req.now,
+      targetEmail: target,
+    });
+    await writeAudit(tx, {
+      actor: { type: 'customer', id: customerId },
+      action: 'account.email.change_requested',
+      entityType: 'customer',
+      entityId: customerId,
+      request: req,
+    });
+    return issued;
+  });
+  dispatch(deps, emailChangeMail({ to: target, locale, appOrigin: deps.appOrigin, token }));
+  dispatch(
+    deps,
+    emailChangeRequestedMail({
+      to: user.email,
+      fullName: principal.emailVerified ? principal.fullName : null,
+      locale,
+    }),
+  );
+  return { ok: true };
+}
+
+/**
+ * `POST /auth/email-change/confirm`: in one transaction the token is consumed (single use, 24 h),
+ * the address replaced and marked verified, every session revoked and the audit row written (no
+ * address in it). An address taken meanwhile, or any other bad token, answers `invalid`.
+ */
+export async function confirmEmailChange(
+  db: Db,
+  req: CustomerRequest,
+  deps: MailDeps,
+  input: EmailChangeConfirmBody,
+): Promise<'changed' | 'invalid'> {
+  await limitIp(db, req, 'email-change-confirm');
+  let old: { email: string; fullName: string; verified: boolean; locale: string };
+  try {
+    old = await db.transaction(async (tx) => {
+      const [claimed] = await tx
+        .update(authTokens)
+        .set({ usedAt: req.now })
+        .where(
+          and(
+            eq(authTokens.tokenHash, sha256(input.token)),
+            eq(authTokens.purpose, 'email_change'),
+            isNull(authTokens.usedAt),
+            gt(authTokens.expiresAt, req.now),
+          ),
+        )
+        .returning({ customerId: authTokens.customerId, target: authTokens.targetEmail });
+      if (!claimed?.customerId || !claimed.target) throw new Abort('no such token');
+      const [before] = await tx
+        .select({
+          email: customers.email,
+          fullName: customers.fullName,
+          verifiedAt: customers.emailVerifiedAt,
+          locale: customers.preferredLocale,
+        })
+        .from(customers)
+        .where(and(eq(customers.id, claimed.customerId), eq(customers.status, 'active')))
+        .for('update');
+      if (!before) throw new Abort('account no longer active');
+      await tx
+        .update(customers)
+        .set({ email: claimed.target, emailVerifiedAt: req.now, updatedAt: req.now })
+        .where(eq(customers.id, claimed.customerId));
+      await tx
+        .update(authTokens)
+        .set({ usedAt: req.now })
+        .where(
+          and(
+            eq(authTokens.customerId, claimed.customerId),
+            isNull(authTokens.usedAt),
+            inArray(authTokens.purpose, ['email_change', 'email_verify', 'password_reset']),
+          ),
+        );
+      await revokeAllCustomerSessions(tx, claimed.customerId, req.now);
+      await writeAudit(tx, {
+        actor: { type: 'customer', id: claimed.customerId },
+        action: 'account.email.changed',
+        entityType: 'customer',
+        entityId: claimed.customerId,
+        request: req,
+      });
+      return {
+        email: before.email,
+        fullName: before.fullName,
+        verified: before.verifiedAt !== null,
+        locale: before.locale,
+      };
+    });
+  } catch (error) {
+    // A lost token race, an inactive account, or the address taken since the request.
+    if (error instanceof Abort || isUniqueViolation(error, 'customers_email_uq')) return 'invalid';
+    throw error;
+  }
+  dispatch(
+    deps,
+    emailChangedMail({
+      to: old.email,
+      fullName: old.verified ? old.fullName : null,
+      locale: asMailLocale(old.locale),
+    }),
+  );
+  return 'changed';
 }

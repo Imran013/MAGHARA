@@ -30,6 +30,7 @@ describe('customer route declarations', () => {
       '/api/v1/auth/me': 'customer',
       '/api/v1/auth/verify-email': 'public',
       '/api/v1/auth/verify-email/resend': 'customer',
+      '/api/v1/auth/email-change/confirm': 'public',
       '/api/v1/auth/password-reset': 'public',
       '/api/v1/auth/password-reset/confirm': 'public',
     });

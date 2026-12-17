@@ -34,6 +34,11 @@ export const RESET_TTL_MS = 60 * MINUTE;
 export const PASSWORD_CHANGE_LIMIT = 5;
 export const PASSWORD_CHANGE_WINDOW_MS = 15 * MINUTE;
 
+/** S7.1 email change: link valid 24 h; 5 starts per account in 15 minutes, right or wrong password. */
+export const EMAIL_CHANGE_TTL_MS = 24 * 60 * MINUTE;
+export const EMAIL_CHANGE_LIMIT = 5;
+export const EMAIL_CHANGE_WINDOW_MS = 15 * MINUTE;
+
 /** S7.1: saved addresses per customer (the `limit_addresses` trigger is the backstop). */
 export const MAX_ADDRESSES = 10;
 

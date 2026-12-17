@@ -4,6 +4,7 @@ import {
   addressCreateBody,
   addressParams,
   addressPatchBody,
+  emailChangeBody,
   passwordChangeBody,
   profilePatchBody,
 } from '@/contracts/account';
@@ -18,6 +19,7 @@ import {
   deleteCustomerAccount,
   getProfile,
   listAddresses,
+  requestEmailChange,
   updateAddress,
   updateProfile,
   type CustomerRequest,
@@ -105,6 +107,29 @@ export function createAccountRoutes(options: AccountRouteOptions = {}) {
     },
   });
 
+  const emailChange = defineRoute({
+    route: '/api/v1/account/email-change',
+    auth: 'customer',
+    input: { body: emailChangeBody },
+    ...deps,
+    handler: async ({ ctx, request, body, clientIp }) => {
+      const result = await requestEmailChange(
+        ctx.db,
+        meta(ctx, request, clientIp),
+        mailDeps(ctx),
+        customerOf(ctx),
+        body,
+      );
+      if (!result.ok) {
+        throw new AppError('validation', 'Request validation failed.', [
+          { pointer: '/body/currentPassword', code: result.reason, message: 'Dəyər düzgün deyil.' },
+        ]);
+      }
+      // Same answer whether or not the address is free.
+      return json({ state: 'email-change-requested' }, { status: 202 });
+    },
+  });
+
   const deletion = defineRoute({
     route: '/api/v1/account/deletion',
     auth: 'customer',
@@ -177,6 +202,7 @@ export function createAccountRoutes(options: AccountRouteOptions = {}) {
     profile,
     profileUpdate,
     password,
+    emailChange,
     deletion,
     addresses,
     addressCreate,

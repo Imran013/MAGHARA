@@ -1,4 +1,5 @@
 import 'server-only';
+import { emailChangeConfirmBody } from '@/contracts/account';
 import {
   loginBody,
   passwordResetConfirmBody,
@@ -14,6 +15,7 @@ import type { CustomerPrincipal, Ctx } from '../context';
 import {
   clearCustomerCookie,
   confirmCustomerPasswordReset,
+  confirmEmailChange,
   confirmEmailVerification,
   customerCookie,
   getCustomerAuthConfig,
@@ -186,6 +188,23 @@ export function createCustomerAuthRoutes(options: CustomerAuthRouteOptions = {})
     },
   });
 
+  const emailChangeConfirm = defineRoute({
+    route: '/api/v1/auth/email-change/confirm',
+    auth: 'public',
+    input: { body: emailChangeConfirmBody },
+    ...deps,
+    handler: async ({ ctx, request, body, clientIp }) => {
+      const result = await confirmEmailChange(
+        ctx.db,
+        meta(ctx, request, clientIp),
+        mailDeps(ctx),
+        body,
+      );
+      if (result === 'invalid') throw validation('/body/token', 'invalid_token');
+      return json({ state: 'email-changed' });
+    },
+  });
+
   const resend = defineRoute({
     route: '/api/v1/auth/verify-email/resend',
     auth: 'customer',
@@ -251,6 +270,7 @@ export function createCustomerAuthRoutes(options: CustomerAuthRouteOptions = {})
     logoutAll,
     me,
     verifyEmail,
+    emailChangeConfirm,
     resend,
     passwordReset,
     passwordResetConfirm,
