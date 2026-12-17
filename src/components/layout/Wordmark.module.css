@@ -36,3 +36,11 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* Stone hand-tool cursor on the home link (motion.md Revision 4 section 3, owner decision 2026-12-17). */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .wm {
+    cursor:
+      url('./stone-tool.svg') 2 2,
+      pointer;
+  }
+}

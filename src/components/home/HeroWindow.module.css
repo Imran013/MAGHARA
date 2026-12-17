@@ -3,6 +3,39 @@
   width: min(72%, 28rem, 48vh);
   margin-inline: auto;
   aspect-ratio: 4 / 5;
+  --px: 0;
+  --py: 0;
+}
+.ringOuter,
+.ringInner {
+  transform-box: fill-box;
+}
+/* Pointer-follow depth (hero-cave.md section 3): fine pointer and motion allowed only. Rings drift against the
+   pointer, the cone toward it. translate only, heavy-stone easing, no tilt. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ringOuter {
+    translate: calc(var(--px) * -6px) calc(var(--py) * -6px);
+    transition: translate var(--mg-duration-base) var(--mg-ease-stone);
+  }
+  .ringInner {
+    translate: calc(var(--px) * -4px) calc(var(--py) * -4px);
+    transition: translate var(--mg-duration-base) var(--mg-ease-stone);
+  }
+  .cone {
+    translate: calc(var(--px) * 10px) calc(var(--py) * 10px);
+    transition: translate var(--mg-duration-base) var(--mg-ease-stone);
+  }
+  .stage[data-live='true'] :is(.ringOuter, .ringInner, .cone) {
+    will-change: translate;
+  }
+}
+/* Stone hand-tool cursor on the cave stage (owner decision 2026-12-17, motion.md Revision 4 section 3). */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .stage {
+    cursor:
+      url('../../app/[locale]/stone-tool.svg') 2 2,
+      default;
+  }
 }
 .rings {
   position: absolute;
